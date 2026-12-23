@@ -9,7 +9,8 @@
 body{margin:0;font-family:Arial,sans-serif;background:#18191a;color:#fff;text-align:center}
 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#242526}
 h1{margin:0;font-size:2em;flex:1;text-align:left}
-.bar button{width:44px;height:44px;border:0;border-radius:50%;background:#e41e3f;color:#fff;font-size:24px;display:grid;place-items:center}
+.bar button{width:44px;height:44px;border:0;border-radius:50%;background:#e41e3f;color:#fff;font-size:22px;display:grid;place-items:center;position:relative}
+.badge{position:absolute;top:-4px;right:-4px;background:#fff;color:#e41e3f;border-radius:10px;font-size:11px;font-weight:bold;padding:1px 5px}
 svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ph svg{stroke:#e41e3f}
 nav{display:flex;position:sticky;top:0;z-index:5;background:#242526;border-bottom:1px solid #333}
@@ -18,16 +19,20 @@ nav a.on{border-color:#e41e3f}
 nav i{display:grid;place-items:center;width:40px;height:40px;margin:auto;border-radius:50%;background:#e41e3f}
 nav small{display:block;font-size:11px;color:#bbb}
 input,textarea,select{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit}
+input[type=checkbox]{width:auto;margin:0 8px 0 0}
 #q{display:none;width:calc(100% - 28px);margin:0 14px 10px}
 p{color:#bbb}
 section{padding:30px 20px;margin-top:8px;background:#242526}
-#home,#settings,#profile{max-width:600px;margin:0 auto;padding:0;background:none;text-align:left}
+#home,#settings,#profile,#notifs{max-width:600px;margin:0 auto;padding:0;background:none;text-align:left}
 .card{background:#242526;padding:12px;margin:8px 0;text-align:left}
 #new{max-width:576px;margin:8px auto}
 .row{display:flex;gap:10px;align-items:center}
 .row textarea{flex:1;resize:none}
 #ph{text-align:center;font-size:12px}
 #fl{display:none}
+.tabs{display:flex;gap:8px;margin:8px 0}
+.tabs button{flex:1;padding:10px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit}
+.tabs button.on{background:#e41e3f}
 .card button{margin:4px 4px 0 0;padding:10px 14px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit}
 .card button#up,.card button#in,.card button#go,.card button#out,.card button#psave,.card button.red{background:#e41e3f;color:#fff}
 .who{display:flex;gap:10px;align-items:center}
@@ -51,17 +56,17 @@ footer{padding:30px 30px 100px;color:#777}
 footer a{color:#ff6b81}
 body.light{background:#f0f2f5;color:#111}
 .light .bar,.light nav,.light section,.light .card{background:#fff}
-.light #home,.light #settings,.light #profile{background:none}
+.light #home,.light #settings,.light #profile,.light #notifs{background:none}
 .light #pavv,.light .pavatar{border-color:#fff}
 .light nav{border-color:#ddd}
 .light nav a,.light .card p,.light .counts{color:#111}
 .light p,.light nav small{color:#555}
-.light input,.light textarea,.light select,.light .card button{background:#e4e6eb;color:#111}
-.light .card button.red,.light .card button#up,.light .card button#in,.light .card button#go,.light .card button#out,.light .card button#psave{background:#e41e3f;color:#fff}
+.light input,.light textarea,.light select,.light .card button,.light .tabs button{background:#e4e6eb;color:#111}
+.light .card button.red,.light .card button#up,.light .card button#in,.light .card button#go,.light .card button#out,.light .card button#psave,.light .tabs button.on{background:#e41e3f;color:#fff}
 </style>
 </head>
 <body>
-<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
+<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="bell" aria-label="Notifications">&#128276;<span id="nb" class="badge" hidden></span></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
 <input id="q" type="search" placeholder="Search this site">
 <nav>
 <a href="#home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></i><small>Home</small></a>
@@ -76,19 +81,22 @@ body.light{background:#f0f2f5;color:#111}
 <button id="go">Post</button> <small id="fn"></small>
 </div>
 <section id="home">
+<div class="tabs"><button id="t1" class="on">For you</button><button id="t2">Following</button></div>
 <div id="feed"></div>
 <div id="end"></div>
 </section>
 <section id="profile"></section>
+<section id="notifs"></section>
 <section id="settings">
 <div class="card"><h2>Settings</h2><button id="mode">Change colour mode</button></div>
+<div id="newpw" class="card" hidden><h3>Choose a new password</h3><input id="np" type="password" placeholder="New password (8+ characters)"><button id="npsave" class="red">Save new password</button></div>
 <div id="auth" class="card">
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
 <select id="ty"><option value="personal">Personal account</option><option value="business">Business account</option></select>
 <input id="bn" placeholder="Business name" maxlength="80" hidden>
 <input id="em" type="email" placeholder="Email">
 <input id="pw" type="password" placeholder="Password (letters and numbers)">
-<button id="up">Create account</button><button id="in">Log in</button>
+<button id="up">Create account</button><button id="in">Log in</button><button id="forgot">Forgot password?</button>
 </div>
 <div id="prof" class="card" hidden>
 <div id="cover"></div><div id="pavv"></div>
@@ -97,11 +105,12 @@ body.light{background:#f0f2f5;color:#111}
 <input id="pbiz" placeholder="Business name (business accounts)" maxlength="80">
 <textarea id="pbio" rows="3" maxlength="500" placeholder="About you or your business"></textarea>
 <input id="pcountry" placeholder="Country" maxlength="60">
+<label><input type="checkbox" id="phide">Hide my country on my profile</label><br>
 <small>Profile picture</small><input id="pav" type="file" accept="image/jpeg,image/png,image/webp">
 <small>Cover photo</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp">
 <button id="psave">Save profile</button><button id="pview">View my public profile</button>
 </div>
-<div id="acc" class="card" hidden><p id="hi"></p><button id="out">Log out</button></div>
+<div id="acc" class="card" hidden><p id="hi"></p><button id="out">Log out</button><button id="del" class="red">Delete my account</button></div>
 </section>
 <section id="videos"><h2>Reels</h2>
 <h3>Concern Magic - Dala (Lyric Video)</h3>
@@ -114,21 +123,23 @@ body.light{background:#f0f2f5;color:#111}
 <footer>Artist. Videographer. Lyric video maker. Designer.<br><a href="privacy.html">About</a> &middot; <a href="privacy.html#privacy">Privacy Policy</a> &middot; <a href="mailto:blackmiors31@gmail.com">Contact</a><br>&copy; Mio</footer>
 <script>
 var q=document.getElementById('q'),all=document.querySelectorAll('section');
-function show(){var h=location.hash.slice(1)||'home',id=h.indexOf('u-')===0?'profile':h;if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0);if(id==='profile'&&window.openProfile)openProfile(h.slice(2))}
+function show(){var h=location.hash.slice(1)||'home',id=h.indexOf('u-')===0?'profile':h;if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0);if(id==='profile'&&window.openProfile)openProfile(h.slice(2));if(id==='notifs'&&window.openNotifs)openNotifs()}
 window.onhashchange=show;show();
 document.getElementById('s').onclick=function(){var open=q.style.display!=='block';q.style.display=open?'block':'none';if(open){q.focus()}else{q.value='';show()}};
-q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.id!=='settings'&&x.id!=='profile'&&x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
+q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.id!=='settings'&&x.id!=='profile'&&x.id!=='notifs'&&x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
 document.getElementById('c').onclick=function(){if(window.Tawk_API&&Tawk_API.maximize){Tawk_API.maximize()}};
 document.getElementById('plus').onclick=function(){document.getElementById('tx').focus()};
 document.getElementById('set').onclick=function(){location.hash='settings'};
+document.getElementById('bell').onclick=function(){if(location.hash==='#notifs'){show()}else{location.hash='notifs'}};
 try{if(localStorage.getItem('mode')==='light')document.body.className='light'}catch(e){}
 document.getElementById('mode').onclick=function(){var l=document.body.classList.toggle('light');try{localStorage.setItem('mode',l?'light':'dark')}catch(e){}};
 document.getElementById('ty').onchange=function(){document.getElementById('bn').hidden=this.value!=='business'};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,lim=10,more=false,busy=false,pk=null;
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,lim=10,more=false,busy=false,pk=null,mode='all';
 var MEDIA='https://kohziblxbigdheucxacl.supabase.co/storage/v1/object/public/media/';
+var SITE='https://blackmiors31-ui.github.io/my-portfolio/';
 var SEL='id,user_id,body,media_url,created_at,profiles!posts_user_id_fkey(name,avatar_url),likes(user_id),comments(id,body,user_id,profiles(name))';
 function $(i){return document.getElementById(i)}
 function el(t,text,parent){var e=document.createElement(t);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
@@ -138,6 +149,7 @@ async function uploadFile(f,kind){var path=me.id+'/'+kind+'-'+Date.now()+'.'+f.n
 async function packages(){if(!pk){var r=await db.from('ad_packages').select('*').eq('active',true).order('days');pk=r.data||[]}return pk}
 async function payFn(body){var r=await db.functions.invoke('pay',{body:body});if(r.error)return {err:true,status:r.error.context&&r.error.context.status};return r.data}
 function refresh(){load();if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3))}
+async function badge(){if(!me){$('nb').hidden=true;return}var r=await db.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);var n=r.count||0;$('nb').hidden=!n;$('nb').textContent=n>9?'9+':String(n)}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
  $('auth').hidden=!!me;$('acc').hidden=!me;$('prof').hidden=!me;
@@ -147,10 +159,11 @@ async function start(){
   var m=me.user_metadata,t=m.account_type==='business'?'business':'personal';
   ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
   var pr=await db.from('profiles').select('*').eq('id',me.id).single();
-  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
+  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
   var tx=new URLSearchParams(location.search).get('paid');
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your ad is now live at the top of the feed.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
+ badge();
  load();
 }
 function avatar(parent,name,url){if(mediaOk(url)){var i=el('img','',parent);i.src=url;i.className='av'}else el('i',name.charAt(0).toUpperCase(),parent)}
@@ -185,10 +198,20 @@ function post(p,box,sp){
 }
 async function load(){
  busy=true;
- var now=new Date().toISOString();
- var sr=await db.from('promotions').select('post_id,posts('+SEL+')').eq('status','approved').eq('paid',true).lte('starts_at',now).gte('ends_at',now).limit(3);
- var sp=((sr.data)||[]).map(function(x){return x.posts}).filter(Boolean),ids=sp.map(function(x){return x.id});
- var r=await db.from('posts').select(SEL).order('created_at',{ascending:false}).range(0,lim-1);
+ var sp=[],ids=[],r;
+ if(mode==='following'){
+  $('feed').textContent='';
+  if(!me){busy=false;more=false;el('p','Log in to see posts from people you follow.',$('feed')).className='card';return}
+  var fw=await db.from('follows').select('following_id').eq('follower_id',me.id);
+  var fids=(fw.data||[]).map(function(x){return x.following_id});
+  if(!fids.length){busy=false;more=false;el('p','You are not following anyone yet. Tap a name on any post to open a profile and follow.',$('feed')).className='card';return}
+  r=await db.from('posts').select(SEL).in('user_id',fids).order('created_at',{ascending:false}).range(0,lim-1);
+ }else{
+  var now=new Date().toISOString();
+  var sr=await db.from('promotions').select('post_id,posts('+SEL+')').eq('status','approved').eq('paid',true).lte('starts_at',now).gte('ends_at',now).limit(3);
+  sp=((sr.data)||[]).map(function(x){return x.posts}).filter(Boolean);ids=sp.map(function(x){return x.id});
+  r=await db.from('posts').select(SEL).order('created_at',{ascending:false}).range(0,lim-1);
+ }
  busy=false;
  if(!ok(r))return;
  more=r.data.length===lim;
@@ -211,7 +234,7 @@ async function openProfile(uid){
  var av=el('div',mediaOk(d.avatar_url)?'':d.name.charAt(0).toUpperCase(),c);av.className='pavatar';if(mediaOk(d.avatar_url))av.style.backgroundImage='url('+d.avatar_url+')';
  var h=el('h2',d.name,c);if(d.account_type==='business')el('span','Business',h).className='tag';
  if(d.business_name)el('b',d.business_name,c);
- var info=[d.account_type==='business'?'Business account':'Personal account'];if(d.country)info.push(d.country);
+ var info=[d.account_type==='business'?'Business account':'Personal account'];if(d.country&&!d.hide_country)info.push(d.country);
  el('small',info.join(' \u00B7 '),c).style.display='block';
  if(d.status!=='active')el('p','This account is '+d.status+'.',c);
  if(d.bio)el('p',d.bio,c);
@@ -229,17 +252,40 @@ async function openProfile(uid){
  var ps=await db.from('posts').select(SEL).eq('user_id',uid).order('created_at',{ascending:false}).limit(20);
  if(ps.data){if(!ps.data.length)el('p','No posts yet.',box).className='card';ps.data.forEach(function(p){post(p,box,false)})}
 }
+async function openNotifs(){
+ var box=$('notifs');box.textContent='';
+ el('h2','Notifications',box);
+ if(!me){el('p','Log in to see your notifications.',box);return}
+ var r=await db.from('notifications').select('id,type,post_id,actor_id,read,created_at,profiles!notifications_actor_id_fkey(name)').eq('user_id',me.id).order('created_at',{ascending:false}).limit(50);
+ if(!ok(r))return;
+ if(!r.data.length)el('p','Nothing yet. Likes, comments and new followers will show here.',box);
+ r.data.forEach(function(n){
+  var c=el('div','',box);c.className='card';c.style.cursor='pointer';
+  var b=el('b',n.profiles?n.profiles.name:'Someone',c);if(!n.read)el('span','New',b).className='tag';
+  el('span',n.type==='like'?' liked your post':n.type==='comment'?' commented on your post':' started following you',c);
+  el('small',new Date(n.created_at).toLocaleString(),c).style.display='block';
+  c.onclick=function(){location.hash='u-'+(n.type==='follow'?n.actor_id:me.id)};
+ });
+ await db.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);
+ badge();
+}
 function needLogin(){location.hash='settings';alert('Log in first, here in Settings')}
 new IntersectionObserver(function(e){if(e[0].isIntersecting&&more&&!busy){lim+=10;load()}}).observe($('end'));
+$('t1').onclick=function(){mode='all';lim=10;$('t1').className='on';$('t2').className='';load()};
+$('t2').onclick=function(){mode='following';lim=10;$('t2').className='on';$('t1').className='';load()};
 $('fl').onchange=function(){$('fn').textContent=this.files[0]?this.files[0].name:''};
 $('av').onclick=function(){if(me)location.hash='u-'+me.id;else needLogin()};
 $('pview').onclick=function(){location.hash='u-'+me.id};
 $('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var t=$('ty').value,bn=$('bn').value.trim();if(t==='business'&&!bn)return alert('Enter your business name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n,account_type:t,business_name:bn}}});if(ok(r)){await start();location.hash='home'}};
 $('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value}))){await start();location.hash='home'}};
 $('out').onclick=async function(){await db.auth.signOut();start()};
+$('forgot').onclick=async function(){var e=$('em').value.trim();if(!e)return alert('Type your email in the Email box first');if(ok(await db.auth.resetPasswordForEmail(e,{redirectTo:SITE})))alert('If that email has an account, a reset link has been sent. Check your inbox and spam folder.')};
+db.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY'){$('newpw').hidden=false;location.hash='settings'}});
+$('npsave').onclick=async function(){var p=$('np').value;if(p.length<8)return alert('Use at least 8 characters');if(ok(await db.auth.updateUser({password:p}))){$('np').value='';$('newpw').hidden=true;alert('Your password was changed.');start()}};
+$('del').onclick=async function(){var t=prompt('This permanently deletes your account, posts and comments. Type DELETE to confirm.');if(t!=='DELETE')return;if(ok(await db.rpc('delete_my_account'))){await db.auth.signOut();alert('Your account was deleted.');await start();location.hash='home'}};
 $('psave').onclick=async function(){
  var b=this;b.disabled=true;
- var u={name:$('pname').value.trim().slice(0,40)||'Member',bio:$('pbio').value.trim().slice(0,500)||null,country:$('pcountry').value.trim().slice(0,60)||null,business_name:$('pbiz').value.trim().slice(0,80)||null};
+ var u={name:$('pname').value.trim().slice(0,40)||'Member',bio:$('pbio').value.trim().slice(0,500)||null,country:$('pcountry').value.trim().slice(0,60)||null,business_name:$('pbiz').value.trim().slice(0,80)||null,hide_country:$('phide').checked};
  var a=$('pav').files[0],cv=$('pcv').files[0];
  if(a){var x=await uploadFile(a,'avatar');if(x)u.avatar_url=x}
  if(cv){var y=await uploadFile(cv,'cover');if(y)u.cover_url=y}
@@ -255,7 +301,8 @@ $('go').onclick=async function(){
  if(ok(await db.from('posts').insert({body:text,media_url:url}))){$('tx').value='';$('fl').value='';$('fn').textContent='';location.hash='home'}
  b.disabled=false;load();
 };
-start().then(function(){if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3))});
+setInterval(badge,60000);
+start().then(function(){if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3));if(location.hash==='#notifs')openNotifs()});
 </script>
 <!--Start of Tawk.to Script-->
 <script type="text/javascript">

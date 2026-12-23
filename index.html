@@ -17,7 +17,7 @@ nav a{flex:1;padding:8px 0;text-decoration:none;color:#fff;border-bottom:3px sol
 nav a.on{border-color:#e41e3f}
 nav i{display:grid;place-items:center;width:40px;height:40px;margin:auto;border-radius:50%;background:#e41e3f}
 nav small{display:block;font-size:11px;color:#bbb}
-input,textarea{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit}
+input,textarea,select{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit}
 #q{display:none;width:calc(100% - 28px);margin:0 14px 10px}
 p{color:#bbb}
 section{padding:30px 20px;margin-top:8px;background:#242526}
@@ -29,12 +29,17 @@ section{padding:30px 20px;margin-top:8px;background:#242526}
 #ph{text-align:center;font-size:12px}
 #fl{display:none}
 .card button{margin:4px 4px 0 0;padding:10px 14px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit}
-.card button#up,.card button#in,.card button#go,.card button#out{background:#e41e3f;color:#fff}
+.card button#up,.card button#in,.card button#go,.card button#out,.card button#psave,.card button.red{background:#e41e3f;color:#fff}
 .who{display:flex;gap:10px;align-items:center}
 .who i,#av{flex:none;width:40px;height:40px;border-radius:50%;background:#e41e3f;color:#fff;font-style:normal;font-weight:bold;line-height:40px;text-align:center}
+.who img.av{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
 .who small{display:block;color:#aaa}
+.spons{border:1px solid #e41e3f}
+.tag{display:inline-block;background:#e41e3f;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:normal;margin-left:6px}
 .card>img,.card>video{display:block;width:calc(100% + 24px);margin:8px -12px}
 .card p{color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
+#cover{height:120px;border-radius:10px;background:#3a3b3c center/cover}
+#pavv{width:80px;height:80px;border-radius:50%;background:#e41e3f center/cover;margin:-40px 0 0 14px;border:3px solid #242526}
 #end{height:60px}
 .video{max-width:720px;margin:20px auto;position:relative;padding-bottom:min(56.25%,405px);height:0}
 .video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
@@ -47,7 +52,8 @@ body.light{background:#f0f2f5;color:#111}
 .light nav{border-color:#ddd}
 .light nav a,.light .card p{color:#111}
 .light p,.light nav small{color:#555}
-.light input,.light textarea,.light .card button{background:#e4e6eb;color:#111}
+.light input,.light textarea,.light select,.light .card button{background:#e4e6eb;color:#111}
+.light .card button.red,.light .card button#up,.light .card button#in,.light .card button#go,.light .card button#out,.light .card button#psave{background:#e41e3f;color:#fff}
 </style>
 </head>
 <body>
@@ -73,9 +79,22 @@ body.light{background:#f0f2f5;color:#111}
 <div class="card"><h2>Settings</h2><button id="mode">Change colour mode</button></div>
 <div id="auth" class="card">
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
+<select id="ty"><option value="personal">Personal account</option><option value="business">Business account</option></select>
+<input id="bn" placeholder="Business name" maxlength="80" hidden>
 <input id="em" type="email" placeholder="Email">
 <input id="pw" type="password" placeholder="Password (letters and numbers)">
 <button id="up">Create account</button><button id="in">Log in</button>
+</div>
+<div id="prof" class="card" hidden>
+<div id="cover"></div><div id="pavv"></div>
+<h3 id="pt"></h3>
+<input id="pname" placeholder="Name" maxlength="40">
+<input id="pbiz" placeholder="Business name (business accounts)" maxlength="80">
+<textarea id="pbio" rows="3" maxlength="500" placeholder="About you or your business"></textarea>
+<input id="pcountry" placeholder="Country" maxlength="60">
+<small>Profile picture</small><input id="pav" type="file" accept="image/jpeg,image/png,image/webp">
+<small>Cover photo</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp">
+<button id="psave">Save profile</button>
 </div>
 <div id="acc" class="card" hidden><p id="hi"></p><button id="out">Log out</button></div>
 </section>
@@ -86,7 +105,7 @@ body.light{background:#f0f2f5;color:#111}
 <section id="photos"><h2>Photos</h2><p>My photos will go here.</p></section>
 <section id="services"><h2>Services</h2><p>Videography, lyric videos and design.</p><p>Lyric videos for artists and musicians, event and music video filming, and graphic design such as posters and cover art. Message me to get a quote.</p></section>
 <section id="messages"><h2>Messages</h2><p>Chat with me using the bubble in the corner, or send me an email.</p><a class="button" href="mailto:blackmiors31@gmail.com">Email me</a><p>blackmiors31@gmail.com</p>
-<h2>Advertise with us</h2><p>Want your business seen by people in Malawi? Email me to put your advert on this site.</p><a class="button" href="mailto:blackmiors31@gmail.com?subject=Advertise%20on%20Mio">Advertise with us</a></section>
+<h2>Advertise with us</h2><p>Want your business seen by people in Malawi? Log in, then tap Promote on any of your posts. Or email me to put your advert on this site.</p><a class="button" href="mailto:blackmiors31@gmail.com?subject=Advertise%20on%20Mio">Advertise with us</a></section>
 <footer>Artist. Videographer. Lyric video maker. Designer.<br><a href="privacy.html">About</a> &middot; <a href="privacy.html#privacy">Privacy Policy</a> &middot; <a href="mailto:blackmiors31@gmail.com">Contact</a><br>&copy; Mio</footer>
 <script>
 var q=document.getElementById('q'),all=document.querySelectorAll('section');
@@ -99,53 +118,89 @@ document.getElementById('plus').onclick=function(){document.getElementById('tx')
 document.getElementById('set').onclick=function(){location.hash='settings'};
 try{if(localStorage.getItem('mode')==='light')document.body.className='light'}catch(e){}
 document.getElementById('mode').onclick=function(){var l=document.body.classList.toggle('light');try{localStorage.setItem('mode',l?'light':'dark')}catch(e){}};
+document.getElementById('ty').onchange=function(){document.getElementById('bn').hidden=this.value!=='business'};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,lim=10,more=false,busy=false;
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,lim=10,more=false,busy=false,pk=null;
+var MEDIA='https://kohziblxbigdheucxacl.supabase.co/storage/v1/object/public/media/';
+var SEL='id,user_id,body,media_url,created_at,profiles!posts_user_id_fkey(name,avatar_url),likes(user_id),comments(id,body,user_id,profiles(name))';
 function $(i){return document.getElementById(i)}
 function el(t,text,parent){var e=document.createElement(t);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
 function ok(r){if(r.error){alert(r.error.message);return false}return true}
+function mediaOk(u){return u&&u.indexOf(MEDIA)===0}
+async function uploadFile(f,kind){var path=me.id+'/'+kind+'-'+Date.now()+'.'+f.name.split('.').pop().toLowerCase(),u=await db.storage.from('media').upload(path,f);if(!ok(u))return null;return db.storage.from('media').getPublicUrl(path).data.publicUrl}
+async function packages(){if(!pk){var r=await db.from('ad_packages').select('*').eq('active',true).order('days');pk=r.data||[]}return pk}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
- $('auth').hidden=!!me;$('acc').hidden=!me;
+ $('auth').hidden=!!me;$('acc').hidden=!me;$('prof').hidden=!me;
  $('hi').textContent=me?'Logged in as '+(me.user_metadata.name||me.email):'';
  $('av').textContent=((me&&me.user_metadata.name)||'M').charAt(0).toUpperCase();
- if(me)ok(await db.from('profiles').upsert({id:me.id,name:(me.user_metadata.name||'Member').slice(0,40)},{onConflict:'id',ignoreDuplicates:true}));
+ if(me){
+  var m=me.user_metadata,t=m.account_type==='business'?'business':'personal';
+  ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
+  var pr=await db.from('profiles').select('*').eq('id',me.id).single();
+  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
+ }
  load();
+}
+function avatar(parent,name,url){if(mediaOk(url)){var i=el('img','',parent);i.src=url;i.className='av'}else el('i',name.charAt(0).toUpperCase(),parent)}
+function post(p,box,sp){
+ var c=el('div','',box);c.className='card'+(sp?' spons':'');
+ var w=el('div','',c);w.className='who';avatar(w,p.profiles.name,p.profiles.avatar_url);var n=el('div','',w);var b=el('b',p.profiles.name,n);if(sp)el('span','Sponsored',b).className='tag';el('small',new Date(p.created_at).toLocaleString(),n);
+ if(p.body)el('p',p.body,c);
+ if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
+ var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
+ el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));load()};
+ if(me&&p.user_id===me.id){
+  el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));load()};
+  el('button','Promote',c).onclick=async function(){
+   var btn=this,list=await packages();if(!list.length)return alert('No packages yet');btn.hidden=true;
+   var s=el('select','',c);list.forEach(function(k){var o=el('option',k.name+' - '+k.days+' day(s) - '+k.price+' '+k.currency,s);o.value=k.id});
+   var go=el('button','Request promotion',c);go.className='red';
+   go.onclick=async function(){go.disabled=true;if(ok(await db.from('promotions').insert({post_id:p.id,package_id:Number(s.value)})))alert('Request sent. Email blackmiors31@gmail.com to pay by Airtel Money or TNM Mpamba. Your ad goes live once payment is confirmed and approved.');s.remove();go.remove();btn.hidden=false};
+  };
+ }
+ if(me&&p.user_id!==me.id)el('button','Report',c).onclick=async function(){var r=prompt('Why are you reporting this post?');if(r&&r.trim()){if(ok(await db.from('reports').insert({post_id:p.id,reason:r.trim().slice(0,500)})))alert('Thank you. We will review it.')}};
+ p.comments.forEach(function(k){var line=el('p',(k.profiles?k.profiles.name:'Member')+': '+k.body,c);if(me&&k.user_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('comments').delete().eq('id',k.id));load()}});
+ if(me){var i=el('input','',c);i.placeholder='Write a comment';i.enterKeyHint='send';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));load()}}}
 }
 async function load(){
  busy=true;
- var r=await db.from('posts').select('*,profiles!posts_user_id_fkey(name),likes(user_id),comments(id,body,user_id,profiles(name))').order('created_at',{ascending:false}).range(0,lim-1);
+ var now=new Date().toISOString();
+ var sr=await db.from('promotions').select('post_id,posts('+SEL+')').eq('status','approved').eq('paid',true).lte('starts_at',now).gte('ends_at',now).limit(3);
+ var sp=((sr.data)||[]).map(function(x){return x.posts}).filter(Boolean),ids=sp.map(function(x){return x.id});
+ var r=await db.from('posts').select(SEL).order('created_at',{ascending:false}).range(0,lim-1);
  busy=false;
  if(!ok(r))return;
  more=r.data.length===lim;
  $('feed').textContent='';
- if(!r.data.length)el('p','No posts yet. Be the first.',$('feed')).className='card';
- r.data.forEach(function(p){
-  var c=el('div','',$('feed'));c.className='card';
-  var w=el('div','',c);w.className='who';el('i',p.profiles.name.charAt(0).toUpperCase(),w);var n=el('div','',w);el('b',p.profiles.name,n);el('small',new Date(p.created_at).toLocaleString(),n);
-  if(p.body)el('p',p.body,c);
-  if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
-  var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
-  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));load()};
-  if(me&&p.user_id===me.id)el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));load()};
-  p.comments.forEach(function(k){var line=el('p',(k.profiles?k.profiles.name:'Member')+': '+k.body,c);if(me&&k.user_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('comments').delete().eq('id',k.id));load()}});
-  if(me){var i=el('input','',c);i.placeholder='Write a comment';i.enterKeyHint='send';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));load()}}}
- });
+ sp.forEach(function(p){post(p,$('feed'),true)});
+ var rest=r.data.filter(function(p){return ids.indexOf(p.id)<0});
+ if(!rest.length&&!sp.length)el('p','No posts yet. Be the first.',$('feed')).className='card';
+ rest.forEach(function(p){post(p,$('feed'),false)});
 }
 function needLogin(){location.hash='settings';alert('Log in first, here in Settings')}
 new IntersectionObserver(function(e){if(e[0].isIntersecting&&more&&!busy){lim+=10;load()}}).observe($('end'));
 $('fl').onchange=function(){$('fn').textContent=this.files[0]?this.files[0].name:''};
-$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n}}});if(ok(r)){await start();location.hash='home'}};
+$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var t=$('ty').value,bn=$('bn').value.trim();if(t==='business'&&!bn)return alert('Enter your business name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n,account_type:t,business_name:bn}}});if(ok(r)){await start();location.hash='home'}};
 $('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value}))){await start();location.hash='home'}};
 $('out').onclick=async function(){await db.auth.signOut();start()};
+$('psave').onclick=async function(){
+ var b=this;b.disabled=true;
+ var u={name:$('pname').value.trim().slice(0,40)||'Member',bio:$('pbio').value.trim().slice(0,500)||null,country:$('pcountry').value.trim().slice(0,60)||null,business_name:$('pbiz').value.trim().slice(0,80)||null};
+ var a=$('pav').files[0],cv=$('pcv').files[0];
+ if(a){var x=await uploadFile(a,'avatar');if(x)u.avatar_url=x}
+ if(cv){var y=await uploadFile(cv,'cover');if(y)u.cover_url=y}
+ if(ok(await db.from('profiles').update(u).eq('id',me.id))){$('pav').value='';$('pcv').value='';alert('Profile saved');await start()}
+ b.disabled=false;
+};
 $('go').onclick=async function(){
  if(!me)return needLogin();
  var text=$('tx').value.trim(),f=$('fl').files[0],url=null,b=this;
  if(!text&&!f)return;
  b.disabled=true;
- if(f){var path=me.id+'/'+Date.now()+'.'+f.name.split('.').pop().toLowerCase(),u=await db.storage.from('media').upload(path,f);if(!ok(u)){b.disabled=false;return}url=db.storage.from('media').getPublicUrl(path).data.publicUrl}
+ if(f){url=await uploadFile(f,'post');if(!url){b.disabled=false;return}}
  if(ok(await db.from('posts').insert({body:text,media_url:url}))){$('tx').value='';$('fl').value='';$('fn').textContent='';location.hash='home'}
  b.disabled=false;load();
 };

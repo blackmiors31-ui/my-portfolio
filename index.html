@@ -10,6 +10,7 @@ body{margin:0;font-family:Arial,sans-serif;background:#18191a;color:#fff;text-al
 h1{margin:0;font-size:2em;flex:1;text-align:left}
 .bar button{width:44px;height:44px;border:0;border-radius:50%;background:#e41e3f;color:#fff;font-size:24px;display:grid;place-items:center}
 svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ph svg{stroke:#e41e3f}
 nav{display:flex;position:sticky;top:0;z-index:5;background:#242526;border-bottom:1px solid #333}
 nav a{flex:1;padding:8px 0;text-decoration:none;color:#fff;border-bottom:3px solid transparent}
 nav a.on{border-color:#e41e3f}
@@ -19,7 +20,7 @@ input,textarea{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border
 #q{display:none;width:calc(100% - 28px);margin:0 14px 10px}
 p{color:#bbb}
 section{padding:30px 20px;margin-top:8px;background:#242526}
-#home{max-width:600px;margin:0 auto;padding:0;background:none;text-align:left}
+#home,#settings{max-width:600px;margin:0 auto;padding:0;background:none;text-align:left}
 .card{background:#242526;padding:12px;margin:8px 0;text-align:left}
 #new{max-width:576px;margin:8px auto}
 .row{display:flex;gap:10px;align-items:center}
@@ -27,21 +28,28 @@ section{padding:30px 20px;margin-top:8px;background:#242526}
 #ph{text-align:center;font-size:12px}
 #fl{display:none}
 .card button{margin:4px 4px 0 0;padding:10px 14px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit}
-#up,#in,#go{background:#e41e3f}
+.card button#up,.card button#in,.card button#go,.card button#out{background:#e41e3f;color:#fff}
 .who{display:flex;gap:10px;align-items:center}
-.who i,#av{flex:none;width:40px;height:40px;border-radius:50%;background:#e41e3f;font-style:normal;font-weight:bold;line-height:40px;text-align:center}
+.who i,#av{flex:none;width:40px;height:40px;border-radius:50%;background:#e41e3f;color:#fff;font-style:normal;font-weight:bold;line-height:40px;text-align:center}
 .who small{display:block;color:#aaa}
 .card>img,.card>video{display:block;width:calc(100% + 24px);margin:8px -12px}
 .card p{color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
 #end{height:60px}
 .video{max-width:720px;margin:20px auto;position:relative;padding-bottom:min(56.25%,405px);height:0}
 .video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
-.button{display:inline-block;border:1px solid #fff;color:#fff;text-decoration:none;padding:14px 22px;border-radius:30px}
+.button{display:inline-block;border:1px solid #e41e3f;color:inherit;text-decoration:none;padding:14px 22px;border-radius:30px}
 footer{padding:30px 30px 100px;color:#777}
+body.light{background:#f0f2f5;color:#111}
+.light .bar,.light nav,.light section,.light .card{background:#fff}
+.light #home,.light #settings{background:none}
+.light nav{border-color:#ddd}
+.light nav a,.light .card p{color:#111}
+.light p,.light nav small{color:#555}
+.light input,.light textarea,.light .card button{background:#e4e6eb;color:#111}
 </style>
 </head>
 <body>
-<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button></div>
+<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
 <input id="q" type="search" placeholder="Search this site">
 <nav>
 <a href="#home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></i><small>Home</small></a>
@@ -53,17 +61,21 @@ footer{padding:30px 30px 100px;color:#777}
 <div id="new" class="card">
 <div class="row"><div id="av">M</div><textarea id="tx" rows="1" maxlength="2000" placeholder="What's on your mind?"></textarea><label id="ph" for="fl"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><br>Photo</label></div>
 <input id="fl" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
-<button id="go">Post</button><button id="out" hidden>Log out</button> <small id="fn"></small>
+<button id="go">Post</button> <small id="fn"></small>
 </div>
 <section id="home">
+<div id="feed"></div>
+<div id="end"></div>
+</section>
+<section id="settings">
+<div class="card"><h2>Settings</h2><button id="mode">Change colour mode</button></div>
 <div id="auth" class="card">
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
 <input id="em" type="email" placeholder="Email">
 <input id="pw" type="password" placeholder="Password (letters and numbers)">
 <button id="up">Create account</button><button id="in">Log in</button>
 </div>
-<div id="feed"></div>
-<div id="end"></div>
+<div id="acc" class="card" hidden><p id="hi"></p><button id="out">Log out</button></div>
 </section>
 <section id="videos"><h2>Reels</h2>
 <h3>Concern Magic - Dala (Lyric Video)</h3>
@@ -78,9 +90,12 @@ var q=document.getElementById('q'),all=document.querySelectorAll('section');
 function show(){var id=location.hash.slice(1)||'home';if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0)}
 window.onhashchange=show;show();
 document.getElementById('s').onclick=function(){var open=q.style.display!=='block';q.style.display=open?'block':'none';if(open){q.focus()}else{q.value='';show()}};
-q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
+q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.id!=='settings'&&x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
 document.getElementById('c').onclick=function(){if(window.Tawk_API&&Tawk_API.maximize){Tawk_API.maximize()}};
 document.getElementById('plus').onclick=function(){document.getElementById('tx').focus()};
+document.getElementById('set').onclick=function(){location.hash='settings'};
+try{if(localStorage.getItem('mode')==='light')document.body.className='light'}catch(e){}
+document.getElementById('mode').onclick=function(){var l=document.body.classList.toggle('light');try{localStorage.setItem('mode',l?'light':'dark')}catch(e){}};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -90,7 +105,8 @@ function el(t,text,parent){var e=document.createElement(t);if(text)e.textContent
 function ok(r){if(r.error){alert(r.error.message);return false}return true}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
- $('auth').hidden=!!me;$('out').hidden=!me;
+ $('auth').hidden=!!me;$('acc').hidden=!me;
+ $('hi').textContent=me?'Logged in as '+(me.user_metadata.name||me.email):'';
  $('av').textContent=((me&&me.user_metadata.name)||'M').charAt(0).toUpperCase();
  if(me)ok(await db.from('profiles').upsert({id:me.id,name:(me.user_metadata.name||'Member').slice(0,40)},{onConflict:'id',ignoreDuplicates:true}));
  load();
@@ -109,19 +125,20 @@ async function load(){
   if(p.body)el('p',p.body,c);
   if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
   var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
-  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return alert('Log in first');ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));load()};
+  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));load()};
   if(me&&p.user_id===me.id)el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));load()};
   p.comments.forEach(function(k){var line=el('p',(k.profiles?k.profiles.name:'Member')+': '+k.body,c);if(me&&k.user_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('comments').delete().eq('id',k.id));load()}});
   if(me){var i=el('input','',c);i.placeholder='Write a comment';i.enterKeyHint='send';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));load()}}}
  });
 }
+function needLogin(){location.hash='settings';alert('Log in first, here in Settings')}
 new IntersectionObserver(function(e){if(e[0].isIntersecting&&more&&!busy){lim+=10;load()}}).observe($('end'));
 $('fl').onchange=function(){$('fn').textContent=this.files[0]?this.files[0].name:''};
-$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n}}});if(ok(r))start()};
-$('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value})))start()};
+$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n}}});if(ok(r)){await start();location.hash='home'}};
+$('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value}))){await start();location.hash='home'}};
 $('out').onclick=async function(){await db.auth.signOut();start()};
 $('go').onclick=async function(){
- if(!me){location.hash='home';return alert('Log in first')}
+ if(!me)return needLogin();
  var text=$('tx').value.trim(),f=$('fl').files[0],url=null,b=this;
  if(!text&&!f)return;
  b.disabled=true;

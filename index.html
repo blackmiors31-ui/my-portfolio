@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mio | Artist</title>
+<title>Mio | Artist, Videographer and Lyric Video Maker in Malawi</title>
+<meta name="description" content="Mio is an artist, videographer, lyric video maker and designer in Mzuzu, Malawi. Watch lyric videos, join the community, share posts and hire Mio.">
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#18191a;color:#fff;text-align:center}
 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#242526}
@@ -39,6 +40,7 @@ section{padding:30px 20px;margin-top:8px;background:#242526}
 .video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
 .button{display:inline-block;border:1px solid #e41e3f;color:inherit;text-decoration:none;padding:14px 22px;border-radius:30px}
 footer{padding:30px 30px 100px;color:#777}
+footer a{color:#ff6b81}
 body.light{background:#f0f2f5;color:#111}
 .light .bar,.light nav,.light section,.light .card{background:#fff}
 .light #home,.light #settings{background:none}
@@ -82,9 +84,10 @@ body.light{background:#f0f2f5;color:#111}
 <div class="video"><iframe src="https://www.youtube.com/embed/EJSdHPEoJyk" title="Concern Magic - Dala (Lyric Video)" allowfullscreen></iframe></div>
 </section>
 <section id="photos"><h2>Photos</h2><p>My photos will go here.</p></section>
-<section id="services"><h2>Services</h2><p>Videography, lyric videos and design.</p></section>
-<section id="messages"><h2>Messages</h2><p>Chat with me using the bubble in the corner, or send me an email.</p><a class="button" href="mailto:blackmiors31@gmail.com">Email me</a><p>blackmiors31@gmail.com</p></section>
-<footer>Artist. Videographer. Lyric video maker. Designer.<br>&copy; Mio</footer>
+<section id="services"><h2>Services</h2><p>Videography, lyric videos and design.</p><p>Lyric videos for artists and musicians, event and music video filming, and graphic design such as posters and cover art. Message me to get a quote.</p></section>
+<section id="messages"><h2>Messages</h2><p>Chat with me using the bubble in the corner, or send me an email.</p><a class="button" href="mailto:blackmiors31@gmail.com">Email me</a><p>blackmiors31@gmail.com</p>
+<h2>Advertise with us</h2><p>Want your business seen by people in Malawi? Email me to put your advert on this site.</p><a class="button" href="mailto:blackmiors31@gmail.com?subject=Advertise%20on%20Mio">Advertise with us</a></section>
+<footer>Artist. Videographer. Lyric video maker. Designer.<br><a href="privacy.html">About</a> &middot; <a href="privacy.html#privacy">Privacy Policy</a> &middot; <a href="mailto:blackmiors31@gmail.com">Contact</a><br>&copy; Mio</footer>
 <script>
 var q=document.getElementById('q'),all=document.querySelectorAll('section');
 function show(){var id=location.hash.slice(1)||'home';if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0)}

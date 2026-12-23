@@ -1,84 +1,168 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10131d">
-<title>Mio — Connect. Create. Grow.</title>
-<meta name="description" content="Mio is a social and business community to connect, share, discover and grow.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mio | Artist, Videographer and Lyric Video Maker in Malawi</title>
+<meta name="description" content="Mio is an artist, videographer, lyric video maker and designer in Mzuzu, Malawi. Watch lyric videos, join the community, share posts and hire Mio.">
 <style>
-:root{--bg:#0e111b;--panel:#171c2a;--panel2:#202738;--line:#30394c;--text:#f5f7fb;--muted:#aab4c7;--red:#ef3155;--pink:#ff647d;--green:#32c98a;--shadow:0 12px 34px #0003}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color:inherit;text-decoration:none}.top{height:66px;display:flex;align-items:center;gap:16px;padding:0 max(18px,calc((100vw - 1320px)/2));background:#141a28ed;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;backdrop-filter:blur(16px)}.brand{font-size:26px;font-weight:900;letter-spacing:-1.4px;color:white}.brand span{color:var(--pink)}.search{flex:1;max-width:520px;margin:auto}.search input,.field{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:13px;padding:12px 14px;outline:none}.search input:focus,.field:focus{border-color:var(--pink)}.top-actions{display:flex;gap:8px}.btn{background:var(--red);color:white;padding:10px 15px;border-radius:11px;font-weight:700}.btn.secondary{background:var(--panel2);border:1px solid var(--line)}.btn.ghost{background:transparent;border:1px solid var(--line)}.layout{max-width:1320px;margin:22px auto;padding:0 18px;display:grid;grid-template-columns:220px minmax(0,680px) 290px;gap:20px}.side,.panel,.post,.composer,.tile{background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.side{padding:12px;height:max-content;position:sticky;top:84px}.navitem{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border-radius:11px;color:var(--muted);background:none;text-align:left;margin:2px 0}.navitem:hover,.navitem.active{background:#2b3448;color:white}.navitem b{font-size:18px;width:24px;text-align:center}.main{min-width:0}.right{display:grid;gap:14px;align-content:start}.panel{padding:17px}.panel h3{margin:0 0 10px}.muted{color:var(--muted)}.hero{padding:24px;background:linear-gradient(125deg,#57213a,#26234c 55%,#172e43);border:1px solid #62445f;border-radius:18px;margin-bottom:15px}.hero h1{font-size:clamp(25px,4vw,38px);line-height:1.08;margin:0 0 10px}.hero p{color:#e0dce9;margin:0 0 15px}.composer{padding:15px;margin-bottom:15px}.compose-row{display:flex;gap:11px;align-items:flex-start}.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(140deg,var(--red),#7947b8);display:grid;place-items:center;font-weight:900;flex:none;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.composer textarea{resize:vertical;min-height:54px;flex:1;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:12px}.compose-tools{display:flex;justify-content:space-between;align-items:center;margin:10px 0 0 53px;gap:10px;flex-wrap:wrap}.post{padding:16px;margin-bottom:14px}.posthead{display:flex;gap:10px;align-items:center}.posthead .meta{flex:1}.posthead strong{display:block}.posthead small{color:var(--muted)}.postbody{white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0}.postmedia{max-width:100%;max-height:560px;display:block;margin:10px auto;border-radius:12px}.postactions{display:flex;gap:7px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}.postactions button{background:var(--panel2);color:var(--muted);padding:8px 12px;border-radius:9px}.postactions button:hover{color:white}.section{display:none}.section.active{display:block}.section-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}.section-title h2{margin:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.tile{padding:14px}.tile h3{margin:5px 0}.price{font-size:20px;font-weight:800;color:var(--pink)}.authbox{max-width:480px;margin:30px auto}.authbox .field{margin:6px 0}.formgrid{display:grid;gap:9px}.hidden{display:none!important}.notice{padding:12px;border-radius:12px;background:#332638;color:#ffdce4;margin:10px 0}.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#352a3c;color:#ffb7c5}.empty{padding:30px;text-align:center;color:var(--muted)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.divider{height:1px;background:var(--line);margin:13px 0}.comment{padding:9px 11px;background:var(--panel2);border-radius:11px;margin:7px 0}.comment-form{display:flex;gap:7px;margin-top:8px}.comment-form input{flex:1;min-width:0}.small{font-size:12px}.footer{color:var(--muted);font-size:12px;text-align:center;padding:24px}.mobilebar{display:none}
-@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}.right{display:none}}
-@media(max-width:700px){.top{height:58px;padding:0 12px;gap:10px}.brand{font-size:23px}.search{max-width:none}.search input{padding:9px}.top-actions .btn.secondary{display:none}.layout{display:block;margin:12px auto;padding:0 10px}.side{position:fixed;z-index:30;bottom:0;top:auto;left:0;right:0;border-radius:15px 15px 0 0;padding:5px;display:flex;justify-content:space-around;overflow:auto}.navitem{display:grid;justify-items:center;gap:0;padding:6px 9px;margin:0;min-width:54px;font-size:10px}.navitem b{font-size:17px}.navitem span{white-space:nowrap}.main{padding-bottom:75px}.hero{padding:19px}.grid{grid-template-columns:1fr}.compose-tools{margin-left:0}.post{padding:13px}.footer{padding-bottom:90px}}
+body{margin:0;font-family:Arial,sans-serif;background:#18191a;color:#fff;text-align:center}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#242526}
+h1{margin:0;font-size:2em;flex:1;text-align:left}
+.bar button{width:44px;height:44px;border:0;border-radius:50%;background:#e41e3f;color:#fff;font-size:24px;display:grid;place-items:center}
+svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ph svg{stroke:#e41e3f}
+nav{display:flex;position:sticky;top:0;z-index:5;background:#242526;border-bottom:1px solid #333}
+nav a{flex:1;padding:8px 0;text-decoration:none;color:#fff;border-bottom:3px solid transparent}
+nav a.on{border-color:#e41e3f}
+nav i{display:grid;place-items:center;width:40px;height:40px;margin:auto;border-radius:50%;background:#e41e3f}
+nav small{display:block;font-size:11px;color:#bbb}
+input,textarea{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit}
+#q{display:none;width:calc(100% - 28px);margin:0 14px 10px}
+p{color:#bbb}
+section{padding:30px 20px;margin-top:8px;background:#242526}
+#home,#settings{max-width:600px;margin:0 auto;padding:0;background:none;text-align:left}
+.card{background:#242526;padding:12px;margin:8px 0;text-align:left}
+#new{max-width:576px;margin:8px auto}
+.row{display:flex;gap:10px;align-items:center}
+.row textarea{flex:1;resize:none}
+#ph{text-align:center;font-size:12px}
+#fl{display:none}
+.card button{margin:4px 4px 0 0;padding:10px 14px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit}
+.card button#up,.card button#in,.card button#go,.card button#out{background:#e41e3f;color:#fff}
+.who{display:flex;gap:10px;align-items:center}
+.who i,#av{flex:none;width:40px;height:40px;border-radius:50%;background:#e41e3f;color:#fff;font-style:normal;font-weight:bold;line-height:40px;text-align:center}
+.who small{display:block;color:#aaa}
+.card>img,.card>video{display:block;width:calc(100% + 24px);margin:8px -12px}
+.card p{color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
+#end{height:60px}
+.video{max-width:720px;margin:20px auto;position:relative;padding-bottom:min(56.25%,405px);height:0}
+.video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
+.button{display:inline-block;border:1px solid #e41e3f;color:inherit;text-decoration:none;padding:14px 22px;border-radius:30px}
+footer{padding:30px 30px 100px;color:#777}
+footer a{color:#ff6b81}
+body.light{background:#f0f2f5;color:#111}
+.light .bar,.light nav,.light section,.light .card{background:#fff}
+.light #home,.light #settings{background:none}
+.light nav{border-color:#ddd}
+.light nav a,.light .card p{color:#111}
+.light p,.light nav small{color:#555}
+.light input,.light textarea,.light .card button{background:#e4e6eb;color:#111}
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="#" onclick="go('feed');return false">Mi<span>o</span></a><div class="search"><input id="search" placeholder="Search Mio..." aria-label="Search Mio"></div><div class="top-actions"><button class="btn secondary" onclick="go('market')">Marketplace</button><button class="btn" id="accountBtn" onclick="go('account')">Sign in</button></div></header>
-<div class="layout">
-<aside class="side" aria-label="Main navigation">
-<button class="navitem active" data-page="feed" onclick="go('feed')"><b>⌂</b><span>Home feed</span></button>
-<button class="navitem" data-page="explore" onclick="go('explore')"><b>⌕</b><span>Explore</span></button>
-<button class="navitem" data-page="market" onclick="go('market')"><b>▣</b><span>Marketplace</span></button>
-<button class="navitem" data-page="business" onclick="go('business')"><b>▤</b><span>Business</span></button>
-<button class="navitem" data-page="messages" onclick="go('messages')"><b>✉</b><span>Messages</span></button>
-<button class="navitem" data-page="notifications" onclick="go('notifications')"><b>♧</b><span>Notifications</span></button>
-<button class="navitem" data-page="account" onclick="go('account')"><b>◉</b><span>My account</span></button>
-<button class="navitem" data-page="ads" onclick="go('ads')"><b>✦</b><span>Promote</span></button>
-</aside>
-<main class="main">
-<section id="feed" class="section active">
-<div class="hero"><h1>Connect. Create. Grow.</h1><p>Welcome to Mio — a place for people, creators and businesses to share ideas, discover opportunities and grow together.</p><button class="btn" onclick="go('account')">Join Mio</button></div>
-<div class="composer"><div class="compose-row"><div class="avatar" id="myAvatar">M</div><textarea id="postText" maxlength="3000" placeholder="What's happening in your world?"></textarea></div><div class="compose-tools"><label class="muted small">📷 <input type="file" id="postFile" accept="image/*,video/mp4,video/webm" style="max-width:180px"></label><button class="btn" onclick="createPost()">Share post</button></div><div id="postStatus" class="small muted"></div></div>
-<div id="feedList"><div class="empty">Loading the Mio community…</div></div>
-</section>
-<section id="explore" class="section"><div class="section-title"><h2>Explore Mio</h2></div><div class="panel"><p class="muted">Discover public posts, creators, services and businesses. Use the search box above to filter visible posts.</p><button class="btn" onclick="loadFeed()">Refresh feed</button></div><div id="exploreList"></div></section>
-<section id="market" class="section"><div class="section-title"><h2>Marketplace</h2><span class="tag">Community listings</span></div><div class="panel"><p class="muted">Discover products and services from Mio businesses. Contact sellers before arranging delivery or payment.</p><div id="products" class="grid"><div class="empty">Loading listings…</div></div></div></section>
-<section id="business" class="section"><div class="section-title"><h2>Business on Mio</h2></div><div class="panel"><h3>Create your business page</h3><p class="muted">Introduce your brand and publish products or services for the community.</p><div class="formgrid"><input class="field" id="bizName" placeholder="Business name"><input class="field" id="bizSlug" placeholder="Unique page address, e.g. my-shop"><input class="field" id="bizCategory" placeholder="Category"><textarea class="field" id="bizDescription" placeholder="What does your business do?"></textarea><button class="btn" onclick="createBusiness()">Submit business page</button><div id="bizStatus" class="small muted"></div></div></div><div class="panel" style="margin-top:14px"><h3>Add a product or service</h3><div class="formgrid"><input class="field" id="productTitle" placeholder="Product or service name"><textarea class="field" id="productDescription" placeholder="Description"></textarea><div class="row"><input class="field" id="productPrice" type="number" min="0" step=".01" placeholder="Price"><select class="field" id="productCurrency" style="max-width:125px"><option>MWK</option><option>USD</option><option>ZAR</option><option>GBP</option><option>EUR</option></select></div><select class="field" id="productType"><option value="physical">Physical product</option><option value="digital">Digital product</option><option value="service">Service</option></select><button class="btn" onclick="createProduct()">Save listing</button><div id="productStatus" class="small muted"></div></div></div></section>
-<section id="messages" class="section"><div class="section-title"><h2>Messages</h2></div><div class="panel"><p class="muted">Send a private message to another Mio member using their profile ID. Never share passwords or payment PINs.</p><input class="field" id="messageTo" placeholder="Recipient profile ID"><textarea class="field" id="messageBody" placeholder="Write a message…"></textarea><button class="btn" onclick="sendMessage()">Send message</button><div class="divider"></div><h3>Your inbox</h3><div id="inbox"></div></div></section>
-<section id="notifications" class="section"><div class="section-title"><h2>Notifications</h2><button class="btn secondary" onclick="loadNotifications()">Refresh</button></div><div class="panel" id="notificationList"><div class="empty">Sign in to view notifications.</div></div></section>
-<section id="account" class="section"><div class="section-title"><h2>Your Mio account</h2></div><div class="panel" id="authPanel"><h3>Welcome to Mio</h3><p class="muted">Create an account or sign in to post, follow, message and manage your business.</p><div class="formgrid"><input class="field" id="fullName" placeholder="Your name"><input class="field" id="email" type="email" placeholder="Email address"><input class="field" id="password" type="password" placeholder="Password (at least 6 characters)"><div class="row"><button class="btn" onclick="signUp()">Create account</button><button class="btn secondary" onclick="signIn()">Sign in</button></div><div id="authStatus" class="small muted"></div></div></div><div class="panel hidden" id="profilePanel"><div class="row"><div class="avatar" id="profileAvatar">M</div><div><h3 id="profileName" style="margin:0">Member</h3><div class="muted small" id="profileEmail"></div></div></div><div class="divider"></div><input class="field" id="editName" placeholder="Display name"><textarea class="field" id="editBio" placeholder="Short bio"></textarea><input class="field" id="editCountry" placeholder="Country code, e.g. MW"><button class="btn" onclick="saveProfile()">Save profile</button> <button class="btn secondary" onclick="signOut()">Sign out</button><div id="profileStatus" class="small muted"></div><p class="small muted">Your account is private to you unless you choose to share public profile information.</p></div></section>
-<section id="ads" class="section"><div class="section-title"><h2>Promote your business</h2></div><div class="panel"><p class="muted">Promoted posts can help businesses reach more people. Promotion packages and payment checkout will become available after the payment provider and administrator approval workflow are configured.</p><div class="notice">Payment status is not collected or confirmed on this page. Do not send money to an unverified number or share your mobile-money PIN.</div><h3>Promotion request</h3><div class="formgrid"><input class="field" id="adPost" placeholder="Post ID you want to promote"><select class="field" id="adDuration"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select><textarea class="field" id="adGoal" placeholder="Campaign goal and target audience"></textarea><button class="btn" onclick="requestPromotion()">Submit request</button><div id="adStatus" class="small muted"></div></div></div></section>
-</main>
-<aside class="right">
-<div class="panel"><h3>Build your presence</h3><p class="muted small">Share your work, connect with customers and let the community discover what you do.</p><button class="btn" style="width:100%" onclick="go('business')">Create business page</button></div>
-<div class="panel"><h3>Marketplace</h3><p class="muted small">Browse products and services from community sellers.</p><button class="btn secondary" style="width:100%" onclick="go('market')">Explore listings</button></div>
-<div class="panel"><h3>Community guidelines</h3><p class="muted small">Be respectful. Post only content you have permission to share. Report scams and suspicious payment requests.</p><a class="muted small" href="privacy.html">Privacy & about Mio</a></div>
-</aside>
+<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
+<input id="q" type="search" placeholder="Search this site">
+<nav>
+<a href="#home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></i><small>Home</small></a>
+<a href="#videos"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></i><small>Reels</small></a>
+<a href="#messages" id="c"><i><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/></svg></i><small>Chat</small></a>
+<a href="#photos"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></i><small>Photos</small></a>
+<a href="#services"><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/></svg></i><small>Services</small></a>
+</nav>
+<div id="new" class="card">
+<div class="row"><div id="av">M</div><textarea id="tx" rows="1" maxlength="2000" placeholder="What's on your mind?"></textarea><label id="ph" for="fl"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><br>Photo</label></div>
+<input id="fl" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
+<button id="go">Post</button> <small id="fn"></small>
 </div>
-<div class="footer">Mio · Connect. Create. Grow. · <a href="privacy.html">Privacy</a> · <a href="mailto:blackmiors31@gmail.com">Support</a></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<section id="home">
+<div id="feed"></div>
+<div id="end"></div>
+</section>
+<section id="settings">
+<div class="card"><h2>Settings</h2><button id="mode">Change colour mode</button></div>
+<div id="auth" class="card">
+<input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
+<input id="em" type="email" placeholder="Email">
+<input id="pw" type="password" placeholder="Password (letters and numbers)">
+<button id="up">Create account</button><button id="in">Log in</button>
+</div>
+<div id="acc" class="card" hidden><p id="hi"></p><button id="out">Log out</button></div>
+</section>
+<section id="videos"><h2>Reels</h2>
+<h3>Concern Magic - Dala (Lyric Video)</h3>
+<div class="video"><iframe src="https://www.youtube.com/embed/EJSdHPEoJyk" title="Concern Magic - Dala (Lyric Video)" allowfullscreen></iframe></div>
+</section>
+<section id="photos"><h2>Photos</h2><p>My photos will go here.</p></section>
+<section id="services"><h2>Services</h2><p>Videography, lyric videos and design.</p><p>Lyric videos for artists and musicians, event and music video filming, and graphic design such as posters and cover art. Message me to get a quote.</p></section>
+<section id="messages"><h2>Messages</h2><p>Chat with me using the bubble in the corner, or send me an email.</p><a class="button" href="mailto:blackmiors31@gmail.com">Email me</a><p>blackmiors31@gmail.com</p>
+<h2>Advertise with us</h2><p>Want your business seen by people in Malawi? Email me to put your advert on this site.</p><a class="button" href="mailto:blackmiors31@gmail.com?subject=Advertise%20on%20Mio">Advertise with us</a></section>
+<footer>Artist. Videographer. Lyric video maker. Designer.<br><a href="privacy.html">About</a> &middot; <a href="privacy.html#privacy">Privacy Policy</a> &middot; <a href="mailto:blackmiors31@gmail.com">Contact</a><br>&copy; Mio</footer>
 <script>
-const SUPABASE_URL='https://kohziblxbigdheucxacl.supabase.co';
-const SUPABASE_KEY='sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let currentUser=null, profile=null, postsCache=[];
-const $=id=>document.getElementById(id);
-function status(id,msg){$(id).textContent=msg}
-function go(page){document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===page));document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));history.replaceState(null,'','#'+page);if(page==='market')loadProducts();if(page==='messages')loadInbox();if(page==='notifications')loadNotifications();window.scrollTo(0,0)}
-function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function initials(s){return (s||'M').trim().charAt(0).toUpperCase()}
-function avatar(name,url){return url?`<img src="${escapeHTML(url)}" alt="">`:escapeHTML(initials(name))}
-async function refreshSession(){const {data}=await db.auth.getSession();currentUser=data.session?.user||null;await refreshProfile();$('accountBtn').textContent=currentUser?(profile?.name||'My account'):'Sign in';$('authPanel').classList.toggle('hidden',!!currentUser);$('profilePanel').classList.toggle('hidden',!currentUser);$('myAvatar').innerHTML=avatar(profile?.name||'M',profile?.avatar_url);$('profileAvatar').innerHTML=avatar(profile?.name||'M',profile?.avatar_url);if(currentUser){$('profileName').textContent=profile?.name||'Mio member';$('profileEmail').textContent=currentUser.email||'';$('editName').value=profile?.name||'';$('editBio').value=profile?.bio||'';$('editCountry').value=profile?.country_code||''} }
-async function refreshProfile(){profile=null;if(!currentUser)return;const {data,error}=await db.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();if(!error)profile=data}
-async function signUp(){const name=$('fullName').value.trim(),email=$('email').value.trim(),password=$('password').value;if(!name||!email||password.length<6)return status('authStatus','Enter your name, email and a password of at least 6 characters.');const {error}=await db.auth.signUp({email,password,options:{data:{name}}});status('authStatus',error?error.message:'Check your email to confirm your account, then sign in.')}
-async function signIn(){const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});status('authStatus',error?error.message:'Signed in successfully.');if(!error){await refreshSession();go('feed')}}
-async function signOut(){await db.auth.signOut();await refreshSession();go('feed')}
-async function saveProfile(){if(!currentUser)return;const patch={id:currentUser.id,name:$('editName').value.trim(),bio:$('editBio').value.trim(),country_code:$('editCountry').value.trim().toUpperCase()};const {error}=await db.from('profiles').upsert(patch,{onConflict:'id'});status('profileStatus',error?error.message:'Profile saved.');if(!error)await refreshSession()}
-async function createPost(){if(!currentUser){go('account');return status('authStatus','Sign in before posting.')}const body=$('postText').value.trim(),file=$('postFile').files[0];if(!body&&!file)return status('postStatus','Write something or choose a photo/video.');status('postStatus','Publishing…');let media_url=null;if(file){const ext=file.name.split('.').pop().toLowerCase(),path=`${currentUser.id}/${Date.now()}.${ext}`;const {error}=await db.storage.from('media').upload(path,file,{upsert:false});if(error){status('postStatus',error.message);return}media_url=db.storage.from('media').getPublicUrl(path).data.publicUrl}const {error}=await db.from('posts').insert({body,media_url});status('postStatus',error?error.message:'Your post has been shared.');if(!error){$('postText').value='';$('postFile').value='';await loadFeed()}}
-function renderPosts(target,posts){target.innerHTML='';if(!posts.length){target.innerHTML='<div class="empty">No posts found yet. Be the first to share something.</div>';return}for(const p of posts){const name=p.profiles?.name||'Mio member',likes=p.likes||[],comments=p.comments||[],liked=!!currentUser&&likes.some(x=>x.user_id===currentUser.id);const card=document.createElement('article');card.className='post';let media='';if(p.media_url){const video=/\.(mp4|webm)(\?|$)/i.test(p.media_url);media=video?`<video class="postmedia" controls preload="metadata" src="${escapeHTML(p.media_url)}"></video>`:`<img class="postmedia" loading="lazy" src="${escapeHTML(p.media_url)}" alt="Post image">`}card.innerHTML=`<div class="posthead"><div class="avatar">${avatar(name,p.profiles?.avatar_url)}</div><div class="meta"><strong>${escapeHTML(name)}</strong><small>${new Date(p.created_at).toLocaleString()}</small></div></div>${p.body?`<div class="postbody">${escapeHTML(p.body)}</div>`:''}${media}<div class="postactions"><button data-like>${liked?'♥':'♡'} ${likes.length} Like</button><button data-comment>Comment · ${comments.length}</button><button data-share>Share</button>${currentUser&&p.user_id===currentUser.id?'<button data-delete>Delete</button>':''}</div><div class="comments">${comments.map(c=>`<div class="comment"><b>${escapeHTML(c.profiles?.name||'Member')}:</b> ${escapeHTML(c.body)}</div>`).join('')}<div class="comment-form"><input class="field" data-comment-input placeholder="Write a comment…"><button class="btn secondary" data-send-comment>Send</button></div></div>`;card.querySelector('[data-like]').onclick=()=>toggleLike(p.id,liked);card.querySelector('[data-comment]').onclick=()=>card.querySelector('[data-comment-input]').focus();card.querySelector('[data-share]').onclick=async()=>{const url=location.origin+location.pathname+'#feed';if(navigator.share){try{await navigator.share({title:'Mio post',url})}catch(e){}}else{await navigator.clipboard?.writeText(url);alert('Mio link copied where supported.')}};card.querySelector('[data-send-comment]').onclick=()=>addComment(p.id,card.querySelector('[data-comment-input]').value);const del=card.querySelector('[data-delete]');if(del)del.onclick=()=>deletePost(p.id);target.appendChild(card)}}
-async function loadFeed(){const {data,error}=await db.from('posts').select('*,profiles(name,avatar_url),likes(user_id),comments(id,body,user_id,profiles(name))').order('created_at',{ascending:false}).limit(50);if(error){$('feedList').innerHTML=`<div class="notice">Could not load posts: ${escapeHTML(error.message)}. Check your Supabase tables and access policies.</div>`;return}postsCache=data||[];renderPosts($('feedList'),postsCache);renderPosts($('exploreList'),postsCache)}
-async function toggleLike(postId,liked){if(!currentUser){go('account');return}const result=liked?await db.from('likes').delete().match({post_id:postId,user_id:currentUser.id}):await db.from('likes').insert({post_id:postId});if(result.error)alert(result.error.message);await loadFeed()}
-async function addComment(postId,body){if(!currentUser){go('account');return}if(!body.trim())return;const {error}=await db.from('comments').insert({post_id:postId,body:body.trim()});if(error)alert(error.message);await loadFeed()}
-async function deletePost(id){if(!confirm('Delete this post?'))return;const {error}=await db.from('posts').delete().eq('id',id);if(error)alert(error.message);await loadFeed()}
-async function createBusiness(){if(!currentUser){go('account');return}const name=$('bizName').value.trim(),slug=$('bizSlug').value.trim().toLowerCase(),description=$('bizDescription').value.trim(),category=$('bizCategory').value.trim();if(!name||!slug)return status('bizStatus','Enter a business name and unique page address.');const {error}=await db.from('business_pages').insert({owner_id:currentUser.id,name,slug,description,category});status('bizStatus',error?error.message:'Business page submitted for review.')}
-async function createProduct(){if(!currentUser){go('account');return}const title=$('productTitle').value.trim(),price=Number($('productPrice').value);if(!title||!Number.isFinite(price)||price<0)return status('productStatus','Enter a product name and valid price.');const {data:biz,error:be}=await db.from('business_pages').select('id').eq('owner_id',currentUser.id).maybeSingle();if(be||!biz)return status('productStatus','Create your business page first, then add listings.');const {error}=await db.from('products').insert({business_id:biz.id,seller_id:currentUser.id,title,description:$('productDescription').value.trim(),price,currency:$('productCurrency').value,product_type:$('productType').value,status:'active'});status('productStatus',error?error.message:'Listing saved.');if(!error)loadProducts()}
-async function loadProducts(){const box=$('products');const {data,error}=await db.from('products').select('id,title,description,price,currency,product_type,business_pages(name,slug)').eq('status','active').order('created_at',{ascending:false}).limit(60);if(error){box.innerHTML=`<div class="notice">Marketplace setup needed: ${escapeHTML(error.message)}</div>`;return}box.innerHTML='';if(!data?.length){box.innerHTML='<div class="empty">No active listings yet. Businesses can add the first product or service.</div>';return}data.forEach(p=>{const d=document.createElement('div');d.className='tile';d.innerHTML=`<span class="tag">${escapeHTML(p.product_type)}</span><h3>${escapeHTML(p.title)}</h3><p class="muted small">${escapeHTML(p.description||'')}</p><div class="price">${escapeHTML(p.currency)} ${Number(p.price).toLocaleString()}</div><p class="muted small">${escapeHTML(p.business_pages?.name||'Mio business')}</p><button class="btn secondary">Contact seller</button>`;d.querySelector('button').onclick=()=>{if(!currentUser){go('account');return} $('messageBody').value=`Hello, I am interested in ${p.title}.`;go('messages')};box.appendChild(d)})}
-async function sendMessage(){if(!currentUser){go('account');return}const recipient=$('messageTo').value.trim(),body=$('messageBody').value.trim();if(!recipient||!body)return;const {error}=await db.from('direct_messages').insert({sender_id:currentUser.id,recipient_id:recipient,body});status('inbox',error?error.message:'Message sent.');if(!error)$('messageBody').value=''}
-async function loadInbox(){if(!currentUser){$('inbox').textContent='Sign in to view your inbox.';return}const {data,error}=await db.from('direct_messages').select('id,sender_id,recipient_id,body,created_at').or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(40);$('inbox').innerHTML=error?`<p class="muted">${escapeHTML(error.message)}</p>`:(data||[]).map(m=>`<div class="comment"><b>${m.sender_id===currentUser.id?'You sent':'Received'}:</b> ${escapeHTML(m.body)}<div class="small muted">${new Date(m.created_at).toLocaleString()}</div></div>`).join('')||'<p class="muted">No messages yet.</p>'}
-async function loadNotifications(){if(!currentUser){$('notificationList').textContent='Sign in to view notifications.';return}const {data,error}=await db.from('notifications').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(50);$('notificationList').innerHTML=error?`<p>${escapeHTML(error.message)}</p>`:(data||[]).map(n=>`<div class="comment">${escapeHTML(n.message)}<div class="small muted">${new Date(n.created_at).toLocaleString()} ${n.read_at?'· Read':'· New'}</div></div>`).join('')||'<p class="muted">You are all caught up.</p>'}
-async function requestPromotion(){if(!currentUser){go('account');return}const postId=$('adPost').value.trim(),duration=Number($('adDuration').value),goal=$('adGoal').value.trim();if(!postId)return status('adStatus','Enter the post ID you want to promote.');if(![7,14,30].includes(duration))return status('adStatus','Choose a valid campaign duration.');status('adStatus','Submitting request…');const {error}=await db.from('promotions').insert({owner_id:currentUser.id,post_id:postId,duration_days:duration,goal,status:'pending'});status('adStatus',error?error.message:'Promotion request submitted for admin review. No payment has been taken.') }
-$('search').addEventListener('input',e=>{const term=e.target.value.toLowerCase();const filtered=postsCache.filter(p=>(p.body||'').toLowerCase().includes(term)||(p.profiles?.name||'').toLowerCase().includes(term));renderPosts($('exploreList'),filtered);if(term)go('explore')});
-db.auth.onAuthStateChange(async()=>{await refreshSession();await loadFeed()});
-(async()=>{await refreshSession();await loadFeed();const page=location.hash.slice(1);if(page&&$(page))go(page)})();
+var q=document.getElementById('q'),all=document.querySelectorAll('section');
+function show(){var id=location.hash.slice(1)||'home';if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0)}
+window.onhashchange=show;show();
+document.getElementById('s').onclick=function(){var open=q.style.display!=='block';q.style.display=open?'block':'none';if(open){q.focus()}else{q.value='';show()}};
+q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.id!=='settings'&&x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
+document.getElementById('c').onclick=function(){if(window.Tawk_API&&Tawk_API.maximize){Tawk_API.maximize()}};
+document.getElementById('plus').onclick=function(){document.getElementById('tx').focus()};
+document.getElementById('set').onclick=function(){location.hash='settings'};
+try{if(localStorage.getItem('mode')==='light')document.body.className='light'}catch(e){}
+document.getElementById('mode').onclick=function(){var l=document.body.classList.toggle('light');try{localStorage.setItem('mode',l?'light':'dark')}catch(e){}};
 </script>
-</body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,lim=10,more=false,busy=false;
+function $(i){return document.getElementById(i)}
+function el(t,text,parent){var e=document.createElement(t);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function ok(r){if(r.error){alert(r.error.message);return false}return true}
+async function start(){
+ var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
+ $('auth').hidden=!!me;$('acc').hidden=!me;
+ $('hi').textContent=me?'Logged in as '+(me.user_metadata.name||me.email):'';
+ $('av').textContent=((me&&me.user_metadata.name)||'M').charAt(0).toUpperCase();
+ if(me)ok(await db.from('profiles').upsert({id:me.id,name:(me.user_metadata.name||'Member').slice(0,40)},{onConflict:'id',ignoreDuplicates:true}));
+ load();
+}
+async function load(){
+ busy=true;
+ var r=await db.from('posts').select('*,profiles!posts_user_id_fkey(name),likes(user_id),comments(id,body,user_id,profiles(name))').order('created_at',{ascending:false}).range(0,lim-1);
+ busy=false;
+ if(!ok(r))return;
+ more=r.data.length===lim;
+ $('feed').textContent='';
+ if(!r.data.length)el('p','No posts yet. Be the first.',$('feed')).className='card';
+ r.data.forEach(function(p){
+  var c=el('div','',$('feed'));c.className='card';
+  var w=el('div','',c);w.className='who';el('i',p.profiles.name.charAt(0).toUpperCase(),w);var n=el('div','',w);el('b',p.profiles.name,n);el('small',new Date(p.created_at).toLocaleString(),n);
+  if(p.body)el('p',p.body,c);
+  if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
+  var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
+  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));load()};
+  if(me&&p.user_id===me.id)el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));load()};
+  p.comments.forEach(function(k){var line=el('p',(k.profiles?k.profiles.name:'Member')+': '+k.body,c);if(me&&k.user_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('comments').delete().eq('id',k.id));load()}});
+  if(me){var i=el('input','',c);i.placeholder='Write a comment';i.enterKeyHint='send';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));load()}}}
+ });
+}
+function needLogin(){location.hash='settings';alert('Log in first, here in Settings')}
+new IntersectionObserver(function(e){if(e[0].isIntersecting&&more&&!busy){lim+=10;load()}}).observe($('end'));
+$('fl').onchange=function(){$('fn').textContent=this.files[0]?this.files[0].name:''};
+$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n}}});if(ok(r)){await start();location.hash='home'}};
+$('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value}))){await start();location.hash='home'}};
+$('out').onclick=async function(){await db.auth.signOut();start()};
+$('go').onclick=async function(){
+ if(!me)return needLogin();
+ var text=$('tx').value.trim(),f=$('fl').files[0],url=null,b=this;
+ if(!text&&!f)return;
+ b.disabled=true;
+ if(f){var path=me.id+'/'+Date.now()+'.'+f.name.split('.').pop().toLowerCase(),u=await db.storage.from('media').upload(path,f);if(!ok(u)){b.disabled=false;return}url=db.storage.from('media').getPublicUrl(path).data.publicUrl}
+ if(ok(await db.from('posts').insert({body:text,media_url:url}))){$('tx').value='';$('fl').value='';$('fn').textContent='';location.hash='home'}
+ b.disabled=false;load();
+};
+start();
+</script>
+<!--Start of Tawk.to Script-->
+<script type="text/javascript">
+var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+(function(){
+var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+s1.async=true;
+s1.src='https://embed.tawk.to/6b2abc5950368a440b558715/default';
+s1.charset='UTF-8';
+s1.setAttribute('crossorigin','*');
+s0.parentNode.insertBefore(s1,s0);
+})();
+</script>
+<!--End of Tawk.to Script-->
+</body>
+</html>

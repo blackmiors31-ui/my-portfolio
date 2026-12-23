@@ -1,32 +1,67 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mio Admin</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | Mio</title>
 <style>
-:root{color-scheme:dark;--bg:#0c1019;--panel:#171e2d;--line:#2b3549;--muted:#aab4c6;--accent:#ef476f}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f6fa;font:15px system-ui,Arial}.wrap{max-width:1100px;margin:35px auto;padding:0 18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.stat{font-size:28px;font-weight:800}.muted{color:var(--muted)}input{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#101725;color:white;margin:5px 0}button{background:var(--accent);color:white;border:0;border-radius:9px;padding:9px 13px;margin:4px;cursor:pointer;font-weight:700}.secondary{background:#303b50}.hidden{display:none}.row{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}.error{color:#ff9eae}
-</style></head><body><main class="wrap"><h1><span style="color:#ef476f">Mio</span> Admin</h1><p class="muted">Private administration console. Access is controlled by the mio_admins allow-list.</p>
-<section class="card" id="login"><h2>Administrator sign in</h2><input id="email" type="email" placeholder="Admin email"><input id="password" type="password" placeholder="Password"><button onclick="signIn()">Sign in</button><p id="loginMsg" class="muted"></p></section>
-<div id="dashboard" class="hidden"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Overview</h2><button class="secondary" onclick="signOut()">Sign out</button></div><div id="stats" class="grid"></div></div>
-<div class="card"><h2>Pending business pages</h2><div id="businesses" class="muted">Loading…</div></div>
-<div class="card"><h2>Pending promotions</h2><div id="promotions" class="muted">Loading…</div></div>
-<div class="card"><h2>Open reports</h2><div id="reports" class="muted">Loading…</div></div><p id="msg" class="muted"></p></div></main>
+body{margin:0 auto;max-width:700px;padding:12px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+a{color:#ff6b81}
+.card{background:#242526;border-radius:10px;padding:12px;margin:10px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{background:#242526;border-radius:10px;padding:12px;text-align:center}
+.stats b{display:block;font-size:1.6em;color:#ff6b81}
+button{margin:4px 4px 0 0;padding:8px 12px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit}
+button.red{background:#e41e3f}
+input{box-sizing:border-box;padding:8px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit;width:90px}
+small{color:#aaa}
+p{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<a href="index.html">&#8592; Back to Mio</a>
+<h2>Administrator Dashboard</h2>
+<div id="msg" class="card">Checking access...</div>
+<div id="app" hidden>
+<div class="stats" id="stats"></div>
+<h3>Advertisements waiting for approval</h3><div id="ads"></div>
+<h3>Reported posts</h3><div id="reps"></div>
+<h3>Advertising packages and prices</h3><div id="pk"></div>
+<h3>Accounts</h3><div id="acc"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const URL='https://kohziblxbigdheucxacl.supabase.co';
-const KEY='sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB';
-const db=supabase.createClient(URL,KEY);
-const $=id=>document.getElementById(id);
-async function signIn(){const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'';if(!error)await boot()}
-async function signOut(){await db.auth.signOut();$('dashboard').classList.add('hidden');$('login').classList.remove('hidden')}
-async function boot(){const {data:{user}}=await db.auth.getUser();if(!user)return;const {data:ok,error}=await db.rpc('mio_is_admin');if(error||!ok){$('loginMsg').textContent='This account is not on the Mio administrator allow-list.';await db.auth.signOut();return}
-$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');await Promise.all([loadStats(),loadBusinesses(),loadPromotions(),loadReports()])}
-async function loadStats(){const {data,error}=await db.rpc('mio_admin_stats');$('stats').innerHTML=error?'<p class="error">'+esc(error.message)+'</p>':Object.entries(data).map(([k,v])=>'<div class="card"><div class="muted">'+esc(k.replaceAll('_',' '))+'</div><div class="stat">'+v+'</div></div>').join('')}
-async function loadBusinesses(){const {data,error}=await db.from('business_pages').select('id,name,slug,status,created_at').eq('status','pending').order('created_at');$('businesses').innerHTML=error?esc(error.message):(data||[]).map(x=>`<div class="row"><b>${esc(x.name)}</b> <span class="muted">/${esc(x.slug)}</span><br><button onclick="businessStatus('${x.id}','active')">Approve</button><button class="secondary" onclick="businessStatus('${x.id}','suspended')">Suspend</button></div>`).join('')||'No pending businesses.'}
-async function businessStatus(id,status){const {error}=await db.rpc('mio_admin_review_business',{p_business_id:id,p_status:status});$('msg').textContent=error?.message||'Business updated.';await loadBusinesses();await loadStats()}
-async function loadPromotions(){const {data,error}=await db.from('promotions').select('id,owner_id,post_id,duration_days,goal,created_at').eq('status','pending').order('created_at');$('promotions').innerHTML=error?esc(error.message):(data||[]).map(x=>`<div class="row"><b>${x.duration_days} days</b> · ${esc(x.goal||'No goal supplied')}<br><small class="muted">Request ${x.id}</small><br><button onclick="promotionStatus('${x.id}','approved')">Approve</button><button class="secondary" onclick="promotionStatus('${x.id}','rejected')">Reject</button></div>`).join('')||'No pending promotions.'}
-async function promotionStatus(id,status){const {error}=await db.rpc('mio_admin_review_promotion',{p_promotion_id:id,p_status:status});$('msg').textContent=error?.message||'Promotion updated.';await loadPromotions();await loadStats()}
-async function loadReports(){const {data,error}=await db.from('mio_reports').select('id,target_type,target_id,reason,status,created_at').eq('status','open').order('created_at');$('reports').innerHTML=error?esc(error.message):(data||[]).map(x=>`<div class="row"><b>${esc(x.target_type)}</b> ${esc(x.target_id)}<p>${esc(x.reason)}</p><button onclick="reportStatus('${x.id}','resolved')">Resolve</button><button class="secondary" onclick="reportStatus('${x.id}','dismissed')">Dismiss</button></div>`).join('')||'No open reports.'}
-async function reportStatus(id,status){const {error}=await db.rpc('mio_admin_set_report_status',{p_report_id:id,p_status:status});$('msg').textContent=error?.message||'Report updated.';await loadReports();await loadStats()}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-db.auth.onAuthStateChange((_e,s)=>{if(s?.user)boot()});
-(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await boot()})();
-</script></body></html>
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB');
+function $(i){return document.getElementById(i)}
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+function ok(r){if(r.error){alert(r.error.message);return false}return true}
+function card(p){var c=el('div','',p);c.className='card';return c}
+function btn(t,p,f,red){var b=el('button',t,p);if(red)b.className='red';b.onclick=async function(){b.disabled=true;await f();b.disabled=false;load()};return b}
+async function init(){
+ var s=(await db.auth.getSession()).data.session;
+ if(!s){$('msg').textContent='Please log in first on the main site (gear icon), then come back here.';return}
+ var r=await db.rpc('is_admin');
+ if(!r.data){$('msg').textContent='Access denied.';return}
+ $('msg').hidden=true;$('app').hidden=false;load();
+}
+async function load(){
+ var st=await db.rpc('admin_stats');
+ if(ok(st)){$('stats').textContent='';var d=st.data;[['Accounts',d.accounts],['Business',d.business],['Posts',d.posts],['Products',d.products],['Open reports',d.open_reports],['Pending ads',d.pending_ads],['Ad revenue (paid)',d.revenue]].forEach(function(x){var b=el('div','',$('stats'));el('b',String(x[1]),b);el('small',x[0],b)})}
+ var ads=await db.from('promotions').select('*,posts(body),ad_packages(name,price,currency),profiles!promotions_user_id_fkey(name)').eq('status','pending').order('created_at');
+ $('ads').textContent='';
+ if(ok(ads)){if(!ads.data.length)el('p','None.',$('ads'));ads.data.forEach(function(a){var c=card($('ads'));el('b',a.profiles.name+' wants the '+a.ad_packages.name+' package ('+a.ad_packages.price+' '+a.ad_packages.currency+')',c);el('p',a.posts&&a.posts.body?a.posts.body:'(photo or video post)',c);el('small','Only tick paid after you have received the money.',c);c.appendChild(document.createElement('br'));btn('Approve, paid',c,async function(){ok(await db.rpc('admin_review_promotion',{pid:a.id,approve:true,mark_paid:true}))},true);btn('Approve, unpaid',c,async function(){ok(await db.rpc('admin_review_promotion',{pid:a.id,approve:true,mark_paid:false}))});btn('Reject',c,async function(){ok(await db.rpc('admin_review_promotion',{pid:a.id,approve:false,mark_paid:false}))})})}
+ var rp=await db.from('reports').select('*,posts(id,body)').eq('status','open').order('created_at');
+ $('reps').textContent='';
+ if(ok(rp)){if(!rp.data.length)el('p','None.',$('reps'));rp.data.forEach(function(x){var c=card($('reps'));el('b','Reason: '+x.reason,c);el('p',x.posts&&x.posts.body?x.posts.body:'(photo or video post)',c);btn('Delete post',c,async function(){ok(await db.from('posts').delete().eq('id',x.post_id))},true);btn('Dismiss',c,async function(){ok(await db.from('reports').update({status:'resolved'}).eq('id',x.id))})})}
+ var pk=await db.from('ad_packages').select('*').order('days');
+ $('pk').textContent='';
+ if(ok(pk))pk.data.forEach(function(k){var c=card($('pk'));el('b',k.name+' ('+k.days+' days) ',c);var i=el('input','',c);i.type='number';i.min='0';i.step='0.01';i.value=k.price;el('span',' '+k.currency+' ',c);btn('Save price',c,async function(){ok(await db.from('ad_packages').update({price:i.value}).eq('id',k.id))})});
+ var ac=await db.from('profiles').select('id,name,account_type,status,created_at').order('created_at',{ascending:false}).limit(100);
+ $('acc').textContent='';
+ if(ok(ac))ac.data.forEach(function(u){var c=card($('acc'));el('b',u.name,c);el('small',' '+u.account_type+' - '+u.status,c);c.appendChild(document.createElement('br'));['active','suspended','blocked'].forEach(function(s){if(s!==u.status)btn(s==='active'?'Approve / reactivate':s==='suspended'?'Suspend':'Block',c,async function(){ok(await db.rpc('admin_set_status',{uid:u.id,s:s}))},s==='blocked')})});
+}
+init();
+</script>
+</body>
+</html>

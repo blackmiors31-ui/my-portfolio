@@ -21,7 +21,7 @@ input,textarea,select{box-sizing:border-box;width:100%;margin:5px 0;padding:11px
 #q{display:none;width:calc(100% - 28px);margin:0 14px 10px}
 p{color:#bbb}
 section{padding:30px 20px;margin-top:8px;background:#242526}
-#home,#settings{max-width:600px;margin:0 auto;padding:0;background:none;text-align:left}
+#home,#settings,#profile{max-width:600px;margin:0 auto;padding:0;background:none;text-align:left}
 .card{background:#242526;padding:12px;margin:8px 0;text-align:left}
 #new{max-width:576px;margin:8px auto}
 .row{display:flex;gap:10px;align-items:center}
@@ -32,14 +32,17 @@ section{padding:30px 20px;margin-top:8px;background:#242526}
 .card button#up,.card button#in,.card button#go,.card button#out,.card button#psave,.card button.red{background:#e41e3f;color:#fff}
 .who{display:flex;gap:10px;align-items:center}
 .who i,#av{flex:none;width:40px;height:40px;border-radius:50%;background:#e41e3f;color:#fff;font-style:normal;font-weight:bold;line-height:40px;text-align:center}
+#av{cursor:pointer}
 .who img.av{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
 .who small{display:block;color:#aaa}
 .spons{border:1px solid #e41e3f}
 .tag{display:inline-block;background:#e41e3f;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:normal;margin-left:6px}
 .card>img,.card>video{display:block;width:calc(100% + 24px);margin:8px -12px}
 .card p{color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
-#cover{height:120px;border-radius:10px;background:#3a3b3c center/cover}
-#pavv{width:80px;height:80px;border-radius:50%;background:#e41e3f center/cover;margin:-40px 0 0 14px;border:3px solid #242526}
+#cover,.pcover{height:120px;border-radius:10px;background:#3a3b3c center/cover}
+#pavv,.pavatar{width:80px;height:80px;border-radius:50%;background:#e41e3f center/cover;margin:-40px 0 0 14px;border:3px solid #242526;color:#fff;font-size:32px;font-weight:bold;line-height:80px;text-align:center}
+.counts{color:#ddd}
+.back{color:#ff6b81;cursor:pointer}
 #end{height:60px}
 .video{max-width:720px;margin:20px auto;position:relative;padding-bottom:min(56.25%,405px);height:0}
 .video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
@@ -48,9 +51,10 @@ footer{padding:30px 30px 100px;color:#777}
 footer a{color:#ff6b81}
 body.light{background:#f0f2f5;color:#111}
 .light .bar,.light nav,.light section,.light .card{background:#fff}
-.light #home,.light #settings{background:none}
+.light #home,.light #settings,.light #profile{background:none}
+.light #pavv,.light .pavatar{border-color:#fff}
 .light nav{border-color:#ddd}
-.light nav a,.light .card p{color:#111}
+.light nav a,.light .card p,.light .counts{color:#111}
 .light p,.light nav small{color:#555}
 .light input,.light textarea,.light select,.light .card button{background:#e4e6eb;color:#111}
 .light .card button.red,.light .card button#up,.light .card button#in,.light .card button#go,.light .card button#out,.light .card button#psave{background:#e41e3f;color:#fff}
@@ -75,6 +79,7 @@ body.light{background:#f0f2f5;color:#111}
 <div id="feed"></div>
 <div id="end"></div>
 </section>
+<section id="profile"></section>
 <section id="settings">
 <div class="card"><h2>Settings</h2><button id="mode">Change colour mode</button></div>
 <div id="auth" class="card">
@@ -94,7 +99,7 @@ body.light{background:#f0f2f5;color:#111}
 <input id="pcountry" placeholder="Country" maxlength="60">
 <small>Profile picture</small><input id="pav" type="file" accept="image/jpeg,image/png,image/webp">
 <small>Cover photo</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp">
-<button id="psave">Save profile</button>
+<button id="psave">Save profile</button><button id="pview">View my public profile</button>
 </div>
 <div id="acc" class="card" hidden><p id="hi"></p><button id="out">Log out</button></div>
 </section>
@@ -109,10 +114,10 @@ body.light{background:#f0f2f5;color:#111}
 <footer>Artist. Videographer. Lyric video maker. Designer.<br><a href="privacy.html">About</a> &middot; <a href="privacy.html#privacy">Privacy Policy</a> &middot; <a href="mailto:blackmiors31@gmail.com">Contact</a><br>&copy; Mio</footer>
 <script>
 var q=document.getElementById('q'),all=document.querySelectorAll('section');
-function show(){var id=location.hash.slice(1)||'home';if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0)}
+function show(){var h=location.hash.slice(1)||'home',id=h.indexOf('u-')===0?'profile':h;if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0);if(id==='profile'&&window.openProfile)openProfile(h.slice(2))}
 window.onhashchange=show;show();
 document.getElementById('s').onclick=function(){var open=q.style.display!=='block';q.style.display=open?'block':'none';if(open){q.focus()}else{q.value='';show()}};
-q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.id!=='settings'&&x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
+q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.id!=='settings'&&x.id!=='profile'&&x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
 document.getElementById('c').onclick=function(){if(window.Tawk_API&&Tawk_API.maximize){Tawk_API.maximize()}};
 document.getElementById('plus').onclick=function(){document.getElementById('tx').focus()};
 document.getElementById('set').onclick=function(){location.hash='settings'};
@@ -132,11 +137,12 @@ function mediaOk(u){return u&&u.indexOf(MEDIA)===0}
 async function uploadFile(f,kind){var path=me.id+'/'+kind+'-'+Date.now()+'.'+f.name.split('.').pop().toLowerCase(),u=await db.storage.from('media').upload(path,f);if(!ok(u))return null;return db.storage.from('media').getPublicUrl(path).data.publicUrl}
 async function packages(){if(!pk){var r=await db.from('ad_packages').select('*').eq('active',true).order('days');pk=r.data||[]}return pk}
 async function payFn(body){var r=await db.functions.invoke('pay',{body:body});if(r.error)return {err:true,status:r.error.context&&r.error.context.status};return r.data}
+function refresh(){load();if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3))}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
  $('auth').hidden=!!me;$('acc').hidden=!me;$('prof').hidden=!me;
  $('hi').textContent=me?'Logged in as '+(me.user_metadata.name||me.email):'';
- $('av').textContent=((me&&me.user_metadata.name)||'M').charAt(0).toUpperCase();
+ $('av').textContent=((me&&me.user_metadata.name)||'M').charAt(0).toUpperCase();$('av').style.cssText='';
  if(me){
   var m=me.user_metadata,t=m.account_type==='business'?'business':'personal';
   ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
@@ -150,13 +156,13 @@ async function start(){
 function avatar(parent,name,url){if(mediaOk(url)){var i=el('img','',parent);i.src=url;i.className='av'}else el('i',name.charAt(0).toUpperCase(),parent)}
 function post(p,box,sp){
  var c=el('div','',box);c.className='card'+(sp?' spons':'');
- var w=el('div','',c);w.className='who';avatar(w,p.profiles.name,p.profiles.avatar_url);var n=el('div','',w);var b=el('b',p.profiles.name,n);if(sp)el('span','Sponsored',b).className='tag';el('small',new Date(p.created_at).toLocaleString(),n);
+ var w=el('div','',c);w.className='who';w.style.cursor='pointer';w.onclick=function(){location.hash='u-'+p.user_id};avatar(w,p.profiles.name,p.profiles.avatar_url);var n=el('div','',w);var b=el('b',p.profiles.name,n);if(sp)el('span','Sponsored',b).className='tag';el('small',new Date(p.created_at).toLocaleString(),n);
  if(p.body)el('p',p.body,c);
  if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
  var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
- el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));load()};
+ el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));refresh()};
  if(me&&p.user_id===me.id){
-  el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));load()};
+  el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));refresh()};
   el('button','Promote',c).onclick=async function(){
    var btn=this,list=await packages();if(!list.length)return alert('No packages yet');btn.hidden=true;
    var s=el('select','',c);list.forEach(function(k){var o=el('option',k.name+' - '+k.days+' day(s) - '+k.price+' '+k.currency,s);o.value=k.id});
@@ -174,8 +180,8 @@ function post(p,box,sp){
   };
  }
  if(me&&p.user_id!==me.id)el('button','Report',c).onclick=async function(){var r=prompt('Why are you reporting this post?');if(r&&r.trim()){if(ok(await db.from('reports').insert({post_id:p.id,reason:r.trim().slice(0,500)})))alert('Thank you. We will review it.')}};
- p.comments.forEach(function(k){var line=el('p',(k.profiles?k.profiles.name:'Member')+': '+k.body,c);if(me&&k.user_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('comments').delete().eq('id',k.id));load()}});
- if(me){var i=el('input','',c);i.placeholder='Write a comment';i.enterKeyHint='send';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));load()}}}
+ p.comments.forEach(function(k){var line=el('p',(k.profiles?k.profiles.name:'Member')+': '+k.body,c);if(me&&k.user_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('comments').delete().eq('id',k.id));refresh()}});
+ if(me){var i=el('input','',c);i.placeholder='Write a comment';i.enterKeyHint='send';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));refresh()}}}
 }
 async function load(){
  busy=true;
@@ -192,9 +198,42 @@ async function load(){
  if(!rest.length&&!sp.length)el('p','No posts yet. Be the first.',$('feed')).className='card';
  rest.forEach(function(p){post(p,$('feed'),false)});
 }
+async function openProfile(uid){
+ var box=$('profile');
+ if(!/^[0-9a-f-]{36}$/i.test(uid)){box.textContent='';el('p','Profile not found.',box);return}
+ var pr=await db.from('profiles').select('*').eq('id',uid).maybeSingle();
+ box.textContent='';
+ var back=el('p','\u2190 Back to Home',box);back.className='back';back.onclick=function(){location.hash='home'};
+ if(!pr.data){el('p','Profile not found.',box);return}
+ var d=pr.data,own=!!me&&me.id===uid;
+ var c=el('div','',box);c.className='card';
+ var cv=el('div','',c);cv.className='pcover';if(mediaOk(d.cover_url))cv.style.backgroundImage='url('+d.cover_url+')';
+ var av=el('div',mediaOk(d.avatar_url)?'':d.name.charAt(0).toUpperCase(),c);av.className='pavatar';if(mediaOk(d.avatar_url))av.style.backgroundImage='url('+d.avatar_url+')';
+ var h=el('h2',d.name,c);if(d.account_type==='business')el('span','Business',h).className='tag';
+ if(d.business_name)el('b',d.business_name,c);
+ var info=[d.account_type==='business'?'Business account':'Personal account'];if(d.country)info.push(d.country);
+ el('small',info.join(' \u00B7 '),c).style.display='block';
+ if(d.status!=='active')el('p','This account is '+d.status+'.',c);
+ if(d.bio)el('p',d.bio,c);
+ var fo=await db.from('follows').select('*',{count:'exact',head:true}).eq('following_id',uid);
+ var fi=await db.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',uid);
+ var np=await db.from('posts').select('*',{count:'exact',head:true}).eq('user_id',uid);
+ el('p',(fo.count||0)+' followers \u00B7 '+(fi.count||0)+' following \u00B7 '+(np.count||0)+' posts',c).className='counts';
+ if(own){el('button','Edit profile',c).onclick=function(){location.hash='settings'}}
+ else{
+  var isF=false;
+  if(me){var f=await db.from('follows').select('follower_id').match({follower_id:me.id,following_id:uid}).maybeSingle();isF=!!f.data}
+  var fb=el('button',isF?'Following':'Follow',c);fb.className=isF?'':'red';
+  fb.onclick=async function(){if(!me)return needLogin();fb.disabled=true;ok(isF?await db.from('follows').delete().match({follower_id:me.id,following_id:uid}):await db.from('follows').insert({following_id:uid}));openProfile(uid)};
+ }
+ var ps=await db.from('posts').select(SEL).eq('user_id',uid).order('created_at',{ascending:false}).limit(20);
+ if(ps.data){if(!ps.data.length)el('p','No posts yet.',box).className='card';ps.data.forEach(function(p){post(p,box,false)})}
+}
 function needLogin(){location.hash='settings';alert('Log in first, here in Settings')}
 new IntersectionObserver(function(e){if(e[0].isIntersecting&&more&&!busy){lim+=10;load()}}).observe($('end'));
 $('fl').onchange=function(){$('fn').textContent=this.files[0]?this.files[0].name:''};
+$('av').onclick=function(){if(me)location.hash='u-'+me.id;else needLogin()};
+$('pview').onclick=function(){location.hash='u-'+me.id};
 $('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var t=$('ty').value,bn=$('bn').value.trim();if(t==='business'&&!bn)return alert('Enter your business name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n,account_type:t,business_name:bn}}});if(ok(r)){await start();location.hash='home'}};
 $('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value}))){await start();location.hash='home'}};
 $('out').onclick=async function(){await db.auth.signOut();start()};
@@ -216,7 +255,7 @@ $('go').onclick=async function(){
  if(ok(await db.from('posts').insert({body:text,media_url:url}))){$('tx').value='';$('fl').value='';$('fn').textContent='';location.hash='home'}
  b.disabled=false;load();
 };
-start();
+start().then(function(){if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3))});
 </script>
 <!--Start of Tawk.to Script-->
 <script type="text/javascript">

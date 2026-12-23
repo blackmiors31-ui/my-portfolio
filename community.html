@@ -5,23 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mio Community</title>
 <style>
-body{margin:0 auto;max-width:600px;padding:12px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
-a{color:#6ab0ff}
-.card{background:#242526;border-radius:12px;padding:14px;margin:10px 0}
-input,textarea{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit}
-button{margin:4px 4px 0 0;padding:10px 14px;border:0;border-radius:8px;background:#1877f2;color:#fff;font:inherit}
-img,video{width:100%;border-radius:8px}
+body{margin:0 auto;max-width:600px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+header{position:sticky;top:0;background:#242526;padding:12px;z-index:5}
+a{color:#6ab0ff;text-decoration:none}
+h2{margin:8px 0 0}
+.card{background:#242526;padding:12px;margin:8px 0}
+input,textarea{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit}
+button{margin:4px 4px 0 0;padding:10px 14px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit}
+#up,#in,#go{background:#1877f2}
+.who{display:flex;gap:10px;align-items:center}
+.who i{width:40px;height:40px;border-radius:50%;background:#1877f2;font-style:normal;font-weight:bold;line-height:40px;text-align:center}
+.card>img,.card>video{display:block;width:calc(100% + 24px);margin:8px -12px}
 p{white-space:pre-wrap;overflow-wrap:anywhere}
-small{color:#aaa}
+small{display:block;color:#aaa}
+#end{height:60px}
 </style>
 </head>
 <body>
-<a href="index.html">&#8592; Back to Mio</a>
-<h2>Community</h2>
+<header><a href="index.html">&#8592; Back to Mio</a><h2>Community</h2></header>
 <div id="auth" class="card">
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
 <input id="em" type="email" placeholder="Email">
-<input id="pw" type="password" placeholder="Password (6+ characters)">
+<input id="pw" type="password" placeholder="Password (letters and numbers)">
 <button id="up">Create account</button><button id="in">Log in</button>
 </div>
 <div id="new" class="card" hidden>
@@ -30,9 +35,10 @@ small{color:#aaa}
 <button id="go">Post</button><button id="out">Log out</button>
 </div>
 <div id="feed"></div>
+<div id="end"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null;
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,lim=10,more=false,busy=false;
 function $(i){return document.getElementById(i)}
 function el(t,text,parent){var e=document.createElement(t);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
 function ok(r){if(r.error){alert(r.error.message);return false}return true}
@@ -43,23 +49,27 @@ async function start(){
  load();
 }
 async function load(){
- var r=await db.from('posts').select('*,profiles!posts_user_id_fkey(name),likes(user_id),comments(id,body,user_id,profiles(name))').order('created_at',{ascending:false}).limit(30);
+ busy=true;
+ var r=await db.from('posts').select('*,profiles!posts_user_id_fkey(name),likes(user_id),comments(id,body,user_id,profiles(name))').order('created_at',{ascending:false}).range(0,lim-1);
+ busy=false;
  if(!ok(r))return;
+ more=r.data.length===lim;
  $('feed').textContent='';
- if(!r.data.length)el('p','No posts yet. Be the first.',$('feed'));
+ if(!r.data.length)el('p','No posts yet. Be the first.',$('feed')).className='card';
  r.data.forEach(function(p){
   var c=el('div','',$('feed'));c.className='card';
-  el('b',p.profiles.name,c);el('small',' '+new Date(p.created_at).toLocaleString(),c);
+  var w=el('div','',c);w.className='who';el('i',p.profiles.name.charAt(0).toUpperCase(),w);var n=el('div','',w);el('b',p.profiles.name,n);el('small',new Date(p.created_at).toLocaleString(),n);
   if(p.body)el('p',p.body,c);
-  if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);m.src=p.media_url;if(v)m.controls=true}
+  if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
   var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
-  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length,c).onclick=async function(){if(!me)return alert('Log in first');ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));load()};
+  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return alert('Log in first');ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));load()};
   if(me&&p.user_id===me.id)el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));load()};
   p.comments.forEach(function(k){var line=el('p',(k.profiles?k.profiles.name:'Member')+': '+k.body,c);if(me&&k.user_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('comments').delete().eq('id',k.id));load()}});
-  if(me){var i=el('input','',c);i.placeholder='Write a comment';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));load()}}}
+  if(me){var i=el('input','',c);i.placeholder='Write a comment';i.enterKeyHint='send';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));load()}}}
  });
 }
-$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n},emailRedirectTo:location.href.split('#')[0]}});if(ok(r)){if(r.data.session)start();else alert('Check your email to confirm, then log in.')}};
+new IntersectionObserver(function(e){if(e[0].isIntersecting&&more&&!busy){lim+=10;load()}}).observe($('end'));
+$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n}}});if(ok(r))start()};
 $('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value})))start()};
 $('out').onclick=async function(){await db.auth.signOut();start()};
 $('go').onclick=async function(){

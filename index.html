@@ -131,6 +131,7 @@ function ok(r){if(r.error){alert(r.error.message);return false}return true}
 function mediaOk(u){return u&&u.indexOf(MEDIA)===0}
 async function uploadFile(f,kind){var path=me.id+'/'+kind+'-'+Date.now()+'.'+f.name.split('.').pop().toLowerCase(),u=await db.storage.from('media').upload(path,f);if(!ok(u))return null;return db.storage.from('media').getPublicUrl(path).data.publicUrl}
 async function packages(){if(!pk){var r=await db.from('ad_packages').select('*').eq('active',true).order('days');pk=r.data||[]}return pk}
+async function payFn(body){var r=await db.functions.invoke('pay',{body:body});if(r.error)return {err:true,status:r.error.context&&r.error.context.status};return r.data}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
  $('auth').hidden=!!me;$('acc').hidden=!me;$('prof').hidden=!me;
@@ -141,6 +142,8 @@ async function start(){
   ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
   var pr=await db.from('profiles').select('*').eq('id',me.id).single();
   if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
+  var tx=new URLSearchParams(location.search).get('paid');
+  if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your ad is now live at the top of the feed.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
  load();
 }
@@ -157,8 +160,17 @@ function post(p,box,sp){
   el('button','Promote',c).onclick=async function(){
    var btn=this,list=await packages();if(!list.length)return alert('No packages yet');btn.hidden=true;
    var s=el('select','',c);list.forEach(function(k){var o=el('option',k.name+' - '+k.days+' day(s) - '+k.price+' '+k.currency,s);o.value=k.id});
-   var go=el('button','Request promotion',c);go.className='red';
-   go.onclick=async function(){go.disabled=true;if(ok(await db.from('promotions').insert({post_id:p.id,package_id:Number(s.value)})))alert('Request sent. Email blackmiors31@gmail.com to pay by Airtel Money or TNM Mpamba. Your ad goes live once payment is confirmed and approved.');s.remove();go.remove();btn.hidden=false};
+   var go=el('button','Pay and promote',c);go.className='red';
+   go.onclick=async function(){
+    go.disabled=true;
+    var ins=await db.from('promotions').insert({post_id:p.id,package_id:Number(s.value)}).select('id').single();
+    if(ok(ins)){
+     var res=await payFn({action:'start',promotion_id:ins.data.id});
+     if(res&&res.checkout_url){location.href=res.checkout_url;return}
+     alert(res&&res.status===503?'Online payment is not switched on yet. Your request is saved. Email blackmiors31@gmail.com to pay by Airtel Money or TNM Mpamba. Your ad goes live once payment is confirmed and approved.':'Could not start the payment. Your request is saved. Please try again later or email blackmiors31@gmail.com.');
+    }
+    s.remove();go.remove();btn.hidden=false;
+   };
   };
  }
  if(me&&p.user_id!==me.id)el('button','Report',c).onclick=async function(){var r=prompt('Why are you reporting this post?');if(r&&r.trim()){if(ok(await db.from('reports').insert({post_id:p.id,reason:r.trim().slice(0,500)})))alert('Thank you. We will review it.')}};

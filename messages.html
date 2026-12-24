@@ -27,7 +27,9 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e41e3f;color:#ff
 <div id="list">Loading...</div>
 <form id="bar" hidden><label for="pic" style="font-size:24px;align-self:center">&#128247;</label><input id="pic" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><input id="tx" maxlength="2000" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="keys.js"></script>
 <script>
+var mykeys=null;
 var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,to=new URLSearchParams(location.search).get('to'),sig='',blocked=false;
 function $(i){return document.getElementById(i)}
 function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
@@ -39,7 +41,8 @@ async function makeKey(word){
  return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('mio:'+[me.id,to].sort().join(':')),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 async function lock(text){var iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,new TextEncoder().encode(text));return 'enc1:'+b64(iv)+':'+b64(c)}
-async function reveal(body){
+async function reveal(body,sentByMe){
+ if(body.indexOf('enc2:')===0)return MK.open(mykeys,body,sentByMe);
  if(body.indexOf('enc1:')!==0)return body;
  if(!key)return '\uD83D\uDD12 Encrypted. Tap the lock and enter your secret word.';
  try{var p=body.split(':'),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p[1])},key,unb64(p[2]));return '\uD83D\uDD12 '+new TextDecoder().decode(d)}
@@ -56,7 +59,7 @@ async function inbox(){
  var p=await db.from('profiles').select('id,name').in('id',ids),names={};
  (p.data||[]).forEach(function(x){names[x.id]=x.name});
  $('list').textContent='';
- ids.forEach(function(o){var a=el('a','',$('list'));a.className='item';a.href='messages.html?to='+o;el('b',(names[o]||'Member')+(seen[o].unread?' ('+seen[o].unread+' new)':''),a);el('small',seen[o].last.body.indexOf('img1:')===0?'Photo':seen[o].last.body.indexOf('enc1:')===0?'\uD83D\uDD12 Encrypted message':seen[o].last.body,a)});
+ ids.forEach(function(o){var a=el('a','',$('list'));a.className='item';a.href='messages.html?to='+o;el('b',(names[o]||'Member')+(seen[o].unread?' ('+seen[o].unread+' new)':''),a);el('small',seen[o].last.body.indexOf('img1:')===0?'Photo':/^enc[12]:/.test(seen[o].last.body)?'\uD83D\uDD12 Encrypted message':seen[o].last.body,a)});
 }
 async function chat(){
  var r=await db.from('messages').select('id,sender_id,body,read,created_at').or('and(sender_id.eq.'+me.id+',recipient_id.eq.'+to+'),and(sender_id.eq.'+to+',recipient_id.eq.'+me.id+')').order('created_at',{ascending:false}).limit(100);
@@ -64,7 +67,7 @@ async function chat(){
  var now=JSON.stringify(r.data.map(function(m){return m.id}));
  if(now===sig)return;
  sig=now;
- for(var i=0;i<r.data.length;i++)r.data[i].body=await reveal(r.data[i].body);
+ for(var i=0;i<r.data.length;i++)r.data[i].body=await reveal(r.data[i].body,r.data[i].sender_id===me.id);
  $('list').textContent='';
  if(!r.data.length)el('p','Say hello.',$('list'));
  r.data.reverse().forEach(function(m){
@@ -80,6 +83,7 @@ async function init(){
  var s=(await db.auth.getSession()).data.session;
  if(!s){$('list').textContent='Please log in first on the main site (gear icon), then come back.';return}
  me=s.user;
+ try{mykeys=await MK.ensure(db,me.id)}catch(e){}
  if(!to||!/^[0-9a-f-]{36}$/i.test(to)||to===me.id){to=null;$('find').hidden=false;inbox();setInterval(function(){if(!document.hidden)inbox()},10000);return}
  var p=await db.from('profiles').select('name').eq('id',to).maybeSingle();
  if(!p.data){$('list').textContent='Person not found.';return}
@@ -89,7 +93,8 @@ async function init(){
  setInterval(function(){if(!document.hidden)chat()},5000);
 }
 $('blk').onclick=async function(){if(!blocked&&!confirm('Block this person? Neither of you will be able to send messages.'))return;var r=blocked?await db.from('blocks').delete().eq('blocked_id',to):await db.from('blocks').insert({blocked_id:to});if(r.error)alert(r.error.message);blockState()};
-$('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var body=key?await lock(t):t;if(body.length>2000){$('tx').value=t;return alert('Too long to encrypt. Send it in two parts.')}
+$('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var body;if(key){body=await lock(t)}else{var k=await db.from('user_keys').select('pub').eq('user_id',to).maybeSingle();if(!k.data||!mykeys){$('tx').value=t;return alert('Encrypted chat is not ready. The other person needs to open MIORS BOOK and log in once.')}body=await MK.seal(mykeys,k.data.pub,t)}
+ if(body.length>2000){$('tx').value=t;return alert('Too long to encrypt. Send it in two parts.')}
  var r=await db.from('messages').insert({recipient_id:to,body:body});if(r.error){$('tx').value=t;alert('You can’t send a message to this person.')}chat()};
 $('enc').onclick=async function(){
  if(key){if(!confirm('Turn encryption off? New messages will not be encrypted.'))return;key=null;try{sessionStorage.removeItem('word:'+to)}catch(e){}}

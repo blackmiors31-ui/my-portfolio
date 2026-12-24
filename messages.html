@@ -23,6 +23,7 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e41e3f;color:#ff
 </head>
 <body>
 <header><a id="back" href="index.html">&#8592;</a><b id="title">Messages</b><button id="enc" hidden>&#128275;</button><button id="blk" hidden></button></header>
+<div id="find" hidden style="padding:8px"><input id="who" placeholder="Type a name to start a chat" style="box-sizing:border-box;width:100%;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit"><div id="hits"></div></div>
 <div id="list">Loading...</div>
 <form id="bar" hidden><input id="tx" maxlength="2000" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -78,7 +79,7 @@ async function init(){
  var s=(await db.auth.getSession()).data.session;
  if(!s){$('list').textContent='Please log in first on the main site (gear icon), then come back.';return}
  me=s.user;
- if(!to||!/^[0-9a-f-]{36}$/i.test(to)||to===me.id){to=null;inbox();setInterval(function(){if(!document.hidden)inbox()},10000);return}
+ if(!to||!/^[0-9a-f-]{36}$/i.test(to)||to===me.id){to=null;$('find').hidden=false;inbox();setInterval(function(){if(!document.hidden)inbox()},10000);return}
  var p=await db.from('profiles').select('name').eq('id',to).maybeSingle();
  if(!p.data){$('list').textContent='Person not found.';return}
  $('title').textContent='';var a=el('a',p.data.name,$('title'));a.href='index.html#u-'+to;
@@ -93,6 +94,17 @@ $('enc').onclick=async function(){
  if(key){if(!confirm('Turn encryption off? New messages will not be encrypted.'))return;key=null;try{sessionStorage.removeItem('word:'+to)}catch(e){}}
  else{var w=prompt('Enter a secret word or sentence (8+ characters). The other person must enter exactly the same one. Tell it to them outside this site.');if(!w)return;if(w.length<8)return alert('Use at least 8 characters');key=await makeKey(w);try{sessionStorage.setItem('word:'+to,w)}catch(e){}}
  lockIcon();sig='';chat();
+};
+var timer;
+$('who').oninput=function(){
+ clearTimeout(timer);var v=$('who').value.replace(/[,()%*\\"]/g,'').trim();
+ timer=setTimeout(async function(){
+  $('hits').textContent='';if(v.length<2)return;
+  var r=await db.from('profiles').select('id,name,business_name').or('name.ilike.%'+v+'%,business_name.ilike.%'+v+'%').eq('status','active').neq('id',me.id).limit(10);
+  $('hits').textContent='';
+  if(!(r.data||[]).length){el('p','No one found.',$('hits'));return}
+  r.data.forEach(function(u){var a=el('a','',$('hits'));a.className='item';a.href='messages.html?to='+u.id;el('b',u.name,a);if(u.business_name)el('small',u.business_name,a)});
+ },300);
 };
 init();
 </script>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Messages | Mio</title>
+<style>
+body{margin:0 auto;max-width:600px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+header{position:sticky;top:0;background:#242526;padding:12px;display:flex;gap:10px;align-items:center}
+a{color:#ff6b81;text-decoration:none}
+header b{flex:1}
+button{padding:10px 14px;border:0;border-radius:8px;background:#e41e3f;color:#fff;font:inherit}
+.item{display:block;background:#242526;margin:8px 0;padding:14px;color:#fff}
+.item small{display:block;color:#aaa;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#list{padding:8px 8px 90px}
+.m{max-width:80%;width:fit-content;margin:6px 0;padding:9px 13px;border-radius:16px;background:#3a3b3c;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{margin-left:auto;background:#e41e3f}
+.m small{display:block;font-size:10px;opacity:.7}
+#bar{position:fixed;bottom:0;left:0;right:0;max-width:600px;margin:auto;display:flex;gap:8px;padding:10px;background:#242526}
+#tx{flex:1;min-width:0;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit}
+</style>
+</head>
+<body>
+<header><a id="back" href="index.html">&#8592;</a><b id="title">Messages</b><button id="blk" hidden></button></header>
+<div id="list">Loading...</div>
+<form id="bar" hidden><input id="tx" maxlength="2000" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,to=new URLSearchParams(location.search).get('to'),sig='',blocked=false;
+function $(i){return document.getElementById(i)}
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+async function inbox(){
+ var r=await db.from('messages').select('sender_id,recipient_id,body,read,created_at').order('created_at',{ascending:false}).limit(300);
+ if(r.error){$('list').textContent=r.error.message;return}
+ var seen={},ids=[];
+ r.data.forEach(function(m){var o=m.sender_id===me.id?m.recipient_id:m.sender_id;if(!seen[o]){seen[o]={last:m,unread:0};ids.push(o)}if(m.recipient_id===me.id&&!m.read)seen[o].unread++});
+ if(!ids.length){$('list').textContent='No messages yet. Open someone’s profile and tap Message.';return}
+ var p=await db.from('profiles').select('id,name').in('id',ids),names={};
+ (p.data||[]).forEach(function(x){names[x.id]=x.name});
+ $('list').textContent='';
+ ids.forEach(function(o){var a=el('a','',$('list'));a.className='item';a.href='messages.html?to='+o;el('b',(names[o]||'Member')+(seen[o].unread?' ('+seen[o].unread+' new)':''),a);el('small',seen[o].last.body,a)});
+}
+async function chat(){
+ var r=await db.from('messages').select('id,sender_id,body,read,created_at').or('and(sender_id.eq.'+me.id+',recipient_id.eq.'+to+'),and(sender_id.eq.'+to+',recipient_id.eq.'+me.id+')').order('created_at',{ascending:false}).limit(100);
+ if(r.error)return;
+ var now=JSON.stringify(r.data.map(function(m){return m.id}));
+ if(now===sig)return;
+ sig=now;$('list').textContent='';
+ if(!r.data.length)el('p','Say hello.',$('list'));
+ r.data.reverse().forEach(function(m){
+  var mine=m.sender_id===me.id,d=el('div',m.body,$('list'));d.className='m'+(mine?' me':'');el('small',new Date(m.created_at).toLocaleString(),d);
+  if(mine)d.onclick=async function(){if(confirm('Delete this message for both of you?')){await db.from('messages').delete().eq('id',m.id);chat()}};
+ });
+ window.scrollTo(0,document.body.scrollHeight);
+ await db.from('messages').update({read:true}).eq('sender_id',to).eq('recipient_id',me.id).eq('read',false);
+}
+async function blockState(){var r=await db.from('blocks').select('blocked_id').eq('blocked_id',to).maybeSingle();blocked=!!r.data;$('blk').textContent=blocked?'Unblock':'Block'}
+async function init(){
+ var s=(await db.auth.getSession()).data.session;
+ if(!s){$('list').textContent='Please log in first on the main site (gear icon), then come back.';return}
+ me=s.user;
+ if(!to||!/^[0-9a-f-]{36}$/i.test(to)||to===me.id){to=null;inbox();setInterval(function(){if(!document.hidden)inbox()},10000);return}
+ var p=await db.from('profiles').select('name').eq('id',to).maybeSingle();
+ if(!p.data){$('list').textContent='Person not found.';return}
+ $('title').textContent='';var a=el('a',p.data.name,$('title'));a.href='index.html#u-'+to;
+ $('back').href='messages.html';$('blk').hidden=false;$('bar').hidden=false;
+ await blockState();await chat();
+ setInterval(function(){if(!document.hidden)chat()},5000);
+}
+$('blk').onclick=async function(){if(!blocked&&!confirm('Block this person? Neither of you will be able to send messages.'))return;var r=blocked?await db.from('blocks').delete().eq('blocked_id',to):await db.from('blocks').insert({blocked_id:to});if(r.error)alert(r.error.message);blockState()};
+$('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var r=await db.from('messages').insert({recipient_id:to,body:t});if(r.error){$('tx').value=t;alert('You can’t send a message to this person.')}chat()};
+init();
+</script>
+</body>
+</html>

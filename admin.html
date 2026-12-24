@@ -28,6 +28,7 @@ p{overflow-wrap:anywhere}
 <h3>Advertisements waiting for approval</h3><div id="ads"></div>
 <h3>Reported posts</h3><div id="reps"></div>
 <h3>Advertising packages and prices</h3><div id="pk"></div>
+<h3>Transactions</h3><div id="tr"></div>
 <h3>Accounts</h3><div id="acc"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -57,6 +58,9 @@ async function load(){
  var pk=await db.from('ad_packages').select('*').order('days');
  $('pk').textContent='';
  if(ok(pk))pk.data.forEach(function(k){var c=card($('pk'));el('b',k.name+' ('+k.days+' days) ',c);var i=el('input','',c);i.type='number';i.min='0';i.step='0.01';i.value=k.price;el('span',' '+k.currency+' ',c);btn('Save price',c,async function(){ok(await db.from('ad_packages').update({price:i.value}).eq('id',k.id))})});
+ var tr=await db.from('payments').select('tx_ref,amount,currency,status,created_at,paid_at,profiles!payments_user_id_fkey(name)').order('created_at',{ascending:false}).limit(100);
+ $('tr').textContent='';
+ if(ok(tr)){var sum={};tr.data.forEach(function(t){if(t.status==='paid')sum[t.currency]=(sum[t.currency]||0)+Number(t.amount)});var tc=card($('tr'));el('b','Received: '+(Object.keys(sum).map(function(k){return k+' '+sum[k].toLocaleString()}).join(', ')||'nothing yet'),tc);if(!tr.data.length)el('p','No transactions yet.',$('tr'));tr.data.forEach(function(t){var c=card($('tr'));el('b',t.currency+' '+Number(t.amount).toLocaleString()+' - '+t.status.toUpperCase(),c);el('p',(t.profiles?t.profiles.name:'Member')+' - '+new Date(t.created_at).toLocaleString(),c);el('small',t.tx_ref,c)})}
  var ac=await db.from('profiles').select('id,name,account_type,status,created_at').order('created_at',{ascending:false}).limit(100);
  $('acc').textContent='';
  if(ok(ac))ac.data.forEach(function(u){var c=card($('acc'));el('b',u.name,c);el('small',' '+u.account_type+' - '+u.status,c);c.appendChild(document.createElement('br'));['active','suspended','blocked'].forEach(function(s){if(s!==u.status)btn(s==='active'?'Approve / reactivate':s==='suspended'?'Suspend':'Block',c,async function(){ok(await db.rpc('admin_set_status',{uid:u.id,s:s}))},s==='blocked')})});

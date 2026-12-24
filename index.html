@@ -66,7 +66,7 @@ body.light{background:#f0f2f5;color:#111}
 </style>
 </head>
 <body>
-<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="bell" aria-label="Notifications">&#128276;<span id="nb" class="badge" hidden></span></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
+<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="bell" aria-label="Notifications">&#128276;<span id="nb" class="badge" hidden></span></button><button id="mail" aria-label="Messages">&#9993;&#65039;<span id="mb" class="badge" hidden></span></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
 <input id="q" type="search" placeholder="Search this site">
 <nav>
 <a href="#home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></i><small>Home</small></a>
@@ -149,7 +149,7 @@ async function uploadFile(f,kind){var path=me.id+'/'+kind+'-'+Date.now()+'.'+f.n
 async function packages(){if(!pk){var r=await db.from('ad_packages').select('*').eq('active',true).order('days');pk=r.data||[]}return pk}
 async function payFn(body){var r=await db.functions.invoke('pay',{body:body});if(r.error)return {err:true,status:r.error.context&&r.error.context.status};return r.data}
 function refresh(){load();if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3))}
-async function badge(){if(!me){$('nb').hidden=true;return}var r=await db.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);var n=r.count||0;$('nb').hidden=!n;$('nb').textContent=n>9?'9+':String(n)}
+async function badge(){if(!me){$('nb').hidden=true;$('mb').hidden=true;return}var u=await db.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',me.id).eq('read',false);$('mb').hidden=!u.count;$('mb').textContent=u.count>9?'9+':String(u.count||0);var r=await db.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);var n=r.count||0;$('nb').hidden=!n;$('nb').textContent=n>9?'9+':String(n)}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
  $('auth').hidden=!!me;$('acc').hidden=!me;$('prof').hidden=!me;
@@ -247,6 +247,7 @@ async function openProfile(uid){
   var isF=false;
   if(me){var f=await db.from('follows').select('follower_id').match({follower_id:me.id,following_id:uid}).maybeSingle();isF=!!f.data}
   var fb=el('button',isF?'Following':'Follow',c);fb.className=isF?'':'red';
+  el('button','Message',c).onclick=function(){if(!me)return needLogin();location.href='messages.html?to='+uid};
   fb.onclick=async function(){if(!me)return needLogin();fb.disabled=true;ok(isF?await db.from('follows').delete().match({follower_id:me.id,following_id:uid}):await db.from('follows').insert({following_id:uid}));openProfile(uid)};
  }
  var ps=await db.from('posts').select(SEL).eq('user_id',uid).order('created_at',{ascending:false}).limit(20);
@@ -301,6 +302,7 @@ $('go').onclick=async function(){
  if(ok(await db.from('posts').insert({body:text,media_url:url}))){$('tx').value='';$('fl').value='';$('fn').textContent='';location.hash='home'}
  b.disabled=false;load();
 };
+$('mail').onclick=function(){location.href='messages.html'};
 setInterval(badge,60000);
 start().then(function(){if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3));if(location.hash==='#notifs')openNotifs()});
 </script>

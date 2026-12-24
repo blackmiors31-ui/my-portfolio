@@ -69,14 +69,14 @@ body.light{background:#f0f2f5;color:#111}
 </style>
 </head>
 <body>
-<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="bell" aria-label="Notifications">&#128276;<span id="nb" class="badge" hidden></span></button><button id="mail" aria-label="Messages">&#9993;&#65039;<span id="mb" class="badge" hidden></span></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
+<div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="bell" aria-label="Notifications">&#128276;<span id="nb" class="badge" hidden></span></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
 <input id="q" type="search" placeholder="Search people, businesses and this page">
 <div id="found"></div>
 <nav>
 <a href="#home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></i><small>Home</small></a>
 <a href="market.html"><i><svg viewBox="0 0 24 24"><path d="M4 9l2-5h12l2 5v11H4z"/><path d="M4 9h16M10 20v-6h4v6"/></svg></i><small>Shop</small></a>
 <a href="#videos"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></i><small>Reels</small></a>
-<a href="messages.html" id="c"><i><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/></svg></i><small>Chat</small></a>
+<a href="messages.html" id="c" style="position:relative"><span id="mb" class="badge" style="top:2px;right:6px" hidden></span><i><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/></svg></i><small>Chat</small></a>
 <a href="#photos"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></i><small>Photos</small></a>
 <a href="#services"><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/></svg></i><small>Services</small></a>
 </nav>
@@ -126,7 +126,7 @@ body.light{background:#f0f2f5;color:#111}
 </section>
 <section id="photos"><h2>Photos</h2><p>My photos will go here.</p></section>
 <section id="services"><h2>Services</h2><p>Videography, lyric videos and design.</p><p>Lyric videos for artists and musicians, event and music video filming, and graphic design such as posters and cover art. Message me to get a quote.</p></section>
-<section id="messages"><h2>Messages</h2><p>Chat with me using the bubble in the corner, or send me an email.</p><a class="button" href="mailto:blackmiors31@gmail.com">Email me</a><p>blackmiors31@gmail.com</p>
+<section id="messages"><h2>Messages</h2><p>Open <a href="messages.html" style="color:#ff6b81">Chat</a> to message me, or send me an email.</p><a class="button" href="mailto:blackmiors31@gmail.com">Email me</a><p>blackmiors31@gmail.com</p>
 <h2>Advertise with us</h2><p>Want your business seen by people in Malawi? Log in, then tap Promote on any of your posts. Or email me to put your advert on this site.</p><a class="button" href="mailto:blackmiors31@gmail.com?subject=Advertise%20on%20Mio">Advertise with us</a></section>
 <footer>Artist. Videographer. Lyric video maker. Designer.<br><a href="help.html">Help</a> &middot; <a href="privacy.html">About</a> &middot; <a href="privacy.html#privacy">Privacy Policy</a> &middot; <a href="mailto:blackmiors31@gmail.com">Contact</a><br>&copy; Mio</footer>
 <script>
@@ -366,22 +366,8 @@ $('go').onclick=async function(){
  if(ok(await db.from('posts').insert({body:text,media_url:url}))){$('tx').value='';$('fl').value='';$('fn').textContent='';location.hash='home'}
  b.disabled=false;load();
 };
-$('mail').onclick=function(){location.href='messages.html'};
 setInterval(badge,60000);
 start().then(function(){reopen();if(location.hash==='#notifs')openNotifs()});
 </script>
-<!--Start of Tawk.to Script-->
-<script type="text/javascript">
-var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
-(function(){
-var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
-s1.async=true;
-s1.src='https://embed.tawk.to/6b2abc5950368a440b558715/default';
-s1.charset='UTF-8';
-s1.setAttribute('crossorigin','*');
-s0.parentNode.insertBefore(s1,s0);
-})();
-</script>
-<!--End of Tawk.to Script-->
 </body>
 </html>

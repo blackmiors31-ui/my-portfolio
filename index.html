@@ -118,7 +118,7 @@ body.light{background:#f0f2f5;color:#111}
 <small>Cover photo</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp">
 <button id="psave">Save profile</button><button id="pview">View my public profile</button>
 </div>
-<div id="acc" class="card" hidden><p id="hi"></p><button id="out">Log out</button><button id="del" class="red">Delete my account</button></div>
+<div id="acc" class="card" hidden><p id="hi"></p><button id="adm" class="red" hidden>Admin Dashboard</button><button id="out">Log out</button><button id="del" class="red">Delete my account</button></div>
 </section>
 <section id="videos"><h2>Reels</h2>
 <h3>Concern Magic - Dala (Lyric Video)</h3>
@@ -171,6 +171,7 @@ async function start(){
   var tx=new URLSearchParams(location.search).get('paid');
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your ad is now live at the top of the feed.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
+ $('adm').hidden=true;if(me){db.rpc('is_admin').then(function(r){$('adm').hidden=r.data!==true})}
  badge();
  await loadSaves();
  loadStories();
@@ -360,6 +361,7 @@ $('av').onclick=function(){if(me)location.hash='u-'+me.id;else needLogin()};
 $('pview').onclick=function(){location.hash='u-'+me.id};
 $('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var t=$('ty').value,bn=$('bn').value.trim();if(t==='business'&&!bn)return alert('Enter your business name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n,account_type:t,business_name:bn}}});if(ok(r)){await start();location.hash='home'}};
 $('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value}))){await start();location.hash='home'}};
+$('adm').onclick=function(){location.href='admin.html'};
 $('out').onclick=async function(){await db.auth.signOut();start()};
 $('forgot').onclick=async function(){var e=$('em').value.trim();if(!e)return alert('Type your email in the Email box first');if(ok(await db.auth.resetPasswordForEmail(e,{redirectTo:SITE})))alert('If that email has an account, a reset link has been sent. Check your inbox and spam folder.')};
 db.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY'){$('newpw').hidden=false;location.hash='settings'}});

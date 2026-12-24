@@ -22,7 +22,7 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e41e3f;color:#ff
 </style>
 </head>
 <body>
-<header><a id="back" href="index.html">&#8592;</a><b id="title">Messages</b><button id="blk" hidden></button></header>
+<header><a id="back" href="index.html">&#8592;</a><b id="title">Messages</b><button id="enc" hidden>&#128275;</button><button id="blk" hidden></button></header>
 <div id="list">Loading...</div>
 <form id="bar" hidden><input id="tx" maxlength="2000" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -30,6 +30,22 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e41e3f;color:#ff
 var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,to=new URLSearchParams(location.search).get('to'),sig='',blocked=false;
 function $(i){return document.getElementById(i)}
 function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+var key=null;
+function b64(a){return btoa(String.fromCharCode.apply(null,new Uint8Array(a)))}
+function unb64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+async function makeKey(word){
+ var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(word),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('mio:'+[me.id,to].sort().join(':')),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function lock(text){var iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,new TextEncoder().encode(text));return 'enc1:'+b64(iv)+':'+b64(c)}
+async function reveal(body){
+ if(body.indexOf('enc1:')!==0)return body;
+ if(!key)return '\uD83D\uDD12 Encrypted. Tap the lock and enter your secret word.';
+ try{var p=body.split(':'),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p[1])},key,unb64(p[2]));return '\uD83D\uDD12 '+new TextDecoder().decode(d)}
+ catch(e){return '\uD83D\uDD12 Cannot read this. The secret word is different.'}
+}
+function lockIcon(){$('enc').textContent=key?'\uD83D\uDD12':'\uD83D\uDD13'}
+async function loadKey(){try{var w=sessionStorage.getItem('word:'+to);if(w)key=await makeKey(w)}catch(e){}lockIcon()}
 async function inbox(){
  var r=await db.from('messages').select('sender_id,recipient_id,body,read,created_at').order('created_at',{ascending:false}).limit(300);
  if(r.error){$('list').textContent=r.error.message;return}
@@ -39,14 +55,16 @@ async function inbox(){
  var p=await db.from('profiles').select('id,name').in('id',ids),names={};
  (p.data||[]).forEach(function(x){names[x.id]=x.name});
  $('list').textContent='';
- ids.forEach(function(o){var a=el('a','',$('list'));a.className='item';a.href='messages.html?to='+o;el('b',(names[o]||'Member')+(seen[o].unread?' ('+seen[o].unread+' new)':''),a);el('small',seen[o].last.body,a)});
+ ids.forEach(function(o){var a=el('a','',$('list'));a.className='item';a.href='messages.html?to='+o;el('b',(names[o]||'Member')+(seen[o].unread?' ('+seen[o].unread+' new)':''),a);el('small',seen[o].last.body.indexOf('enc1:')===0?'\uD83D\uDD12 Encrypted message':seen[o].last.body,a)});
 }
 async function chat(){
  var r=await db.from('messages').select('id,sender_id,body,read,created_at').or('and(sender_id.eq.'+me.id+',recipient_id.eq.'+to+'),and(sender_id.eq.'+to+',recipient_id.eq.'+me.id+')').order('created_at',{ascending:false}).limit(100);
  if(r.error)return;
  var now=JSON.stringify(r.data.map(function(m){return m.id}));
  if(now===sig)return;
- sig=now;$('list').textContent='';
+ sig=now;
+ for(var i=0;i<r.data.length;i++)r.data[i].body=await reveal(r.data[i].body);
+ $('list').textContent='';
  if(!r.data.length)el('p','Say hello.',$('list'));
  r.data.reverse().forEach(function(m){
   var mine=m.sender_id===me.id,d=el('div',m.body,$('list'));d.className='m'+(mine?' me':'');el('small',new Date(m.created_at).toLocaleString(),d);
@@ -64,12 +82,18 @@ async function init(){
  var p=await db.from('profiles').select('name').eq('id',to).maybeSingle();
  if(!p.data){$('list').textContent='Person not found.';return}
  $('title').textContent='';var a=el('a',p.data.name,$('title'));a.href='index.html#u-'+to;
- $('back').href='messages.html';$('blk').hidden=false;$('bar').hidden=false;
+ $('back').href='messages.html';$('blk').hidden=false;$('enc').hidden=false;await loadKey();$('bar').hidden=false;
  await blockState();await chat();
  setInterval(function(){if(!document.hidden)chat()},5000);
 }
 $('blk').onclick=async function(){if(!blocked&&!confirm('Block this person? Neither of you will be able to send messages.'))return;var r=blocked?await db.from('blocks').delete().eq('blocked_id',to):await db.from('blocks').insert({blocked_id:to});if(r.error)alert(r.error.message);blockState()};
-$('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var r=await db.from('messages').insert({recipient_id:to,body:t});if(r.error){$('tx').value=t;alert('You can’t send a message to this person.')}chat()};
+$('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var body=key?await lock(t):t;if(body.length>2000){$('tx').value=t;return alert('Too long to encrypt. Send it in two parts.')}
+ var r=await db.from('messages').insert({recipient_id:to,body:body});if(r.error){$('tx').value=t;alert('You can’t send a message to this person.')}chat()};
+$('enc').onclick=async function(){
+ if(key){if(!confirm('Turn encryption off? New messages will not be encrypted.'))return;key=null;try{sessionStorage.removeItem('word:'+to)}catch(e){}}
+ else{var w=prompt('Enter a secret word or sentence (8+ characters). The other person must enter exactly the same one. Tell it to them outside this site.');if(!w)return;if(w.length<8)return alert('Use at least 8 characters');key=await makeKey(w);try{sessionStorage.setItem('word:'+to,w)}catch(e){}}
+ lockIcon();sig='';chat();
+};
 init();
 </script>
 </body>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketplace | Mio</title>
+<meta name="description" content="Buy and sell products and services on the Mio marketplace.">
+<style>
+body{margin:0 auto;max-width:600px;padding:0 8px 40px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+a{color:#ff6b81;text-decoration:none}
+.tabs{position:sticky;top:0;background:#18191a;display:flex;gap:6px;padding:8px 0}
+button{padding:10px 12px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit;margin:4px 4px 0 0}
+.tabs button{flex:1;margin:0}
+button.red,.tabs button.on{background:#e41e3f}
+input,textarea,select{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:12px;background:#3a3b3c;color:#fff;font:inherit}
+.card{background:#242526;border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.card img{width:100%;border-radius:8px}
+.price{color:#ff6b81;font-size:1.2em;font-weight:bold}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<p><a href="index.html">&#8592; Back to Mio</a></p>
+<h2>Marketplace</h2>
+<div class="tabs"><button data-t="shop">Shop</button><button data-t="sell">Sell</button><button data-t="cart">Cart</button><button data-t="orders">Orders</button></div>
+<div id="view"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var URL_='https://kohziblxbigdheucxacl.supabase.co',db=supabase.createClient(URL_,'sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,tab='shop',items=[];
+var MEDIA=URL_+'/storage/v1/object/public/media/',view=document.getElementById('view'),cart=[];
+try{cart=JSON.parse(localStorage.getItem('cart'))||[]}catch(e){}
+function save(){try{localStorage.setItem('cart',JSON.stringify(cart))}catch(e){}label()}
+function label(){document.querySelector('[data-t=cart]').textContent='Cart'+(cart.length?' ('+cart.length+')':'')}
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+function card(){var c=el('div','',view);c.className='card';return c}
+function btn(t,p,f,red){var b=el('button',t,p);if(red)b.className='red';b.onclick=f;return b}
+function money(n,c){return c+' '+Number(n).toLocaleString()}
+function login(){if(me)return true;el('p','Please log in first on the main site (gear icon), then come back.',view);return false}
+async function shop(){
+ var s=el('input','',view);s.placeholder='Search products and services';var box=el('div','',view);
+ var r=await db.from('products').select('id,seller_id,title,description,price,currency,image_url,profiles!products_seller_id_fkey(name)').eq('active',true).order('created_at',{ascending:false}).limit(100);
+ if(r.error){el('p',r.error.message,box);return}
+ items=r.data;
+ function draw(){
+  var v=s.value.toLowerCase();box.textContent='';
+  var list=items.filter(function(p){return (p.title+' '+(p.description||'')+' '+p.profiles.name).toLowerCase().indexOf(v)>-1});
+  if(!list.length)el('p','No products yet.',box);
+  list.forEach(function(p){
+   var c=el('div','',box);c.className='card';
+   if(p.image_url&&p.image_url.indexOf(MEDIA)===0){var i=el('img','',c);i.src=p.image_url;i.loading='lazy'}
+   el('h3',p.title,c);var pr=el('div',money(p.price,p.currency),c);pr.className='price';
+   if(p.description)el('p',p.description,c);
+   var a=el('a','Seller: '+p.profiles.name,c);a.href='index.html#u-'+p.seller_id;el('br','',c);
+   if(me&&p.seller_id===me.id){el('small','This is your listing.',c);return}
+   btn('Add to cart',c,function(){var f=cart.find(function(x){return x.id===p.id});if(f)f.qty=Math.min(99,f.qty+1);else cart.push({id:p.id,qty:1});save();this.textContent='Added'},true);
+   btn('Message seller',c,function(){location.href='messages.html?to='+p.seller_id});
+  });
+ }
+ s.oninput=draw;draw();
+}
+async function sell(){
+ if(!login())return;
+ var c=card();el('b','List a product or service',c);
+ var t=el('input','',c);t.placeholder='Title';t.maxLength=100;
+ var d=el('textarea','',c);d.placeholder='Description';d.maxLength=1000;
+ var pr=el('input','',c);pr.type='number';pr.min='0';pr.placeholder='Price';
+ var cur=el('select','',c);['MWK','USD','ZAR','ZMW','TZS','KES','GBP','EUR'].forEach(function(x){el('option',x,cur)});
+ var f=el('input','',c);f.type='file';f.accept='image/jpeg,image/png,image/webp';
+ btn('Publish listing',c,async function(){
+  var b=this;if(!t.value.trim()||pr.value===''||Number(pr.value)<0)return alert('Add a title and a price');
+  b.disabled=true;var url=null;
+  if(f.files[0]){var path=me.id+'/product-'+Date.now()+'.'+f.files[0].name.split('.').pop().toLowerCase(),u=await db.storage.from('media').upload(path,f.files[0]);if(u.error){b.disabled=false;return alert(u.error.message)}url=db.storage.from('media').getPublicUrl(path).data.publicUrl}
+  var r=await db.from('products').insert({title:t.value.trim(),description:d.value.trim()||null,price:pr.value,currency:cur.value,image_url:url});
+  if(r.error){b.disabled=false;return alert(r.error.message)}
+  show('sell');
+ },true);
+ var r=await db.from('products').select('*').eq('seller_id',me.id).order('created_at',{ascending:false});
+ el('h3','Your listings',view);
+ (r.data||[]).forEach(function(p){var k=card();el('b',p.title,k);el('div',money(p.price,p.currency),k);btn('Remove',k,async function(){if(!confirm('Remove this listing?'))return;var x=await db.from('products').delete().eq('id',p.id);if(x.error)alert(x.error.message);show('sell')})});
+}
+async function showCart(){
+ if(!cart.length){el('p','Your cart is empty.',view);return}
+ var r=await db.from('products').select('id,title,price,currency').in('id',cart.map(function(x){return x.id})).eq('active',true);
+ if(r.error){el('p',r.error.message,view);return}
+ cart=cart.filter(function(x){return r.data.some(function(p){return p.id===x.id})});save();
+ var totals={};
+ cart.forEach(function(x){var p=r.data.find(function(y){return y.id===x.id}),c=card();totals[p.currency]=(totals[p.currency]||0)+p.price*x.qty;el('b',p.title,c);el('div',x.qty+' x '+money(p.price,p.currency),c);
+  btn('+',c,function(){x.qty=Math.min(99,x.qty+1);save();show('cart')});btn('-',c,function(){x.qty--;if(x.qty<1)cart.splice(cart.indexOf(x),1);save();show('cart')})});
+ if(!cart.length){el('p','Those items are no longer available.',view);return}
+ var t=card();Object.keys(totals).forEach(function(k){el('div','Total: '+money(totals[k],k),t).className='price'});
+ if(!login())return;
+ var ph=el('input','',t);ph.placeholder='Your phone number';ph.maxLength=60;
+ var note=el('textarea','',t);note.placeholder='Delivery address or note';note.maxLength=300;
+ el('small','No money is taken here. The seller sees your order and phone number, and you arrange payment and delivery together.',t);el('br','',t);
+ btn('Place order',t,async function(){var b=this;b.disabled=true;var x=await db.rpc('place_order',{cart:cart,contact:ph.value,note:note.value});if(x.error){b.disabled=false;return alert(x.error.message)}cart=[];save();alert('Order sent to the seller.');show('orders')},true);
+}
+async function orders(){
+ if(!login())return;
+ var r=await db.from('orders').select('*,order_items(title,price,qty),buyer:profiles!orders_buyer_id_fkey(name),seller:profiles!orders_seller_id_fkey(name)').or('buyer_id.eq.'+me.id+',seller_id.eq.'+me.id).order('created_at',{ascending:false}).limit(50);
+ if(r.error){el('p',r.error.message,view);return}
+ if(!r.data.length)el('p','No orders yet.',view);
+ r.data.forEach(function(o){
+  var selling=o.seller_id===me.id,c=card();
+  el('b',(selling?'Sale to '+o.buyer.name:'Order from '+o.seller.name)+' - '+o.status.toUpperCase(),c);
+  o.order_items.forEach(function(i){el('div',i.qty+' x '+i.title+' ('+money(i.price,o.currency)+')',c)});
+  el('div','Total: '+money(o.total,o.currency),c).className='price';
+  if(selling)el('div','Phone: '+o.contact,c);
+  if(o.note)el('div','Note: '+o.note,c);
+  el('small',new Date(o.created_at).toLocaleString(),c);el('br','',c);
+  function go(label,s,red){btn(label,c,async function(){var x=await db.rpc('set_order_status',{oid:o.id,s:s});if(x.error)alert(x.error.message);show('orders')},red)}
+  if(selling&&o.status==='new')go('Accept','accepted',true);
+  if(selling&&o.status==='accepted')go('Mark delivered','delivered',true);
+  if((selling&&(o.status==='new'||o.status==='accepted'))||(!selling&&o.status==='new'))go('Cancel','cancelled');
+  btn('Message',c,function(){location.href='messages.html?to='+(selling?o.buyer_id:o.seller_id)});
+ });
+}
+function show(t){tab=t;view.textContent='';document.querySelectorAll('.tabs button').forEach(function(b){b.className=b.dataset.t===t?'on':''});({shop:shop,sell:sell,cart:showCart,orders:orders})[t]()}
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
+db.auth.getSession().then(function(s){me=s.data.session?s.data.session.user:null;label();show(location.hash==='#orders'?'orders':'shop')});
+</script>
+</body>
+</html>

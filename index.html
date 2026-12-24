@@ -143,6 +143,7 @@ document.getElementById('mode').onclick=function(){var l=document.body.classList
 document.getElementById('ty').onchange=function(){document.getElementById('bn').hidden=this.value!=='business'};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="keys.js"></script>
 <script>
 var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,lim=10,more=false,busy=false,pk=null,mode='all';
 var MEDIA='https://kohziblxbigdheucxacl.supabase.co/storage/v1/object/public/media/';
@@ -174,6 +175,7 @@ async function start(){
  $('adm').hidden=true;if(me){db.rpc('is_admin').then(function(r){$('adm').hidden=r.data!==true})}
  badge();
  await loadSaves();
+ if(me&&window.MK)MK.ensure(db,me.id).catch(function(){});
  loadStories();
  load();
 }

@@ -70,6 +70,7 @@ body.light{background:#f0f2f5;color:#111}
 <input id="q" type="search" placeholder="Search this site">
 <nav>
 <a href="#home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></i><small>Home</small></a>
+<a href="market.html"><i><svg viewBox="0 0 24 24"><path d="M4 9l2-5h12l2 5v11H4z"/><path d="M4 9h16M10 20v-6h4v6"/></svg></i><small>Shop</small></a>
 <a href="#videos"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></i><small>Reels</small></a>
 <a href="#messages" id="c"><i><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/></svg></i><small>Chat</small></a>
 <a href="#photos"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></i><small>Photos</small></a>
@@ -263,9 +264,9 @@ async function openNotifs(){
  r.data.forEach(function(n){
   var c=el('div','',box);c.className='card';c.style.cursor='pointer';
   var b=el('b',n.profiles?n.profiles.name:'Someone',c);if(!n.read)el('span','New',b).className='tag';
-  el('span',n.type==='like'?' liked your post':n.type==='comment'?' commented on your post':' started following you',c);
+  el('span',n.type==='order'?' sent you an order':n.type==='like'?' liked your post':n.type==='comment'?' commented on your post':' started following you',c);
   el('small',new Date(n.created_at).toLocaleString(),c).style.display='block';
-  c.onclick=function(){location.hash='u-'+(n.type==='follow'?n.actor_id:me.id)};
+  c.onclick=function(){if(n.type==='order'){location.href='market.html#orders';return}location.hash='u-'+(n.type==='follow'?n.actor_id:me.id)};
  });
  await db.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);
  badge();

@@ -25,7 +25,7 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e41e3f;color:#ff
 <header><a id="back" href="index.html">&#8592;</a><b id="title">Messages</b><button id="enc" hidden>&#128275;</button><button id="blk" hidden></button></header>
 <div id="find" hidden style="padding:8px"><input id="who" placeholder="Type a name to start a chat" style="box-sizing:border-box;width:100%;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit"><div id="hits"></div></div>
 <div id="list">Loading...</div>
-<form id="bar" hidden><input id="tx" maxlength="2000" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
+<form id="bar" hidden><label for="pic" style="font-size:24px;align-self:center">&#128247;</label><input id="pic" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><input id="tx" maxlength="2000" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,to=new URLSearchParams(location.search).get('to'),sig='',blocked=false;
@@ -56,7 +56,7 @@ async function inbox(){
  var p=await db.from('profiles').select('id,name').in('id',ids),names={};
  (p.data||[]).forEach(function(x){names[x.id]=x.name});
  $('list').textContent='';
- ids.forEach(function(o){var a=el('a','',$('list'));a.className='item';a.href='messages.html?to='+o;el('b',(names[o]||'Member')+(seen[o].unread?' ('+seen[o].unread+' new)':''),a);el('small',seen[o].last.body.indexOf('enc1:')===0?'\uD83D\uDD12 Encrypted message':seen[o].last.body,a)});
+ ids.forEach(function(o){var a=el('a','',$('list'));a.className='item';a.href='messages.html?to='+o;el('b',(names[o]||'Member')+(seen[o].unread?' ('+seen[o].unread+' new)':''),a);el('small',seen[o].last.body.indexOf('img1:')===0?'Photo':seen[o].last.body.indexOf('enc1:')===0?'\uD83D\uDD12 Encrypted message':seen[o].last.body,a)});
 }
 async function chat(){
  var r=await db.from('messages').select('id,sender_id,body,read,created_at').or('and(sender_id.eq.'+me.id+',recipient_id.eq.'+to+'),and(sender_id.eq.'+to+',recipient_id.eq.'+me.id+')').order('created_at',{ascending:false}).limit(100);
@@ -68,8 +68,9 @@ async function chat(){
  $('list').textContent='';
  if(!r.data.length)el('p','Say hello.',$('list'));
  r.data.reverse().forEach(function(m){
-  var mine=m.sender_id===me.id,d=el('div',m.body,$('list'));d.className='m'+(mine?' me':'');el('small',new Date(m.created_at).toLocaleString(),d);
-  if(mine)d.onclick=async function(){if(confirm('Delete this message for both of you?')){await db.from('messages').delete().eq('id',m.id);chat()}};
+  var mine=m.sender_id===me.id,photo=m.body.indexOf('img1:')===0,d=el('div',photo?'':m.body,$('list'));
+  if(photo){var im=el('img','',d);im.style.cssText='display:block;max-width:220px;border-radius:10px';db.storage.from('chat').createSignedUrl(m.body.slice(5),3600).then(function(s){if(s.data)im.src=s.data.signedUrl})}d.className='m'+(mine?' me':'');el('small',new Date(m.created_at).toLocaleString(),d);
+  if(mine)d.onclick=async function(){if(confirm('Delete this message for both of you?')){if(photo)await db.storage.from('chat').remove([m.body.slice(5)]);await db.from('messages').delete().eq('id',m.id);chat()}};
  });
  window.scrollTo(0,document.body.scrollHeight);
  await db.from('messages').update({read:true}).eq('sender_id',to).eq('recipient_id',me.id).eq('read',false);
@@ -105,6 +106,12 @@ $('who').oninput=function(){
   if(!(r.data||[]).length){el('p','No one found.',$('hits'));return}
   r.data.forEach(function(u){var a=el('a','',$('hits'));a.className='item';a.href='messages.html?to='+u.id;el('b',u.name,a);if(u.business_name)el('small',u.business_name,a)});
  },300);
+};
+$('pic').onchange=async function(){
+ var f=this.files[0];this.value='';if(!f)return;
+ var path=me.id+'/'+to+'/'+Date.now()+'.'+f.name.split('.').pop().toLowerCase(),u=await db.storage.from('chat').upload(path,f);
+ if(u.error){alert('Could not send this photo. It must be an image under 10 MB.');return}
+ var r=await db.from('messages').insert({recipient_id:to,body:'img1:'+path});if(r.error)alert('You can\u2019t send a message to this person.');chat();
 };
 init();
 </script>

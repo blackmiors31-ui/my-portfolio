@@ -67,7 +67,8 @@ body.light{background:#f0f2f5;color:#111}
 </head>
 <body>
 <div class="bar"><h1>Mio</h1><button id="plus" aria-label="New post">+</button><button id="s" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button><button id="bell" aria-label="Notifications">&#128276;<span id="nb" class="badge" hidden></span></button><button id="mail" aria-label="Messages">&#9993;&#65039;<span id="mb" class="badge" hidden></span></button><button id="set" aria-label="Settings">&#9881;&#65038;</button></div>
-<input id="q" type="search" placeholder="Search this site">
+<input id="q" type="search" placeholder="Search people, businesses and this page">
+<div id="found"></div>
 <nav>
 <a href="#home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></i><small>Home</small></a>
 <a href="market.html"><i><svg viewBox="0 0 24 24"><path d="M4 9l2-5h12l2 5v11H4z"/><path d="M4 9h16M10 20v-6h4v6"/></svg></i><small>Shop</small></a>
@@ -124,7 +125,7 @@ body.light{background:#f0f2f5;color:#111}
 <footer>Artist. Videographer. Lyric video maker. Designer.<br><a href="privacy.html">About</a> &middot; <a href="privacy.html#privacy">Privacy Policy</a> &middot; <a href="mailto:blackmiors31@gmail.com">Contact</a><br>&copy; Mio</footer>
 <script>
 var q=document.getElementById('q'),all=document.querySelectorAll('section');
-function show(){var h=location.hash.slice(1)||'home',id=h.indexOf('u-')===0?'profile':h;if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0);if(id==='profile'&&window.openProfile)openProfile(h.slice(2));if(id==='notifs'&&window.openNotifs)openNotifs()}
+function show(){var h=location.hash.slice(1)||'home',id=/^[up]-/.test(h)?'profile':h;if(!document.getElementById(id))id='home';all.forEach(function(x){x.style.display=x.id===id?'':'none'});document.querySelectorAll('nav a').forEach(function(a){a.className=a.getAttribute('href')==='#'+id?'on':''});window.scrollTo(0,0);if(id==='profile'&&window.openProfile){if(h.charAt(0)==='p')openPost(h.slice(2));else openProfile(h.slice(2))}if(id==='notifs'&&window.openNotifs)openNotifs()}
 window.onhashchange=show;show();
 document.getElementById('s').onclick=function(){var open=q.style.display!=='block';q.style.display=open?'block':'none';if(open){q.focus()}else{q.value='';show()}};
 q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.id!=='settings'&&x.id!=='profile'&&x.id!=='notifs'&&x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
@@ -141,7 +142,7 @@ document.getElementById('ty').onchange=function(){document.getElementById('bn').
 var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,lim=10,more=false,busy=false,pk=null,mode='all';
 var MEDIA='https://kohziblxbigdheucxacl.supabase.co/storage/v1/object/public/media/';
 var SITE='https://blackmiors31-ui.github.io/my-portfolio/';
-var SEL='id,user_id,body,media_url,created_at,profiles!posts_user_id_fkey(name,avatar_url),likes(user_id),comments(id,body,user_id,profiles(name))';
+var SEL='id,views,user_id,body,media_url,created_at,profiles!posts_user_id_fkey(name,avatar_url),likes(user_id),comments(id,body,user_id,profiles(name))';
 function $(i){return document.getElementById(i)}
 function el(t,text,parent){var e=document.createElement(t);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
 function ok(r){if(r.error){alert(r.error.message);return false}return true}
@@ -149,7 +150,8 @@ function mediaOk(u){return u&&u.indexOf(MEDIA)===0}
 async function uploadFile(f,kind){var path=me.id+'/'+kind+'-'+Date.now()+'.'+f.name.split('.').pop().toLowerCase(),u=await db.storage.from('media').upload(path,f);if(!ok(u))return null;return db.storage.from('media').getPublicUrl(path).data.publicUrl}
 async function packages(){if(!pk){var r=await db.from('ad_packages').select('*').eq('active',true).order('days');pk=r.data||[]}return pk}
 async function payFn(body){var r=await db.functions.invoke('pay',{body:body});if(r.error)return {err:true,status:r.error.context&&r.error.context.status};return r.data}
-function refresh(){load();if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3))}
+function refresh(){load();reopen()}
+function reopen(){var h=location.hash;if(h.indexOf('#u-')===0)openProfile(h.slice(3));if(h.indexOf('#p-')===0)openPost(h.slice(3))}
 async function badge(){if(!me){$('nb').hidden=true;$('mb').hidden=true;return}var u=await db.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',me.id).eq('read',false);$('mb').hidden=!u.count;$('mb').textContent=u.count>9?'9+':String(u.count||0);var r=await db.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);var n=r.count||0;$('nb').hidden=!n;$('nb').textContent=n>9?'9+':String(n)}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
@@ -173,8 +175,10 @@ function post(p,box,sp){
  var w=el('div','',c);w.className='who';w.style.cursor='pointer';w.onclick=function(){location.hash='u-'+p.user_id};avatar(w,p.profiles.name,p.profiles.avatar_url);var n=el('div','',w);var b=el('b',p.profiles.name,n);if(sp)el('span','Sponsored',b).className='tag';el('small',new Date(p.created_at).toLocaleString(),n);
  if(p.body)el('p',p.body,c);
  if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
+ el('small',p.views+' views',c).style.display='block';if(me&&p.user_id!==me.id){c.dataset.post=p.id;vo.observe(c)}
  var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));refresh()};
+ el('button','Share',c).onclick=function(){var link=SITE+'#p-'+p.id;if(navigator.share){navigator.share({title:'Mio',url:link}).catch(function(){})}else{navigator.clipboard.writeText(link).then(function(){alert('Link copied')},function(){prompt('Copy this link',link)})}};
  if(me&&p.user_id===me.id){
   el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));refresh()};
   el('button','Promote',c).onclick=async function(){
@@ -254,6 +258,27 @@ async function openProfile(uid){
  var ps=await db.from('posts').select(SEL).eq('user_id',uid).order('created_at',{ascending:false}).limit(20);
  if(ps.data){if(!ps.data.length)el('p','No posts yet.',box).className='card';ps.data.forEach(function(p){post(p,box,false)})}
 }
+var viewed={},vo=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var id=Number(e.target.dataset.post);vo.unobserve(e.target);if(!viewed[id]){viewed[id]=1;db.rpc('view_post',{pid:id}).then(function(){})}})},{threshold:0.5});
+async function openPost(id){
+ var box=$('profile');
+ var r=/^\d+$/.test(id)?await db.from('posts').select(SEL).eq('id',id).maybeSingle():{data:null};
+ box.textContent='';
+ var back=el('p','\u2190 Back to Home',box);back.className='back';back.onclick=function(){location.hash='home'};
+ if(!r.data){el('p','This post is no longer available.',box);return}
+ post(r.data,box,false);
+}
+var findTimer;
+$('q').addEventListener('input',function(){
+ clearTimeout(findTimer);var v=$('q').value.replace(/[,()%*\\"]/g,'').trim();
+ findTimer=setTimeout(async function(){
+  var box=$('found');box.textContent='';if(v.length<2)return;
+  var r=await db.from('profiles').select('id,name,business_name,account_type').or('name.ilike.%'+v+'%,business_name.ilike.%'+v+'%').eq('status','active').limit(10);
+  if(v!==$('q').value.replace(/[,()%*\\"]/g,'').trim())return;
+  box.textContent='';
+  (r.data||[]).forEach(function(u){var c=el('div','',box);c.className='card';c.style.cursor='pointer';el('b',u.name,c);if(u.account_type==='business')el('span',u.business_name||'Business',c).className='tag';c.onclick=function(){box.textContent='';$('q').value='';$('q').style.display='none';location.hash='u-'+u.id}});
+ },300);
+});
+$('s').addEventListener('click',function(){$('found').textContent=''});
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);
@@ -305,7 +330,7 @@ $('go').onclick=async function(){
 };
 $('mail').onclick=function(){location.href='messages.html'};
 setInterval(badge,60000);
-start().then(function(){if(location.hash.indexOf('#u-')===0)openProfile(location.hash.slice(3));if(location.hash==='#notifs')openNotifs()});
+start().then(function(){reopen();if(location.hash==='#notifs')openNotifs()});
 </script>
 <!--Start of Tawk.to Script-->
 <script type="text/javascript">

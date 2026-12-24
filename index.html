@@ -86,7 +86,10 @@ body.light{background:#f0f2f5;color:#111}
 <button id="go">Post</button> <small id="fn"></small>
 </div>
 <section id="home">
-<div class="tabs"><button id="t1" class="on">For you</button><button id="t2">Following</button></div>
+<div id="stories" style="display:flex;gap:10px;overflow-x:auto;padding:8px"></div>
+<input id="sf" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden>
+<div id="viewer" hidden style="position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px"></div>
+<div class="tabs"><button id="t1" class="on">For you</button><button id="t2">Following</button><button id="t3">Saved</button></div>
 <div id="feed"></div>
 <div id="end"></div>
 </section>
@@ -169,6 +172,8 @@ async function start(){
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your ad is now live at the top of the feed.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
  badge();
+ await loadSaves();
+ loadStories();
  load();
 }
 function avatar(parent,name,url){if(mediaOk(url)){var i=el('img','',parent);i.src=url;i.className='av'}else el('i',name.charAt(0).toUpperCase(),parent)}
@@ -180,6 +185,7 @@ function post(p,box,sp){
  el('small',p.views+' views',c).style.display='block';if(me&&p.user_id!==me.id){c.dataset.post=p.id;vo.observe(c)}
  var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));refresh()};
+ var sv=el('button',saved[p.id]?'Saved \u2713':'Save',c);sv.onclick=async function(){if(!me)return needLogin();var r=saved[p.id]?await db.from('saves').delete().match({user_id:me.id,post_id:p.id}):await db.from('saves').insert({post_id:p.id});if(!ok(r))return;saved[p.id]=!saved[p.id];sv.textContent=saved[p.id]?'Saved \u2713':'Save';if(mode==='saved')load()};
  el('button','Share',c).onclick=function(){var link=SITE+'#p-'+p.id;if(navigator.share){navigator.share({title:'Mio',url:link}).catch(function(){})}else{navigator.clipboard.writeText(link).then(function(){alert('Link copied')},function(){prompt('Copy this link',link)})}};
  if(me&&p.user_id===me.id){
   el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));refresh()};
@@ -205,6 +211,7 @@ function post(p,box,sp){
 }
 async function load(){
  busy=true;
+ if(mode==='saved'){await loadSaved();busy=false;more=false;return}
  var sp=[],ids=[],r;
  if(mode==='following'){
   $('feed').textContent='';
@@ -281,6 +288,34 @@ $('q').addEventListener('input',function(){
  },300);
 });
 $('s').addEventListener('click',function(){$('found').textContent=''});
+var saved={};
+async function loadSaves(){saved={};if(!me)return;var r=await db.from('saves').select('post_id').eq('user_id',me.id);(r.data||[]).forEach(function(x){saved[x.post_id]=true})}
+async function loadSaved(){
+ var box=$('feed');
+ if(!me){box.textContent='';el('p','Log in to see your saved posts.',box).className='card';return}
+ var r=await db.from('saves').select('post_id,posts('+SEL+')').eq('user_id',me.id).order('created_at',{ascending:false}).limit(50);
+ box.textContent='';
+ if(!ok(r))return;
+ if(!r.data.length)el('p','Nothing saved yet. Tap Save on a post.',box).className='card';
+ r.data.forEach(function(x){if(x.posts)post(x.posts,box,false)});
+}
+function closeViewer(){$('viewer').textContent='';$('viewer').style.display='none';$('viewer').hidden=true}
+function openStory(s){
+ var v=$('viewer');v.textContent='';v.hidden=false;v.style.display='flex';
+ el('b',s.profiles.name,v);
+ var isV=/\.(mp4|webm)$/i.test(s.media_url),m=el(isV?'video':'img','',v);m.src=s.media_url;m.style.cssText='max-width:100%;max-height:75vh';if(isV){m.controls=true;m.autoplay=true}
+ var row=el('div','',v);row.className='tabs';
+ el('button','Close',row).onclick=closeViewer;
+ if(me&&s.user_id===me.id)el('button','Delete',row).onclick=async function(){ok(await db.from('stories').delete().eq('id',s.id));closeViewer();loadStories()};
+}
+async function loadStories(){
+ var r=await db.from('stories').select('id,user_id,media_url,profiles!stories_user_id_fkey(name,avatar_url)').order('created_at',{ascending:false}).limit(30);
+ var box=$('stories');box.textContent='';
+ function bubble(label,url,letter,fn){var d=el('div','',box);d.style.cssText='flex:none;width:68px;text-align:center;cursor:pointer';var c=el('div',mediaOk(url)?'':letter,d);c.style.cssText='width:56px;height:56px;margin:auto;border-radius:50%;border:3px solid #e41e3f;line-height:56px;font-size:24px;background:#3a3b3c center/cover';if(mediaOk(url))c.style.backgroundImage='url('+url+')';var n=el('small',label,d);n.style.cssText='display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis';d.onclick=fn}
+ bubble('Add story','','+',function(){if(!me)return needLogin();$('sf').click()});
+ (r.data||[]).forEach(function(s){bubble(s.profiles.name,s.profiles.avatar_url,s.profiles.name.charAt(0).toUpperCase(),function(){openStory(s)})});
+}
+$('sf').onchange=async function(){var f=this.files[0];if(!f||!me)return;var url=await uploadFile(f,'story');this.value='';if(!url)return;if(ok(await db.from('stories').insert({media_url:url}))){alert('Your story is up for 24 hours.');loadStories()}};
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);
@@ -300,8 +335,9 @@ async function openNotifs(){
 }
 function needLogin(){location.hash='settings';alert('Log in first, here in Settings')}
 new IntersectionObserver(function(e){if(e[0].isIntersecting&&more&&!busy){lim+=10;load()}}).observe($('end'));
-$('t1').onclick=function(){mode='all';lim=10;$('t1').className='on';$('t2').className='';load()};
-$('t2').onclick=function(){mode='following';lim=10;$('t2').className='on';$('t1').className='';load()};
+$('t1').onclick=function(){mode='all';lim=10;$('t1').className='on';$('t2').className='';$('t3').className='';load()};
+$('t2').onclick=function(){mode='following';lim=10;$('t2').className='on';$('t1').className='';$('t3').className='';load()};
+$('t3').onclick=function(){mode='saved';$('t3').className='on';$('t1').className='';$('t2').className='';load()};
 $('fl').onchange=function(){$('fn').textContent=this.files[0]?this.files[0].name:''};
 $('av').onclick=function(){if(me)location.hash='u-'+me.id;else needLogin()};
 $('pview').onclick=function(){location.hash='u-'+me.id};

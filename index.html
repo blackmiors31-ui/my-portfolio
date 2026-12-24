@@ -76,7 +76,7 @@ body.light{background:#f0f2f5;color:#111}
 <a href="#home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></i><small>Home</small></a>
 <a href="market.html"><i><svg viewBox="0 0 24 24"><path d="M4 9l2-5h12l2 5v11H4z"/><path d="M4 9h16M10 20v-6h4v6"/></svg></i><small>Shop</small></a>
 <a href="#videos"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></i><small>Reels</small></a>
-<a href="#messages" id="c"><i><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/></svg></i><small>Chat</small></a>
+<a href="messages.html" id="c"><i><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/></svg></i><small>Chat</small></a>
 <a href="#photos"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></i><small>Photos</small></a>
 <a href="#services"><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/></svg></i><small>Services</small></a>
 </nav>
@@ -132,7 +132,6 @@ function show(){var h=location.hash.slice(1)||'home',id=/^[up]-/.test(h)?'profil
 window.onhashchange=show;show();
 document.getElementById('s').onclick=function(){var open=q.style.display!=='block';q.style.display=open?'block':'none';if(open){q.focus()}else{q.value='';show()}};
 q.oninput=function(){var v=q.value.toLowerCase();if(!v){show();return}all.forEach(function(x){x.style.display=x.id!=='settings'&&x.id!=='profile'&&x.id!=='notifs'&&x.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
-document.getElementById('c').onclick=function(){if(window.Tawk_API&&Tawk_API.maximize){Tawk_API.maximize()}};
 document.getElementById('plus').onclick=function(){document.getElementById('tx').focus()};
 document.getElementById('set').onclick=function(){location.hash='settings'};
 document.getElementById('bell').onclick=function(){if(location.hash==='#notifs'){show()}else{location.hash='notifs'}};

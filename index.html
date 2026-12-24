@@ -264,6 +264,7 @@ async function openProfile(uid){
   el('button','Message',c).onclick=function(){if(!me)return needLogin();location.href='messages.html?to='+uid};
   fb.onclick=async function(){if(!me)return needLogin();fb.disabled=true;ok(isF?await db.from('follows').delete().match({follower_id:me.id,following_id:uid}):await db.from('follows').insert({following_id:uid}));openProfile(uid)};
  }
+ await showReviews(uid,box,own);
  var ps=await db.from('posts').select(SEL).eq('user_id',uid).order('created_at',{ascending:false}).limit(20);
  if(ps.data){if(!ps.data.length)el('p','No posts yet.',box).className='card';ps.data.forEach(function(p){post(p,box,false)})}
 }
@@ -316,6 +317,22 @@ async function loadStories(){
  (r.data||[]).forEach(function(s){bubble(s.profiles.name,s.profiles.avatar_url,s.profiles.name.charAt(0).toUpperCase(),function(){openStory(s)})});
 }
 $('sf').onchange=async function(){var f=this.files[0];if(!f||!me)return;var url=await uploadFile(f,'story');this.value='';if(!url)return;if(ok(await db.from('stories').insert({media_url:url}))){alert('Your story is up for 24 hours.');loadStories()}};
+async function showReviews(uid,box,own){
+ var r=await db.from('reviews').select('reviewer_id,rating,body,profiles!reviews_reviewer_id_fkey(name)').eq('seller_id',uid).order('created_at',{ascending:false}).limit(20);
+ var list=r.data||[],canReview=false;
+ if(me&&!own){var o=await db.from('orders').select('id').match({buyer_id:me.id,seller_id:uid,status:'delivered'}).limit(1);canReview=!!(o.data&&o.data.length)}
+ if(!list.length&&!canReview)return;
+ var c=el('div','',box);c.className='card';
+ var avg=list.length?(list.reduce(function(a,x){return a+x.rating},0)/list.length).toFixed(1):null;
+ el('b',avg?'\u2B50 '+avg+' from '+list.length+' review(s)':'No reviews yet',c);
+ list.forEach(function(x){var line=el('p','\u2B50'.repeat(x.rating)+' '+x.profiles.name+(x.body?': '+x.body:''),c);if(me&&x.reviewer_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('reviews').delete().match({seller_id:uid,reviewer_id:me.id}));openProfile(uid)}});
+ if(canReview){
+  var s=el('select','',c);[5,4,3,2,1].forEach(function(n){el('option',n+' star(s)',s).value=n});
+  var t=el('input','',c);t.placeholder='How was the seller?';t.maxLength=500;
+  var b=el('button','Send review',c);b.className='red';
+  b.onclick=async function(){b.disabled=true;if(ok(await db.from('reviews').upsert({seller_id:uid,rating:Number(s.value),body:t.value.trim()||null},{onConflict:'seller_id,reviewer_id'})))openProfile(uid)};
+ }
+}
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

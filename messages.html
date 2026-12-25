@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Messages | MIORS BOOK</title>
+<title>Messages | MIOR BOOK</title>
 <style>
 body{margin:0 auto;max-width:600px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
 header{position:sticky;top:0;background:#242526;padding:12px;display:flex;gap:10px;align-items:center}
@@ -93,7 +93,7 @@ async function init(){
  setInterval(function(){if(!document.hidden)chat()},5000);
 }
 $('blk').onclick=async function(){if(!blocked&&!confirm('Block this person? Neither of you will be able to send messages.'))return;var r=blocked?await db.from('blocks').delete().eq('blocked_id',to):await db.from('blocks').insert({blocked_id:to});if(r.error)alert(r.error.message);blockState()};
-$('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var body;if(key){body=await lock(t)}else{var k=await db.from('user_keys').select('pub').eq('user_id',to).maybeSingle();if(!k.data||!mykeys){$('tx').value=t;return alert('Encrypted chat is not ready. The other person needs to open MIORS BOOK and log in once.')}body=await MK.seal(mykeys,k.data.pub,t)}
+$('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var body;if(key){body=await lock(t)}else{var k=await db.from('user_keys').select('pub').eq('user_id',to).maybeSingle();if(!k.data||!mykeys){$('tx').value=t;return alert('Encrypted chat is not ready. The other person needs to open MIOR BOOK and log in once.')}body=await MK.seal(mykeys,k.data.pub,t)}
  if(body.length>2000){$('tx').value=t;return alert('Too long to encrypt. Send it in two parts.')}
  var r=await db.from('messages').insert({recipient_id:to,body:body});if(r.error){$('tx').value=t;alert('You can’t send a message to this person.')}chat()};
 $('enc').onclick=async function(){

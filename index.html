@@ -121,6 +121,13 @@ body.light{background:#f0f2f5;color:#111}
 <small>Cover photo</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp">
 <button id="psave">Save profile</button><button id="pview">View my public profile</button>
 </div>
+<div id="priv" hidden>
+<details class="card"><summary><b>Account and security</b></summary><input id="cp" type="password" placeholder="New password (8+ characters)"><button id="cpb">Change password</button></details>
+<details class="card"><summary><b>Privacy and messages</b></summary><small>Who can message me?</small><select id="mpriv"><option value="everyone">Everyone</option><option value="following">Only people I follow</option><option value="nobody">Nobody</option></select></details>
+<details class="card" id="bl"><summary><b>Blocked users</b></summary><div id="bll"></div></details>
+</div>
+<details class="card"><summary><b>Display and data</b></summary><small>Text size</small><select id="fs"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select><label><input type="checkbox" id="saver">Data saver (videos do not play by themselves)</label></details>
+<details class="card"><summary><b>Help and about</b></summary><p><a href="help.html">Help Centre</a></p><p><a href="terms.html">Community rules and terms</a></p><p><a href="privacy.html#privacy">Privacy Policy</a></p><p><a href="privacy.html">About MIOR BOOK</a></p><p><a href="mailto:blackmiors31@gmail.com?subject=Problem%20on%20MIOR%20BOOK">Report a problem</a></p></details>
 <div id="acc" class="card" hidden><p id="hi"></p><button id="adm" class="red" hidden>Admin Dashboard</button><button id="out">Log out</button><button id="del" class="red">Delete my account</button></div>
 </section>
 <section id="videos"><h2>Reels</h2>
@@ -170,14 +177,14 @@ function reopen(){var h=location.hash;if(h==='#videos')openReels();if(h.indexOf(
 async function badge(){if(!me){$('nb').hidden=true;$('mb').hidden=true;return}var u=await db.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',me.id).eq('read',false);$('mb').hidden=!u.count;$('mb').textContent=u.count>9?'9+':String(u.count||0);var r=await db.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);var n=r.count||0;$('nb').hidden=!n;$('nb').textContent=n>9?'9+':String(n)}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
- $('auth').hidden=!!me;$('acc').hidden=!me;$('prof').hidden=!me;
+ $('auth').hidden=!!me;$('acc').hidden=!me;$('priv').hidden=!me;$('prof').hidden=!me;
  $('hi').textContent=me?'Logged in as '+(me.user_metadata.name||me.email):'';
  $('av').textContent=((me&&me.user_metadata.name)||'M').charAt(0).toUpperCase();$('av').style.cssText='';
  if(me){
   var m=me.user_metadata,t=m.account_type==='business'?'business':'personal';
   ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
   var pr=await db.from('profiles').select('*').eq('id',me.id).single();
-  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
+  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('mpriv').value=d.message_privacy||'everyone';$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
   var tx=new URLSearchParams(location.search).get('paid');
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your ad is now live at the top of the feed.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
@@ -194,7 +201,7 @@ function post(p,box,sp){
  var w=el('div','',c);w.className='who';w.style.cursor='pointer';w.onclick=function(){location.hash='u-'+p.user_id};avatar(w,p.profiles.name,p.profiles.avatar_url);var n=el('div','',w);var b=el('b',p.profiles.name,n);if(sp)el('span','Sponsored',b).className='tag';el('small',new Date(p.created_at).toLocaleString(),n);
  postMenu(p,c,w);
  if(p.body)el('p',p.body,c);
- if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
+ if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload=saver()?'none':'metadata'}else m.loading='lazy';m.src=p.media_url}
  el('small',p.views+' views',c).style.display='block';if(me&&p.user_id===me.id){var vb=el('button','See viewers',c);vb.onclick=async function(){vb.disabled=true;var r=await db.rpc('post_viewers',{pid:p.id});if(!ok(r)){vb.disabled=false;return}var l=el('div','',c);if(!r.data.length)el('small','No viewers yet.',l);r.data.forEach(function(u){var a=el('a',u.name,l);a.href='#u-'+u.id;a.style.cssText='display:block;color:#ff6b81;padding:4px 0'});c.insertBefore(l,vb.nextSibling)}}if(me&&p.user_id!==me.id){c.dataset.post=p.id;vo.observe(c)}
  var liked=me&&p.likes.some(function(l){return l.user_id===me.id});
  el('button',(liked?'\u2764\uFE0F ':'\uD83E\uDD0D ')+p.likes.length+' Like',c).onclick=async function(){if(!me)return needLogin();ok(liked?await db.from('likes').delete().match({post_id:p.id,user_id:me.id}):await db.from('likes').insert({post_id:p.id}));refresh()};
@@ -351,7 +358,7 @@ async function openReels(){
  if(!ok(r))return;
  if(!r.data.length)el('p','No reels yet. Be the first to post one.',box);
  r.data.forEach(function(p){post(p,box,false)});
- box.querySelectorAll('video').forEach(function(v){v.muted=true;v.loop=true;v.playsInline=true;reelWatch.observe(v)});
+ box.querySelectorAll('video').forEach(function(v){v.muted=true;v.loop=true;v.playsInline=true;if(!saver())reelWatch.observe(v)});
 }
 $('rb').onclick=function(){if(!me)return needLogin();$('rf').click()};
 $('rf').onchange=async function(){
@@ -382,6 +389,21 @@ function postMenu(p,c,w){
 }
 function invite(){var text='Join me on MIOR BOOK';if(navigator.share){navigator.share({title:'MIOR BOOK',text:text,url:SITE}).catch(function(){})}else{navigator.clipboard.writeText(text+': '+SITE).then(function(){alert('Invite link copied')},function(){prompt('Copy this link',SITE)})}}
 $('inv').onclick=invite;
+function saver(){try{return localStorage.getItem('saver')==='1'}catch(e){return false}}
+$('saver').checked=saver();
+$('saver').onchange=function(){try{localStorage.setItem('saver',this.checked?'1':'0')}catch(e){}};
+try{$('fs').value=localStorage.getItem('fs')||'1'}catch(e){}
+$('fs').onchange=function(){document.body.style.zoom=this.value;try{localStorage.setItem('fs',this.value)}catch(e){}};
+$('cpb').onclick=async function(){var p=$('cp').value;if(p.length<8)return alert('Use at least 8 characters');if(ok(await db.auth.updateUser({password:p}))){$('cp').value='';alert('Password changed')}};
+$('mpriv').onchange=async function(){if(ok(await db.from('profiles').update({message_privacy:this.value}).eq('id',me.id)))alert('Saved')};
+async function blocked(){
+ var box=$('bll');box.textContent='';if(!me)return;
+ var r=await db.from('blocks').select('blocked_id').eq('blocker_id',me.id);var ids=(r.data||[]).map(function(x){return x.blocked_id});
+ if(!ids.length){el('p','You have not blocked anyone.',box);return}
+ var n=await db.from('profiles').select('id,name').in('id',ids);
+ (n.data||[]).forEach(function(u){var row=el('p',u.name+' ',box);el('button','Unblock',row).onclick=async function(){ok(await db.from('blocks').delete().match({blocker_id:me.id,blocked_id:u.id}));blocked()}});
+}
+$('bl').addEventListener('toggle',function(){if(this.open)blocked()});
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

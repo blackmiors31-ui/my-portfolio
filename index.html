@@ -124,6 +124,8 @@ body.light{background:#f0f2f5;color:#111}
 <div id="priv" hidden>
 <details class="card"><summary><b>Account and security</b></summary><input id="cp" type="password" placeholder="New password (8+ characters)"><button id="cpb">Change password</button></details>
 <details class="card"><summary><b>Privacy and messages</b></summary><label><input type="checkbox" id="isp">Private account (only friends see my posts and stories)</label><br><small>Who can comment on my posts?</small><select id="cpriv"><option value="everyone">Everyone</option><option value="friends">Friends only</option><option value="nobody">Nobody</option></select><small>Who can message me?</small><select id="mpriv"><option value="everyone">Everyone</option><option value="following">Only people I follow</option><option value="nobody">Nobody</option></select></details>
+<details class="card" id="ma"><summary><b>My account</b></summary><small>Username (small letters, numbers, _)</small><input id="un" maxlength="20" autocapitalize="none"><small>Phone number</small><input id="myph" type="tel" placeholder="+265991234567"><small>Date of birth</small><input id="mydob" type="date"><button id="masave">Save</button><button id="deact"></button></details>
+<details class="card" id="sec"><summary><b>Two-step login and devices</b></summary><div id="mfa"></div><button id="allout">Log out of all devices</button></details>
 <details class="card" id="fr"><summary><b>Friends and requests</b></summary><div id="frl"></div></details>
 <details class="card" id="bl"><summary><b>Blocked users</b></summary><div id="bll"></div></details>
 </div>
@@ -183,9 +185,10 @@ async function start(){
  $('av').textContent=((me&&me.user_metadata.name)||'M').charAt(0).toUpperCase();$('av').style.cssText='';
  if(me){
   var m=me.user_metadata,t=m.account_type==='business'?'business':'personal';
+  var al=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(al.data&&al.data.nextLevel==='aal2'&&al.data.currentLevel!=='aal2'){await askCode();return}
   ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
   var pr=await db.from('profiles').select('*').eq('id',me.id).single();
-  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('mpriv').value=d.message_privacy||'everyone';$('cpriv').value=d.comment_privacy||'everyone';$('isp').checked=!!d.is_private;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
+  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('un').value=d.username||'';setDeact(!!d.deactivated);$('mpriv').value=d.message_privacy||'everyone';$('cpriv').value=d.comment_privacy||'everyone';$('isp').checked=!!d.is_private;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
   var tx=new URLSearchParams(location.search).get('paid');
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your advert is now waiting for approval. Track it under My adverts in Settings.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
@@ -267,7 +270,7 @@ async function openProfile(uid){
  var c=el('div','',box);c.className='card';
  var cv=el('div','',c);cv.className='pcover';if(mediaOk(d.cover_url))cv.style.backgroundImage='url('+d.cover_url+')';
  var av=el('div',mediaOk(d.avatar_url)?'':d.name.charAt(0).toUpperCase(),c);av.className='pavatar';if(mediaOk(d.avatar_url))av.style.backgroundImage='url('+d.avatar_url+')';
- var h=el('h2',d.name,c);if(d.account_type==='business')el('span','Business',h).className='tag';
+ var h=el('h2',d.name,c);if(d.username)el('small','@'+d.username,c).style.display='block';if(d.account_type==='business')el('span','Business',h).className='tag';
  if(d.business_name)el('b',d.business_name,c);
  var info=[d.account_type==='business'?'Business account':'Personal account'];if(d.country&&!d.hide_country)info.push(d.country);
  el('small',info.join(' \u00B7 '),c).style.display='block';
@@ -304,7 +307,7 @@ $('q').addEventListener('input',function(){
  clearTimeout(findTimer);var v=$('q').value.replace(/[,()%*\\"]/g,'').trim();
  findTimer=setTimeout(async function(){
   var box=$('found');box.textContent='';if(v.length<2)return;
-  var r=await db.from('profiles').select('id,name,business_name,account_type').or('name.ilike.%'+v+'%,business_name.ilike.%'+v+'%').eq('status','active').limit(10);
+  var r=await db.from('profiles').select('id,name,business_name,account_type').or('name.ilike.%'+v+'%,business_name.ilike.%'+v+'%').eq('status','active').eq('deactivated',false).limit(10);
   if(v!==$('q').value.replace(/[,()%*\\"]/g,'').trim())return;
   box.textContent='';
   (r.data||[]).forEach(function(u){var c=el('div','',box);c.className='card';c.style.cursor='pointer';el('b',u.name,c);if(u.account_type==='business')el('span',u.business_name||'Business',c).className='tag';c.onclick=function(){box.textContent='';$('q').value='';$('q').style.display='none';location.hash='u-'+u.id}});
@@ -431,6 +434,39 @@ $('fr').addEventListener('toggle',function(){if(this.open)friendList()});
 async function savePref(f){if(ok(await db.from('profiles').update(f).eq('id',me.id)))alert('Saved')}
 $('isp').onchange=function(){savePref({is_private:this.checked})};
 $('cpriv').onchange=function(){savePref({comment_privacy:this.value})};
+async function askCode(){
+ var f=await db.auth.mfa.listFactors(),t=f.data&&f.data.totp[0];if(!t)return;
+ var code=prompt('Enter the 6-digit code from your authenticator app');
+ if(code){var r=await db.auth.mfa.challengeAndVerify({factorId:t.id,code:code.trim()});if(!r.error){location.reload();return}alert('That code is not correct.')}
+ await db.auth.signOut({scope:'local'});location.reload();
+}
+function setDeact(v){var b=$('deact');b.textContent=v?'Reactivate my account':'Deactivate my account';b.onclick=async function(){if(!v&&!confirm('Hide your profile posts, stories and products until you reactivate?'))return;if(ok(await db.from('profiles').update({deactivated:!v}).eq('id',me.id))){setDeact(!v);alert(v?'Welcome back. Your account is active.':'Your account is deactivated.')}}}
+$('ma').addEventListener('toggle',async function(){if(!this.open||!me)return;var r=await db.from('private_info').select('phone,birth_date').eq('user_id',me.id).maybeSingle();if(r.data){$('myph').value=r.data.phone;$('mydob').value=r.data.birth_date}});
+$('masave').onclick=async function(){
+ var u=$('un').value.trim().toLowerCase(),ph=$('myph').value.trim()?phoneFix($('myph').value):'',dob=$('mydob').value;
+ if(u&&!/^[a-z0-9_]{3,20}$/.test(u))return alert('Username: 3 to 20 small letters, numbers or _');
+ var r=await db.from('profiles').update({username:u||null}).eq('id',me.id);if(r.error)return alert(r.error.code==='23505'?'That username is taken.':r.error.message);
+ if(ph||dob){if(!ph||!dob)return alert('Enter both a valid phone number and your date of birth');var has=await db.from('private_info').select('user_id').eq('user_id',me.id).maybeSingle();var w=has.data?await db.from('private_info').update({phone:ph,birth_date:dob}).eq('user_id',me.id):await db.from('private_info').insert({user_id:me.id,phone:ph,birth_date:dob});if(!ok(w))return}
+ alert('Saved');
+};
+async function mfaView(){
+ var box=$('mfa');box.textContent='';if(!me)return;
+ var f=await db.auth.mfa.listFactors();if(!ok(f))return;
+ var on=f.data.totp[0];
+ if(on){el('p','Two-step login is ON.',box);el('button','Turn it off',box).onclick=async function(){if(confirm('Turn off two-step login?')){ok(await db.auth.mfa.unenroll({factorId:on.id}));mfaView()}};return}
+ el('p','Two-step login is OFF. You need an app such as Google Authenticator.',box);
+ el('button','Turn it on',box).onclick=async function(){
+  var old=(f.data.all||[]).filter(function(x){return x.status!=='verified'});for(var i=0;i<old.length;i++)await db.auth.mfa.unenroll({factorId:old[i].id});
+  var e=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'app-'+Date.now()});if(!ok(e))return;
+  box.textContent='';el('p','In your authenticator app, add a new account using this setup key. On this phone, copy the key. On another device, you can scan the picture.',box);
+  var k=el('p',e.data.totp.secret,box);k.style.cssText='user-select:all;font-weight:bold;word-break:break-all';
+  var img=el('img','',box);img.src=e.data.totp.qr_code;img.style.cssText='width:200px;background:#fff;padding:8px';
+  var inp=el('input','',box);inp.placeholder='6-digit code';inp.inputMode='numeric';inp.maxLength=6;
+  el('button','Confirm',box).onclick=async function(){var v=await db.auth.mfa.challengeAndVerify({factorId:e.data.id,code:inp.value.trim()});if(v.error)return alert('That code is not correct.');alert('Two-step login is on. Keep the setup key somewhere safe.');mfaView()};
+ };
+}
+$('sec').addEventListener('toggle',function(){if(this.open)mfaView()});
+$('allout').onclick=async function(){if(confirm('Log out on every device, including this one?')){ok(await db.auth.signOut({scope:'global'}));location.reload()}};
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

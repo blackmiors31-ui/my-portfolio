@@ -38,7 +38,7 @@ async function init(){
  r.data.forEach(function(a){
   var c=el('div','',list);c.className='card';
   var over=a.status==='approved'&&new Date(a.ends_at)<new Date();
-  var st=a.status==='rejected'?'Rejected':over?'Completed':a.status==='approved'?(a.paid?'Active':'Approved, waiting for payment'):(a.paid?'Paid, waiting for approval':'Waiting for payment');
+  var st=a.status==='paused'?'Paused':a.status==='rejected'?'Rejected':over?'Completed':a.status==='approved'?(a.paid?'Active':'Approved, waiting for payment'):(a.paid?'Paid, waiting for approval':'Waiting for payment');
   el('b',(a.title||'Advert')+' - '+st,c);
   line(a.package+': '+a.currency+' '+Number(a.price).toLocaleString(),c);
   if(a.business_name)line('Business: '+a.business_name,c);

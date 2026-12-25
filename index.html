@@ -390,10 +390,11 @@ $('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('
  var ph=phoneFix($('tel').value);if(!ph)return alert('Enter a valid phone number, e.g. 0991234567 or +265991234567');
  var dob=$('dob').value;if(!dob)return alert('Enter your date of birth');var min=new Date();min.setFullYear(min.getFullYear()-13);if(new Date(dob)>min)return alert('You must be at least 13 years old to join.');
  var e=$('em').value.trim(),who={password:$('pw').value,options:{data:{name:n,account_type:t,business_name:bn,birth_date:dob,contact_phone:ph}}};
- if(e.indexOf('@')>0)who.email=e;else who.phone=ph;
+ who.email=e.indexOf('@')>0?e:phoneMail(ph);
  var r=await db.auth.signUp(who);if(ok(r)){await start();location.hash='home'}};
+function phoneMail(p){return 'p'+p.slice(1)+'@phone.miorsbook.invalid'}
 function phoneFix(v){v=v.replace(/[\s\-()]/g,'');if(/^0\d{9}$/.test(v))v='+265'+v.slice(1);else if(/^265\d{9}$/.test(v))v='+'+v;return /^\+\d{8,15}$/.test(v)?v:''}
-$('in').onclick=async function(){var e=$('em').value.trim(),who={password:$('pw').value};if(e.indexOf('@')>0)who.email=e;else{who.phone=phoneFix(e||$('tel').value);if(!who.phone)return alert('Enter your email or phone number')}if(ok(await db.auth.signInWithPassword(who))){await start();location.hash='home'}};
+$('in').onclick=async function(){var e=$('em').value.trim(),who={password:$('pw').value};if(e.indexOf('@')>0)who.email=e;else{var pn=phoneFix(e||$('tel').value);if(!pn)return alert('Enter your email or phone number');who.email=phoneMail(pn)}if(ok(await db.auth.signInWithPassword(who))){await start();location.hash='home'}};
 $('adm').onclick=function(){location.href='admin.html'};
 $('out').onclick=async function(){await db.auth.signOut();start()};
 $('forgot').onclick=async function(){var e=$('em').value.trim();if(e.indexOf('@')<0)return alert('Password reset works by email only. Type your email first, or contact us.');if(ok(await db.auth.resetPasswordForEmail(e,{redirectTo:SITE})))alert('If that email has an account, a reset link has been sent. Check your inbox and spam folder.')};

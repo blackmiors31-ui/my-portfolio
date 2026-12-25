@@ -102,7 +102,9 @@ body.light{background:#f0f2f5;color:#111}
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
 <select id="ty"><option value="personal">Personal account</option><option value="business">Business account</option></select>
 <input id="bn" placeholder="Business name" maxlength="80" hidden>
-<input id="em" type="email" placeholder="Email">
+<input id="tel" type="tel" placeholder="Phone number, e.g. 0991234567 (new accounts)">
+<small>Date of birth (new accounts)</small><input id="dob" type="date">
+<input id="em" type="text" autocapitalize="none" placeholder="Email (optional for new) or phone to log in">
 <input id="pw" type="password" placeholder="Password (letters and numbers)">
 <button id="up">Create account</button><button id="in">Log in</button><button id="forgot">Forgot password?</button>
 </div>
@@ -384,11 +386,17 @@ $('t3').onclick=function(){mode='saved';$('t3').className='on';$('t1').className
 $('fl').onchange=function(){$('fn').textContent=this.files[0]?this.files[0].name:''};
 $('av').onclick=function(){if(me)location.hash='u-'+me.id;else needLogin()};
 $('pview').onclick=function(){location.hash='u-'+me.id};
-$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var t=$('ty').value,bn=$('bn').value.trim();if(t==='business'&&!bn)return alert('Enter your business name');var r=await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{data:{name:n,account_type:t,business_name:bn}}});if(ok(r)){await start();location.hash='home'}};
-$('in').onclick=async function(){if(ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value}))){await start();location.hash='home'}};
+$('up').onclick=async function(){var n=$('nm').value.trim();if(!n)return alert('Enter your name');var t=$('ty').value,bn=$('bn').value.trim();if(t==='business'&&!bn)return alert('Enter your business name');
+ var ph=phoneFix($('tel').value);if(!ph)return alert('Enter a valid phone number, e.g. 0991234567 or +265991234567');
+ var dob=$('dob').value;if(!dob)return alert('Enter your date of birth');var min=new Date();min.setFullYear(min.getFullYear()-13);if(new Date(dob)>min)return alert('You must be at least 13 years old to join.');
+ var e=$('em').value.trim(),who={password:$('pw').value,options:{data:{name:n,account_type:t,business_name:bn,birth_date:dob,contact_phone:ph}}};
+ if(e.indexOf('@')>0)who.email=e;else who.phone=ph;
+ var r=await db.auth.signUp(who);if(ok(r)){await start();location.hash='home'}};
+function phoneFix(v){v=v.replace(/[\s\-()]/g,'');if(/^0\d{9}$/.test(v))v='+265'+v.slice(1);else if(/^265\d{9}$/.test(v))v='+'+v;return /^\+\d{8,15}$/.test(v)?v:''}
+$('in').onclick=async function(){var e=$('em').value.trim(),who={password:$('pw').value};if(e.indexOf('@')>0)who.email=e;else{who.phone=phoneFix(e||$('tel').value);if(!who.phone)return alert('Enter your email or phone number')}if(ok(await db.auth.signInWithPassword(who))){await start();location.hash='home'}};
 $('adm').onclick=function(){location.href='admin.html'};
 $('out').onclick=async function(){await db.auth.signOut();start()};
-$('forgot').onclick=async function(){var e=$('em').value.trim();if(!e)return alert('Type your email in the Email box first');if(ok(await db.auth.resetPasswordForEmail(e,{redirectTo:SITE})))alert('If that email has an account, a reset link has been sent. Check your inbox and spam folder.')};
+$('forgot').onclick=async function(){var e=$('em').value.trim();if(e.indexOf('@')<0)return alert('Password reset works by email only. Type your email first, or contact us.');if(ok(await db.auth.resetPasswordForEmail(e,{redirectTo:SITE})))alert('If that email has an account, a reset link has been sent. Check your inbox and spam folder.')};
 db.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY'){$('newpw').hidden=false;location.hash='settings'}});
 $('npsave').onclick=async function(){var p=$('np').value;if(p.length<8)return alert('Use at least 8 characters');if(ok(await db.auth.updateUser({password:p}))){$('np').value='';$('newpw').hidden=true;alert('Your password was changed.');start()}};
 $('del').onclick=async function(){var t=prompt('This permanently deletes your account, posts and comments. Type DELETE to confirm.');if(t!=='DELETE')return;if(ok(await db.rpc('delete_my_account'))){await db.auth.signOut();alert('Your account was deleted.');await start();location.hash='home'}};

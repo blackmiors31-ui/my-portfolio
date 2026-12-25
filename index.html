@@ -502,6 +502,12 @@ async function openNotifs(){
   el('span',n.type==='order'?' sent you an order':n.type==='friend'?' sent you a friend request':n.type==='like'?' liked your post':n.type==='comment'?' commented on your post':' started following you',c);
   el('small',new Date(n.created_at).toLocaleString(),c).style.display='block';
   c.onclick=function(){if(n.type==='order'){location.href='market.html#orders';return}location.hash='u-'+(n.type==='follow'||n.type==='friend'?n.actor_id:me.id)};
+  if(n.type==='friend'){db.from('friend_requests').select('accepted').match({from_id:n.actor_id,to_id:me.id}).maybeSingle().then(function(q){
+   if(!q.data)return;if(q.data.accepted){el('small','You are now friends.',c);return}
+   var m={from_id:n.actor_id,to_id:me.id};
+   el('button','Accept',c).onclick=async function(e){e.stopPropagation();if(ok(await db.from('friend_requests').update({accepted:true}).match(m)))openNotifs()};
+   el('button','Reject',c).onclick=async function(e){e.stopPropagation();if(ok(await db.from('friend_requests').delete().match(m)))openNotifs()};
+  })}
  });
  await db.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);
  badge();

@@ -119,6 +119,8 @@ body.light{background:#f0f2f5;color:#111}
 <label><input type="checkbox" id="phide">Hide my country on my profile</label><br>
 <small>Profile picture</small><input id="pav" type="file" accept="image/jpeg,image/png,image/webp">
 <small>Cover photo</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp">
+<small>My other platforms (optional, everyone who sees your profile can tap these)</small>
+<input id="lk_youtube" placeholder="YouTube channel link"><input id="lk_facebook" placeholder="Facebook link"><input id="lk_tiktok" placeholder="TikTok link"><input id="lk_instagram" placeholder="Instagram link"><input id="lk_whatsapp" type="tel" placeholder="WhatsApp number, e.g. +265991234567">
 <button id="psave">Save profile</button><button id="pview">View my public profile</button>
 </div>
 <div id="priv" hidden>
@@ -191,7 +193,7 @@ async function start(){
   var al=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(al.data&&al.data.nextLevel==='aal2'&&al.data.currentLevel!=='aal2'){await askCode();return}
   ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
   var pr=await db.from('profiles').select('*').eq('id',me.id).single();
-  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('un').value=d.username||'';setDeact(!!d.deactivated);$('fpriv').value=d.follow_privacy||'everyone';$('findme').checked=d.searchable!==false;['notify_like','notify_comment','notify_follow','notify_friend'].forEach(function(k){$(k).checked=d[k]!==false});$('mpriv').value=d.message_privacy||'everyone';$('cpriv').value=d.comment_privacy||'everyone';$('isp').checked=!!d.is_private;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
+  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('un').value=d.username||'';setDeact(!!d.deactivated);NETS.forEach(function(k){$('lk_'+k).value=(d.links||{})[k]||''});$('fpriv').value=d.follow_privacy||'everyone';$('findme').checked=d.searchable!==false;['notify_like','notify_comment','notify_follow','notify_friend'].forEach(function(k){$(k).checked=d[k]!==false});$('mpriv').value=d.message_privacy||'everyone';$('cpriv').value=d.comment_privacy||'everyone';$('isp').checked=!!d.is_private;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
   var tx=new URLSearchParams(location.search).get('paid');
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your advert is now waiting for approval. Track it under My adverts in Settings.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
@@ -279,6 +281,7 @@ async function openProfile(uid){
  el('small',info.join(' \u00B7 '),c).style.display='block';
  if(d.status!=='active')el('p','This account is '+d.status+'.',c);
  if(d.bio)el('p',d.bio,c);
+ NETS.forEach(function(k){var v=cleanLink(k,(d.links||{})[k]||'');if(!v)return;var a=el('a',k.charAt(0).toUpperCase()+k.slice(1),c);a.href=k==='whatsapp'?'https://wa.me/'+v.slice(1):v;a.target='_blank';a.rel='noopener nofollow';a.className='button';a.style.cssText='margin:4px 4px 0 0;padding:8px 14px'});
  var fo=await db.from('follows').select('*',{count:'exact',head:true}).eq('following_id',uid);
  var fi=await db.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',uid);
  var np=await db.from('posts').select('*',{count:'exact',head:true}).eq('user_id',uid);
@@ -489,6 +492,14 @@ $('dl').onclick=async function(){
  if(failed.length)out.could_not_load=failed;
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='miorbook-my-data.json';document.body.appendChild(a);a.click();a.remove();b.disabled=false;
 };
+var NETS=['youtube','facebook','tiktok','instagram','whatsapp'];
+function cleanLink(k,v){
+ if(!v)return '';
+ if(k==='whatsapp')return phoneFix(v);
+ if(!/^https?:\/\//i.test(v))v='https://'+v;
+ var hosts={youtube:/(^|\.)(youtube\.com|youtu\.be)$/,facebook:/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/,tiktok:/(^|\.)tiktok\.com$/,instagram:/(^|\.)instagram\.com$/};
+ try{var u=new URL(v);return hosts[k].test(u.hostname.toLowerCase())?u.href:''}catch(e){return ''}
+}
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);
@@ -538,6 +549,7 @@ $('del').onclick=async function(){var t=prompt('This permanently deletes your ac
 $('psave').onclick=async function(){
  var b=this;b.disabled=true;
  var u={name:$('pname').value.trim().slice(0,40)||'Member',bio:$('pbio').value.trim().slice(0,500)||null,country:$('pcountry').value.trim().slice(0,60)||null,business_name:$('pbiz').value.trim().slice(0,80)||null,hide_country:$('phide').checked};
+ var links={},bad=null;NETS.forEach(function(k){var v=$('lk_'+k).value.trim();if(!v)return;var c=cleanLink(k,v);if(c)links[k]=c;else bad=k});if(bad){b.disabled=false;return alert('Check your '+bad+' link or number.')}u.links=links;
  var a=$('pav').files[0],cv=$('pcv').files[0];
  if(a){var x=await uploadFile(a,'avatar');if(x)u.avatar_url=x}
  if(cv){var y=await uploadFile(cv,'cover');if(y)u.cover_url=y}

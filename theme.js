@@ -3,3 +3,4 @@
  var s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
  try{if(localStorage.getItem('mode')==='blue')document.body.classList.add('blue')}catch(e){}
 })();
+try{var z=localStorage.getItem('fs');if(z)document.body.style.zoom=z}catch(e){}

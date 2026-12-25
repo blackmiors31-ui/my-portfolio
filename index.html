@@ -352,7 +352,7 @@ async function openReels(){
 $('rb').onclick=function(){if(!me)return needLogin();$('rf').click()};
 $('rf').onchange=async function(){
  var f=this.files[0];this.value='';if(!f||!me)return;
- if(f.size>20971520)return alert('The video must be under 20 MB. Trim or compress it first.');
+ if(f.size>52428800)return alert('The video must be under 50 MB. Trim or compress it first.');
  var b=$('rb');b.disabled=true;b.textContent='Uploading...';
  var url=await uploadFile(f,'reel');
  if(url&&ok(await db.from('posts').insert({body:$('rc').value.trim(),media_url:url}))){$('rc').value='';await openReels();load()}

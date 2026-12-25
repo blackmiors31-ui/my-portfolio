@@ -97,7 +97,7 @@ body.light{background:#f0f2f5;color:#111}
 <section id="profile"></section>
 <section id="notifs"></section>
 <section id="settings">
-<div class="card"><h2>Settings</h2><button id="mode">Change colour mode</button></div>
+<div class="card"><h2>Settings</h2><button id="inv" class="red">Invite people</button><button id="mode">Change colour mode</button></div>
 <div id="newpw" class="card" hidden><h3>Choose a new password</h3><input id="np" type="password" placeholder="New password (8+ characters)"><button id="npsave" class="red">Save new password</button></div>
 <div id="auth" class="card">
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
@@ -192,6 +192,7 @@ function avatar(parent,name,url){if(mediaOk(url)){var i=el('img','',parent);i.sr
 function post(p,box,sp){
  var c=el('div','',box);c.className='card'+(sp?' spons':'');
  var w=el('div','',c);w.className='who';w.style.cursor='pointer';w.onclick=function(){location.hash='u-'+p.user_id};avatar(w,p.profiles.name,p.profiles.avatar_url);var n=el('div','',w);var b=el('b',p.profiles.name,n);if(sp)el('span','Sponsored',b).className='tag';el('small',new Date(p.created_at).toLocaleString(),n);
+ postMenu(p,c,w);
  if(p.body)el('p',p.body,c);
  if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload='metadata'}else m.loading='lazy';m.src=p.media_url}
  el('small',p.views+' views',c).style.display='block';if(me&&p.user_id===me.id){var vb=el('button','See viewers',c);vb.onclick=async function(){vb.disabled=true;var r=await db.rpc('post_viewers',{pid:p.id});if(!ok(r)){vb.disabled=false;return}var l=el('div','',c);if(!r.data.length)el('small','No viewers yet.',l);r.data.forEach(function(u){var a=el('a',u.name,l);a.href='#u-'+u.id;a.style.cssText='display:block;color:#ff6b81;padding:4px 0'});c.insertBefore(l,vb.nextSibling)}}if(me&&p.user_id!==me.id){c.dataset.post=p.id;vo.observe(c)}
@@ -200,7 +201,6 @@ function post(p,box,sp){
  var sv=el('button',saved[p.id]?'Saved \u2713':'Save',c);sv.onclick=async function(){if(!me)return needLogin();var r=saved[p.id]?await db.from('saves').delete().match({user_id:me.id,post_id:p.id}):await db.from('saves').insert({post_id:p.id});if(!ok(r))return;saved[p.id]=!saved[p.id];sv.textContent=saved[p.id]?'Saved \u2713':'Save';if(mode==='saved')load()};
  el('button','Share',c).onclick=function(){var link=SITE+'#p-'+p.id;if(navigator.share){navigator.share({title:'MIORS BOOK',url:link}).catch(function(){})}else{navigator.clipboard.writeText(link).then(function(){alert('Link copied')},function(){prompt('Copy this link',link)})}};
  if(me&&p.user_id===me.id){
-  el('button','Delete',c).onclick=async function(){if(this.textContent!=='Tap again to delete'){this.textContent='Tap again to delete';return}ok(await db.from('posts').delete().eq('id',p.id));refresh()};
   el('button','Promote',c).onclick=async function(){
    var btn=this,list=await packages();if(!list.length)return alert('No packages yet');btn.hidden=true;
    var s=el('select','',c);list.forEach(function(k){var o=el('option',k.name+' - '+k.days+' day(s) - '+k.price+' '+k.currency,s);o.value=k.id});
@@ -217,7 +217,6 @@ function post(p,box,sp){
    };
   };
  }
- if(me&&p.user_id!==me.id)el('button','Report',c).onclick=async function(){var r=prompt('Why are you reporting this post?');if(r&&r.trim()){if(ok(await db.from('reports').insert({post_id:p.id,reason:r.trim().slice(0,500)})))alert('Thank you. We will review it.')}};
  p.comments.forEach(function(k){var line=el('p',(k.profiles?k.profiles.name:'Member')+': '+k.body,c);if(me&&k.user_id===me.id)el('button','x',line).onclick=async function(){ok(await db.from('comments').delete().eq('id',k.id));refresh()}});
  if(me){var i=el('input','',c);i.placeholder='Write a comment';i.enterKeyHint='send';i.onkeydown=async function(e){if(e.key==='Enter'&&i.value.trim()){ok(await db.from('comments').insert({post_id:p.id,body:i.value.trim()}));refresh()}}}
 }
@@ -364,6 +363,24 @@ $('rf').onchange=async function(){
  b.disabled=false;b.textContent='+ Post a reel';
 };
 window.addEventListener('hashchange',function(){if(location.hash!=='#videos')document.querySelectorAll('#reels video').forEach(function(v){v.pause()})});
+function postMenu(p,c,w){
+ if(!me)return;
+ var mine=p.user_id===me.id,dots=el('button','\u22EE',w);dots.style.cssText='margin:0 0 0 auto;padding:6px 14px;font-size:22px';dots.setAttribute('aria-label','Post options');
+ var menu=el('div','',c);menu.hidden=true;
+ dots.onclick=function(e){e.stopPropagation();menu.hidden=!menu.hidden};
+ async function change(fields){var r=await db.from('posts').update(fields).eq('id',p.id).select('id');if(!ok(r))return;if(!r.data.length)return alert('This post cannot be edited while it is running as a paid advert.');refresh()}
+ function item(t,f){el('button',t,menu).onclick=f}
+ if(mine){
+  item('Edit text',function(){var t=prompt('Edit your post',p.body||'');if(t!==null)change({body:t.trim().slice(0,2000)})});
+  item('Change photo or video',function(){var i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm';i.onchange=async function(){var f=i.files[0];if(!f)return;var url=await uploadFile(f,'post');if(url)change({media_url:url})};i.click()});
+  if(p.media_url)item('Remove photo or video',function(){if(confirm('Remove it from this post?'))change({media_url:null})});
+  item('Delete post',async function(){if(!confirm('Delete this post?'))return;ok(await db.from('posts').delete().eq('id',p.id));refresh()});
+ }else{
+  item('Report post',async function(){var r=prompt('Why are you reporting this post?');if(r&&r.trim()){if(ok(await db.from('reports').insert({post_id:p.id,reason:r.trim().slice(0,500)})))alert('Thank you. We will review it.')}menu.hidden=true});
+ }
+}
+function invite(){var text='Join me on MIORS BOOK';if(navigator.share){navigator.share({title:'MIORS BOOK',text:text,url:SITE}).catch(function(){})}else{navigator.clipboard.writeText(text+': '+SITE).then(function(){alert('Invite link copied')},function(){prompt('Copy this link',SITE)})}}
+$('inv').onclick=invite;
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

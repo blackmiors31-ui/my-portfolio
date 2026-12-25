@@ -123,9 +123,10 @@ body.light{background:#f0f2f5;color:#111}
 </div>
 <div id="priv" hidden>
 <details class="card"><summary><b>Account and security</b></summary><input id="cp" type="password" placeholder="New password (8+ characters)"><button id="cpb">Change password</button></details>
-<details class="card"><summary><b>Privacy and messages</b></summary><label><input type="checkbox" id="isp">Private account (only friends see my posts and stories)</label><br><small>Who can comment on my posts?</small><select id="cpriv"><option value="everyone">Everyone</option><option value="friends">Friends only</option><option value="nobody">Nobody</option></select><small>Who can message me?</small><select id="mpriv"><option value="everyone">Everyone</option><option value="following">Only people I follow</option><option value="nobody">Nobody</option></select></details>
+<details class="card"><summary><b>Privacy and messages</b></summary><label><input type="checkbox" id="isp">Private account (only friends see my posts and stories)</label><br><small>Who can comment on my posts?</small><select id="cpriv"><option value="everyone">Everyone</option><option value="friends">Friends only</option><option value="nobody">Nobody</option></select><small>Who can follow me?</small><select id="fpriv"><option value="everyone">Everyone</option><option value="nobody">Nobody new</option></select><label><input type="checkbox" id="findme">Let people find me in search</label><br><small>Who can message me?</small><select id="mpriv"><option value="everyone">Everyone</option><option value="following">Only people I follow</option><option value="nobody">Nobody</option></select></details>
 <details class="card" id="ma"><summary><b>My account</b></summary><small>Username (small letters, numbers, _)</small><input id="un" maxlength="20" autocapitalize="none"><small>Phone number</small><input id="myph" type="tel" placeholder="+265991234567"><small>Date of birth</small><input id="mydob" type="date"><button id="masave">Save</button><button id="deact"></button></details>
 <details class="card" id="sec"><summary><b>Two-step login and devices</b></summary><div id="mfa"></div><button id="allout">Log out of all devices</button></details>
+<details class="card" id="nt"><summary><b>Notifications</b></summary><label><input type="checkbox" id="notify_like">Likes</label><br><label><input type="checkbox" id="notify_comment">Comments</label><br><label><input type="checkbox" id="notify_follow">New followers</label><br><label><input type="checkbox" id="notify_friend">Friend requests</label><br><small>Order notices are always on.</small></details>
 <details class="card" id="fr"><summary><b>Friends and requests</b></summary><div id="frl"></div></details>
 <details class="card" id="bl"><summary><b>Blocked users</b></summary><div id="bll"></div></details>
 </div>
@@ -188,7 +189,7 @@ async function start(){
   var al=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(al.data&&al.data.nextLevel==='aal2'&&al.data.currentLevel!=='aal2'){await askCode();return}
   ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
   var pr=await db.from('profiles').select('*').eq('id',me.id).single();
-  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('un').value=d.username||'';setDeact(!!d.deactivated);$('mpriv').value=d.message_privacy||'everyone';$('cpriv').value=d.comment_privacy||'everyone';$('isp').checked=!!d.is_private;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
+  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('un').value=d.username||'';setDeact(!!d.deactivated);$('fpriv').value=d.follow_privacy||'everyone';$('findme').checked=d.searchable!==false;['notify_like','notify_comment','notify_follow','notify_friend'].forEach(function(k){$(k).checked=d[k]!==false});$('mpriv').value=d.message_privacy||'everyone';$('cpriv').value=d.comment_privacy||'everyone';$('isp').checked=!!d.is_private;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
   var tx=new URLSearchParams(location.search).get('paid');
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your advert is now waiting for approval. Track it under My adverts in Settings.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
@@ -284,7 +285,7 @@ async function openProfile(uid){
  else{
   var isF=false;
   if(me){var f=await db.from('follows').select('follower_id').match({follower_id:me.id,following_id:uid}).maybeSingle();isF=!!f.data}
-  var fb=el('button',isF?'Following':'Follow',c);fb.className=isF?'':'red';
+  var fb=el('button',isF?'Following':'Follow',c);fb.className=isF?'':'red';if(d.follow_privacy==='nobody'&&!isF)fb.hidden=true;
   el('button','Message',c).onclick=function(){if(!me)return needLogin();location.href='messages.html?to='+uid};
   await friendButton(uid,c,d);
   fb.onclick=async function(){if(!me)return needLogin();fb.disabled=true;ok(isF?await db.from('follows').delete().match({follower_id:me.id,following_id:uid}):await db.from('follows').insert({following_id:uid}));openProfile(uid)};
@@ -307,7 +308,7 @@ $('q').addEventListener('input',function(){
  clearTimeout(findTimer);var v=$('q').value.replace(/[,()%*\\"]/g,'').trim();
  findTimer=setTimeout(async function(){
   var box=$('found');box.textContent='';if(v.length<2)return;
-  var r=await db.from('profiles').select('id,name,business_name,account_type').or('name.ilike.%'+v+'%,business_name.ilike.%'+v+'%').eq('status','active').eq('deactivated',false).limit(10);
+  var r=await db.from('profiles').select('id,name,business_name,account_type').or('name.ilike.%'+v+'%,business_name.ilike.%'+v+'%').eq('status','active').eq('deactivated',false).eq('searchable',true).limit(10);
   if(v!==$('q').value.replace(/[,()%*\\"]/g,'').trim())return;
   box.textContent='';
   (r.data||[]).forEach(function(u){var c=el('div','',box);c.className='card';c.style.cursor='pointer';el('b',u.name,c);if(u.account_type==='business')el('span',u.business_name||'Business',c).className='tag';c.onclick=function(){box.textContent='';$('q').value='';$('q').style.display='none';location.hash='u-'+u.id}});
@@ -467,6 +468,9 @@ async function mfaView(){
 }
 $('sec').addEventListener('toggle',function(){if(this.open)mfaView()});
 $('allout').onclick=async function(){if(confirm('Log out on every device, including this one?')){ok(await db.auth.signOut({scope:'global'}));location.reload()}};
+['notify_like','notify_comment','notify_follow','notify_friend'].forEach(function(k){$(k).onchange=function(){var f={};f[k]=this.checked;savePref(f)}});
+$('fpriv').onchange=function(){savePref({follow_privacy:this.value})};
+$('findme').onchange=function(){savePref({searchable:this.checked})};
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

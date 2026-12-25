@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Creator Dashboard | MIOR BOOK</title>
+<style>
+body{margin:0 auto;max-width:600px;padding:8px 10px 40px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+a{color:#ff6b81}
+.card{background:#242526;border-radius:12px;padding:12px;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid .card{margin:0;text-align:center}
+.grid b{display:block;font-size:1.6em;color:#ff6b81}
+progress{width:100%;height:14px}
+</style>
+</head>
+<body>
+<p><a href="index.html">&#8592; Back</a></p>
+<h2>Creator Dashboard</h2>
+<div id="out">Loading...</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="theme.js"></script>
+<script>
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB');
+var out=document.getElementById('out');
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+async function init(){
+ if(!(await db.auth.getSession()).data.session){out.textContent='Please log in on the main site first.';return}
+ var r=await db.rpc('creator_stats');
+ if(r.error||!r.data){out.textContent='Could not load your numbers.';return}
+ var d=r.data;out.textContent='';
+ var g=el('div','',out);g.className='grid';
+ [['Followers',d.followers],['Posts',d.posts],['Post views',d.views],['Video views',d.video_views],['Likes',d.likes],['Comments',d.comments]].forEach(function(x){var c=el('div','',g);c.className='card';el('b',Number(x[1]).toLocaleString(),c);el('span',x[0],c)});
+ var c=el('div','',out);c.className='card';
+ var ok=d.followers>=500&&d.video_views>=10000;
+ el('h3',ok?'You meet the follower and view targets':'Not eligible yet',c);
+ [['Followers',d.followers,500],['Video views',d.video_views,10000]].forEach(function(x){el('div',x[0]+': '+Number(x[1]).toLocaleString()+' of '+x[2].toLocaleString(),c);var p=el('progress','',c);p.max=x[2];p.value=Math.min(x[1],x[2])});
+ el('p','Creator payments are not open yet. Meeting these targets does not guarantee any payment.',c);
+}
+init();
+</script>
+</body>
+</html>

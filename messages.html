@@ -106,7 +106,7 @@ $('who').oninput=function(){
  clearTimeout(timer);var v=$('who').value.replace(/[,()%*\\"]/g,'').trim();
  timer=setTimeout(async function(){
   $('hits').textContent='';if(v.length<2)return;
-  var r=await db.from('profiles').select('id,name,business_name').or('name.ilike.%'+v+'%,business_name.ilike.%'+v+'%').eq('status','active').neq('id',me.id).limit(10);
+  var r=await db.from('profiles').select('id,name,business_name').or('name.ilike.%'+v+'%,business_name.ilike.%'+v+'%').eq('status','active').eq('searchable',true).eq('deactivated',false).neq('id',me.id).limit(10);
   $('hits').textContent='';
   if(!(r.data||[]).length){el('p','No one found.',$('hits'));return}
   r.data.forEach(function(u){var a=el('a','',$('hits'));a.className='item';a.href='messages.html?to='+u.id;el('b',u.name,a);if(u.business_name)el('small',u.business_name,a)});

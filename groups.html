@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Communities | MIORS BOOK</title>
+<style>
+body{margin:0 auto;max-width:600px;padding:0 8px 90px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+a{color:#ff6b81;text-decoration:none}
+button{padding:10px 14px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit;margin:4px 4px 0 0}
+button.red{background:#e41e3f}
+input,textarea{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:14px;background:#3a3b3c;color:#fff;font:inherit}
+.card{background:#242526;border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.m{max-width:82%;width:fit-content;margin:6px 0;padding:9px 13px;border-radius:16px;background:#3a3b3c;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{margin-left:auto;background:#e41e3f}
+.m small{display:block;font-size:10px;opacity:.75}
+small{color:#aaa}
+#bar{position:fixed;bottom:0;left:0;right:0;max-width:600px;margin:auto;display:flex;gap:8px;padding:10px;background:#242526}
+#bar[hidden]{display:none}
+</style>
+</head>
+<body>
+<p><a id="back" href="index.html">&#8592; Back</a></p>
+<h2 id="title">Communities</h2>
+<div id="view">Loading...</div>
+<form id="bar" hidden><input id="tx" maxlength="2000" placeholder="Message the group" autocomplete="off"><button class="red">Send</button></form>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="theme.js"></script>
+<script>
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),me=null,g=Number(new URLSearchParams(location.search).get('g'))||0,group=null,sig='',timer=null;
+function $(i){return document.getElementById(i)}
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+function ok(r){if(r.error){alert(r.error.message);return false}return true}
+function btn(t,p,f,red){var b=el('button',t,p);if(red)b.className='red';b.onclick=f;return b}
+async function list(){
+ var v=$('view');v.textContent='';
+ if(me){
+  var c=el('div','',v);c.className='card';el('b','Start a community',c);
+  var n=el('input','',c);n.placeholder='Community name';n.maxLength=50;
+  var d=el('input','',c);d.placeholder='What is it about?';d.maxLength=300;
+  btn('Create',c,async function(){if(n.value.trim().length<3)return alert('Use at least 3 letters');var r=await db.from('groups').insert({name:n.value.trim(),description:d.value.trim()||null}).select('id').single();if(ok(r))location.href='groups.html?g='+r.data.id},true);
+ }else el('p','Log in on the main site to create or join communities.',v);
+ var r=await db.from('groups').select('id,name,description').order('created_at',{ascending:false}).limit(100);
+ if(!ok(r))return;
+ var s=el('input','',v);s.placeholder='Search communities';var box=el('div','',v);
+ function draw(){var q=s.value.toLowerCase();box.textContent='';var l=r.data.filter(function(x){return (x.name+' '+(x.description||'')).toLowerCase().indexOf(q)>-1});if(!l.length)el('p','No communities yet.',box);l.forEach(function(x){var k=el('div','',box);k.className='card';var a=el('a','',k);a.href='groups.html?g='+x.id;el('b',x.name,a);if(x.description)el('div',x.description,k)})}
+ s.oninput=draw;draw();
+}
+async function chat(){
+ var r=await db.from('group_messages').select('id,sender_id,body,created_at,profiles!group_messages_sender_id_fkey(name)').eq('group_id',g).order('created_at',{ascending:false}).limit(100);
+ if(r.error)return;
+ var now=JSON.stringify(r.data.map(function(m){return m.id}));if(now===sig)return;sig=now;
+ var box=$('msgs');box.textContent='';if(!r.data.length)el('p','Say hello to the community.',box);
+ r.data.reverse().forEach(function(m){var mine=m.sender_id===me.id,d=el('div','',box);d.className='m'+(mine?' me':'');if(!mine)el('small',m.profiles.name,d);el('span',m.body,d);el('small',new Date(m.created_at).toLocaleString(),d);
+  if(mine||group.owner_id===me.id)d.onclick=async function(){if(confirm('Delete this message?')){ok(await db.from('group_messages').delete().eq('id',m.id));chat()}}});
+ window.scrollTo(0,document.body.scrollHeight);
+}
+async function members(box){
+ var r=await db.from('group_members').select('user_id,profiles!group_members_user_id_fkey(name)').eq('group_id',g).limit(200);if(!ok(r))return;
+ box.textContent='';
+ r.data.forEach(function(m){var row=el('div','',box),a=el('a',m.profiles.name+(m.user_id===group.owner_id?' (owner)':''),row);a.href='index.html#u-'+m.user_id;
+  if(me.id===group.owner_id&&m.user_id!==me.id)btn('Remove',row,async function(){if(!confirm('Remove and ban this member?'))return;if(ok(await db.from('group_bans').insert({group_id:g,user_id:m.user_id}))){ok(await db.from('group_members').delete().match({group_id:g,user_id:m.user_id}));members(box)}})});
+}
+async function open_(){
+ clearInterval(timer);sig='';$('bar').hidden=true;$('back').href='groups.html';
+ var v=$('view');v.textContent='';
+ var r=await db.from('groups').select('*').eq('id',g).maybeSingle();
+ if(!r.data){v.textContent='Community not found.';return}
+ group=r.data;$('title').textContent=group.name;
+ if(group.description)el('p',group.description,v);
+ if(!me){el('p','Log in on the main site to join.',v);return}
+ var m=await db.from('group_members').select('user_id').match({group_id:g,user_id:me.id}).maybeSingle();
+ if(!m.data){btn('Join community',v,async function(){var j=await db.from('group_members').insert({group_id:g});if(j.error)return alert('You cannot join this community.');open_()},true);return}
+ var list_=el('div','');
+ btn('Members',v,function(){if(list_.childNodes.length)list_.textContent='';else members(list_)});
+ if(group.owner_id===me.id)btn('Delete community',v,async function(){if(!confirm('Delete this community and all its messages?'))return;if(ok(await db.from('groups').delete().eq('id',g)))location.href='groups.html'});
+ else btn('Leave',v,async function(){if(ok(await db.from('group_members').delete().match({group_id:g,user_id:me.id})))location.href='groups.html'});
+ v.appendChild(list_);var box=el('div','',v);box.id='msgs';
+ $('bar').hidden=false;await chat();timer=setInterval(function(){if(!document.hidden)chat()},5000);
+}
+$('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var r=await db.from('group_messages').insert({group_id:g,body:t});if(r.error){$('tx').value=t;alert('Could not send. Are you still a member?')}chat()};
+db.auth.getSession().then(function(s){me=s.data.session?s.data.session.user:null;if(g)open_();else list()});
+</script>
+</body>
+</html>

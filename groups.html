@@ -68,6 +68,7 @@ async function open_(){
  if(!r.data){v.textContent='Community not found.';return}
  group=r.data;$('title').textContent=group.name;
  if(group.description)el('p',group.description,v);
+ btn('Invite people',v,function(){var u=location.origin+location.pathname+'?g='+g;if(navigator.share){navigator.share({title:group.name,text:'Join our community on MIORS BOOK',url:u}).catch(function(){})}else{navigator.clipboard.writeText(u).then(function(){alert('Invite link copied')},function(){prompt('Copy this link',u)})}},true);
  if(!me){el('p','Log in on the main site to join.',v);return}
  var m=await db.from('group_members').select('user_id').match({group_id:g,user_id:me.id}).maybeSingle();
  if(!m.data){btn('Join community',v,async function(){var j=await db.from('group_members').insert({group_id:g});if(j.error)return alert('You cannot join this community.');open_()},true);return}

@@ -123,7 +123,8 @@ body.light{background:#f0f2f5;color:#111}
 </div>
 <div id="priv" hidden>
 <details class="card"><summary><b>Account and security</b></summary><input id="cp" type="password" placeholder="New password (8+ characters)"><button id="cpb">Change password</button></details>
-<details class="card"><summary><b>Privacy and messages</b></summary><small>Who can message me?</small><select id="mpriv"><option value="everyone">Everyone</option><option value="following">Only people I follow</option><option value="nobody">Nobody</option></select></details>
+<details class="card"><summary><b>Privacy and messages</b></summary><label><input type="checkbox" id="isp">Private account (only friends see my posts and stories)</label><br><small>Who can comment on my posts?</small><select id="cpriv"><option value="everyone">Everyone</option><option value="friends">Friends only</option><option value="nobody">Nobody</option></select><small>Who can message me?</small><select id="mpriv"><option value="everyone">Everyone</option><option value="following">Only people I follow</option><option value="nobody">Nobody</option></select></details>
+<details class="card" id="fr"><summary><b>Friends and requests</b></summary><div id="frl"></div></details>
 <details class="card" id="bl"><summary><b>Blocked users</b></summary><div id="bll"></div></details>
 </div>
 <details class="card"><summary><b>Display and data</b></summary><small>Text size</small><select id="fs"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select><label><input type="checkbox" id="saver">Data saver (videos do not play by themselves)</label></details>
@@ -184,7 +185,7 @@ async function start(){
   var m=me.user_metadata,t=m.account_type==='business'?'business':'personal';
   ok(await db.from('profiles').upsert({id:me.id,name:(m.name||'Member').slice(0,40),account_type:t,business_name:t==='business'?(m.business_name||null):null},{onConflict:'id',ignoreDuplicates:true}));
   var pr=await db.from('profiles').select('*').eq('id',me.id).single();
-  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('mpriv').value=d.message_privacy||'everyone';$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
+  if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('mpriv').value=d.message_privacy||'everyone';$('cpriv').value=d.comment_privacy||'everyone';$('isp').checked=!!d.is_private;$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
   var tx=new URLSearchParams(location.search).get('paid');
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your advert is now waiting for approval. Track it under My adverts in Settings.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
@@ -282,6 +283,7 @@ async function openProfile(uid){
   if(me){var f=await db.from('follows').select('follower_id').match({follower_id:me.id,following_id:uid}).maybeSingle();isF=!!f.data}
   var fb=el('button',isF?'Following':'Follow',c);fb.className=isF?'':'red';
   el('button','Message',c).onclick=function(){if(!me)return needLogin();location.href='messages.html?to='+uid};
+  await friendButton(uid,c,d);
   fb.onclick=async function(){if(!me)return needLogin();fb.disabled=true;ok(isF?await db.from('follows').delete().match({follower_id:me.id,following_id:uid}):await db.from('follows').insert({following_id:uid}));openProfile(uid)};
  }
  await showReviews(uid,box,own);
@@ -407,6 +409,28 @@ async function blocked(){
 }
 $('bl').addEventListener('toggle',function(){if(this.open)blocked()});
 var adWatch=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;adWatch.unobserve(e.target);if(me)db.rpc('ad_event',{pid:Number(e.target.dataset.ad),k:'view'}).then(function(){})})},{threshold:0.5});
+async function friendship(uid){var r=await db.from('friend_requests').select('from_id,to_id,accepted').or('and(from_id.eq.'+me.id+',to_id.eq.'+uid+'),and(from_id.eq.'+uid+',to_id.eq.'+me.id+')');return (r.data||[])[0]||null}
+async function friendButton(uid,c,d){
+ var f=me?await friendship(uid):null;
+ if(d.is_private&&!(f&&f.accepted))el('p','\uD83D\uDD12 This account is private. Only friends can see posts.',c);
+ var mine={from_id:me&&me.id,to_id:uid},theirs={from_id:uid,to_id:me&&me.id};
+ function b(t,fn){el('button',t,c).onclick=async function(){if(!me)return needLogin();this.disabled=true;await fn();openProfile(uid)}}
+ if(!f)b('Add friend',async function(){ok(await db.from('friend_requests').insert({to_id:uid}))});
+ else if(f.accepted)b('Friends \u2713 (tap to remove)',async function(){if(confirm('Remove this friend?'))ok(await db.from('friend_requests').delete().match({from_id:f.from_id,to_id:f.to_id}))});
+ else if(f.from_id===me.id)b('Request sent (tap to cancel)',async function(){ok(await db.from('friend_requests').delete().match(mine))});
+ else{b('Accept friend',async function(){ok(await db.from('friend_requests').update({accepted:true}).match(theirs))});b('Reject',async function(){ok(await db.from('friend_requests').delete().match(theirs))})}
+}
+async function friendList(){
+ var box=$('frl');box.textContent='';if(!me)return;
+ var r=await db.from('friend_requests').select('from_id,to_id,accepted');var list=(r.data||[]).filter(function(x){return x.accepted||x.to_id===me.id});
+ if(!list.length){el('p','No friends or requests yet.',box);return}
+ var ids=list.map(function(x){return x.from_id===me.id?x.to_id:x.from_id}),n=await db.from('profiles').select('id,name').in('id',ids),names={};(n.data||[]).forEach(function(u){names[u.id]=u.name});
+ list.forEach(function(x){var id=x.from_id===me.id?x.to_id:x.from_id,row=el('p','',box),a=el('a',names[id]||'Member',row);a.href='#u-'+id;a.style.color='#ff6b81';if(!x.accepted)el('span',' wants to be your friend. Open the profile to accept.',row)});
+}
+$('fr').addEventListener('toggle',function(){if(this.open)friendList()});
+async function savePref(f){if(ok(await db.from('profiles').update(f).eq('id',me.id)))alert('Saved')}
+$('isp').onchange=function(){savePref({is_private:this.checked})};
+$('cpriv').onchange=function(){savePref({comment_privacy:this.value})};
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);
@@ -417,9 +441,9 @@ async function openNotifs(){
  r.data.forEach(function(n){
   var c=el('div','',box);c.className='card';c.style.cursor='pointer';
   var b=el('b',n.profiles?n.profiles.name:'Someone',c);if(!n.read)el('span','New',b).className='tag';
-  el('span',n.type==='order'?' sent you an order':n.type==='like'?' liked your post':n.type==='comment'?' commented on your post':' started following you',c);
+  el('span',n.type==='order'?' sent you an order':n.type==='friend'?' sent you a friend request':n.type==='like'?' liked your post':n.type==='comment'?' commented on your post':' started following you',c);
   el('small',new Date(n.created_at).toLocaleString(),c).style.display='block';
-  c.onclick=function(){if(n.type==='order'){location.href='market.html#orders';return}location.hash='u-'+(n.type==='follow'?n.actor_id:me.id)};
+  c.onclick=function(){if(n.type==='order'){location.href='market.html#orders';return}location.hash='u-'+(n.type==='follow'||n.type==='friend'?n.actor_id:me.id)};
  });
  await db.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);
  badge();

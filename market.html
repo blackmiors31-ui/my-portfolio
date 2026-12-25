@@ -118,5 +118,6 @@ function show(t){tab=t;view.textContent='';document.querySelectorAll('.tabs butt
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
 db.auth.getSession().then(function(s){me=s.data.session?s.data.session.user:null;label();show(location.hash==='#orders'?'orders':'shop')});
 </script>
+<script src="theme.js"></script>
 </body>
 </html>

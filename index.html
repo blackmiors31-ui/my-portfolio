@@ -97,7 +97,7 @@ body.light{background:#f0f2f5;color:#111}
 <section id="profile"></section>
 <section id="notifs"></section>
 <section id="settings">
-<div class="card"><h2>Settings</h2><button id="inv" class="red">Invite people</button><button id="mode">Change colour mode</button></div>
+<div class="card"><h2>Settings</h2><button onclick="location.href='ads.html'">My adverts</button><button id="inv" class="red">Invite people</button><button id="mode">Change colour mode</button></div>
 <div id="newpw" class="card" hidden><h3>Choose a new password</h3><input id="np" type="password" placeholder="New password (8+ characters)"><button id="npsave" class="red">Save new password</button></div>
 <div id="auth" class="card">
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
@@ -186,7 +186,7 @@ async function start(){
   var pr=await db.from('profiles').select('*').eq('id',me.id).single();
   if(pr.data){var d=pr.data;$('pt').textContent=(d.account_type==='business'?'Business account':'Personal account')+(d.status!=='active'?' ('+d.status+')':'');$('pname').value=d.name||'';$('pbiz').value=d.business_name||'';$('pbio').value=d.bio||'';$('pcountry').value=d.country||'';$('phide').checked=!!d.hide_country;$('mpriv').value=d.message_privacy||'everyone';$('cover').style.backgroundImage=mediaOk(d.cover_url)?'url('+d.cover_url+')':'';$('pavv').style.backgroundImage=mediaOk(d.avatar_url)?'url('+d.avatar_url+')':'';if(mediaOk(d.avatar_url)){$('av').textContent='';$('av').style.cssText='background:#e41e3f center/cover url('+d.avatar_url+')'}}
   var tx=new URLSearchParams(location.search).get('paid');
-  if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your ad is now live at the top of the feed.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
+  if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your advert is now waiting for approval. Track it under My adverts in Settings.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
  $('adm').hidden=true;if(me){db.rpc('is_admin').then(function(r){$('adm').hidden=r.data!==true})}
  badge();
@@ -200,6 +200,7 @@ function post(p,box,sp){
  var c=el('div','',box);c.className='card'+(sp?' spons':'');
  var w=el('div','',c);w.className='who';w.style.cursor='pointer';w.onclick=function(){location.hash='u-'+p.user_id};avatar(w,p.profiles.name,p.profiles.avatar_url);var n=el('div','',w);var b=el('b',p.profiles.name,n);if(sp)el('span','Sponsored',b).className='tag';el('small',new Date(p.created_at).toLocaleString(),n);
  postMenu(p,c,w);
+ if(sp&&p.ad){var a=p.ad;if(a.business_name)el('b',a.business_name,c).style.display='block';if(a.title)el('h3',a.title,c);if(a.link_url&&/^https?:\/\//i.test(a.link_url)){var vl=el('a','Visit link',c);vl.href=a.link_url;vl.target='_blank';vl.rel='noopener sponsored';vl.className='button';vl.onclick=function(){if(me)db.rpc('ad_event',{pid:a.id,k:'click'}).then(function(){})}}c.dataset.ad=a.id;adWatch.observe(c)}
  if(p.body)el('p',p.body,c);
  if(p.media_url){var v=/\.(mp4|webm)$/i.test(p.media_url),m=el(v?'video':'img','',c);if(v){m.controls=true;m.preload=saver()?'none':'metadata'}else m.loading='lazy';m.src=p.media_url}
  el('small',p.views+' views',c).style.display='block';if(me&&p.user_id===me.id){var vb=el('button','See viewers',c);vb.onclick=async function(){vb.disabled=true;var r=await db.rpc('post_viewers',{pid:p.id});if(!ok(r)){vb.disabled=false;return}var l=el('div','',c);if(!r.data.length)el('small','No viewers yet.',l);r.data.forEach(function(u){var a=el('a',u.name,l);a.href='#u-'+u.id;a.style.cssText='display:block;color:#ff6b81;padding:4px 0'});c.insertBefore(l,vb.nextSibling)}}if(me&&p.user_id!==me.id){c.dataset.post=p.id;vo.observe(c)}
@@ -211,16 +212,17 @@ function post(p,box,sp){
   el('button','Promote',c).onclick=async function(){
    var btn=this,list=await packages();if(!list.length)return alert('No packages yet');btn.hidden=true;
    var s=el('select','',c);list.forEach(function(k){var o=el('option',k.name+' - '+k.days+' day(s) - '+k.price+' '+k.currency,s);o.value=k.id});
+   var bn=el('input','',c);bn.placeholder='Business name';bn.maxLength=80;var tl=el('input','',c);tl.placeholder='Advert title';tl.maxLength=100;var ln=el('input','',c);ln.placeholder='Website or WhatsApp link (optional)';ln.maxLength=290;
    var go=el('button','Pay and promote',c);go.className='red';
    go.onclick=async function(){
     go.disabled=true;
-    var ins=await db.from('promotions').insert({post_id:p.id,package_id:Number(s.value)}).select('id').single();
+    var ins=await db.from('promotions').insert({post_id:p.id,package_id:Number(s.value),business_name:bn.value.trim()||null,title:tl.value.trim()||null,link_url:ln.value.trim()?(/^https?:\/\//i.test(ln.value.trim())?ln.value.trim():'https://'+ln.value.trim()):null}).select('id').single();
     if(ok(ins)){
      var res=await payFn({action:'start',promotion_id:ins.data.id});
      if(res&&res.checkout_url){location.href=res.checkout_url;return}
      alert(res&&res.status===503?'Online payment is not switched on yet. Your request is saved. Email blackmiors31@gmail.com to pay by Airtel Money or TNM Mpamba. Your ad goes live once payment is confirmed and approved.':'Could not start the payment. Your request is saved. Please try again later or email blackmiors31@gmail.com.');
     }
-    s.remove();go.remove();btn.hidden=false;
+    s.remove();bn.remove();tl.remove();ln.remove();go.remove();btn.hidden=false;
    };
   };
  }
@@ -240,8 +242,8 @@ async function load(){
   r=await db.from('posts').select(SEL).in('user_id',fids).order('created_at',{ascending:false}).range(0,lim-1);
  }else{
   var now=new Date().toISOString();
-  var sr=await db.from('promotions').select('post_id,posts('+SEL+')').eq('status','approved').eq('paid',true).lte('starts_at',now).gte('ends_at',now).limit(3);
-  sp=((sr.data)||[]).map(function(x){return x.posts}).filter(Boolean);ids=sp.map(function(x){return x.id});
+  var sr=await db.from('promotions').select('id,title,business_name,link_url,posts('+SEL+')').eq('status','approved').eq('paid',true).lte('starts_at',now).gte('ends_at',now).limit(3);
+  sp=((sr.data)||[]).map(function(x){if(x.posts)x.posts.ad=x;return x.posts}).filter(Boolean);ids=sp.map(function(x){return x.id});
   r=await db.from('posts').select(SEL).order('created_at',{ascending:false}).range(0,lim-1);
  }
  busy=false;
@@ -404,6 +406,7 @@ async function blocked(){
  (n.data||[]).forEach(function(u){var row=el('p',u.name+' ',box);el('button','Unblock',row).onclick=async function(){ok(await db.from('blocks').delete().match({blocker_id:me.id,blocked_id:u.id}));blocked()}});
 }
 $('bl').addEventListener('toggle',function(){if(this.open)blocked()});
+var adWatch=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;adWatch.unobserve(e.target);if(me)db.rpc('ad_event',{pid:Number(e.target.dataset.ad),k:'view'}).then(function(){})})},{threshold:0.5});
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

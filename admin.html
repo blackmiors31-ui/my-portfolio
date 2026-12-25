@@ -27,6 +27,7 @@ p{overflow-wrap:anywhere}
 <div class="stats" id="stats"></div>
 <h3>Advertisements waiting for approval</h3><div id="ads"></div>
 <h3>All adverts</h3><div id="all"></div>
+<h3>Advert reports</h3><select id="unit" style="padding:10px;border:0;border-radius:8px;background:#3a3b3c;color:#fff"><option value="day">Daily</option><option value="week">Weekly (from Monday)</option><option value="month">Monthly</option></select><div id="rep"></div>
 <h3>Reported posts</h3><div id="reps"></div>
 <h3>Advertising packages and prices</h3><div id="pk"></div>
 <h3>Transactions</h3><div id="tr"></div>
@@ -67,6 +68,9 @@ async function load(){
   if(a.status==='paused')act('Resume','resume');
   if(a.status!=='rejected'&&!over)act('Remove','remove',true,'Remove this advert? Refund the advertiser if needed.');
  })}
+ var rr=await db.rpc('admin_report',{unit:$('unit').value});
+ $('rep').textContent='';
+ if(ok(rr)){if(!rr.data.length)el('p','No paid adverts yet.',$('rep'));rr.data.forEach(function(x){var c=card($('rep'));el('b',x.period+': '+x.currency+' '+Number(x.revenue).toLocaleString(),c);el('p',x.sales+' paid advert(s)'+(Number(x.refunds_due)?' | '+x.refunds_due+' rejected after payment (check refunds)':''),c)})}
  var rp=await db.from('reports').select('*,posts(id,body)').eq('status','open').order('created_at');
  $('reps').textContent='';
  if(ok(rp)){if(!rp.data.length)el('p','None.',$('reps'));rp.data.forEach(function(x){var c=card($('reps'));el('b','Reason: '+x.reason,c);el('p',x.posts&&x.posts.body?x.posts.body:'(photo or video post)',c);btn('Delete post',c,async function(){ok(await db.from('posts').delete().eq('id',x.post_id))},true);btn('Dismiss',c,async function(){ok(await db.from('reports').update({status:'resolved'}).eq('id',x.id))})})}
@@ -80,6 +84,7 @@ async function load(){
  $('acc').textContent='';
  if(ok(ac))ac.data.forEach(function(u){var c=card($('acc'));el('b',u.name,c);el('small',' '+u.account_type+' - '+u.status,c);c.appendChild(document.createElement('br'));['active','suspended','blocked'].forEach(function(s){if(s!==u.status)btn(s==='active'?'Approve / reactivate':s==='suspended'?'Suspend':'Block',c,async function(){ok(await db.rpc('admin_set_status',{uid:u.id,s:s}))},s==='blocked')})});
 }
+$('unit').onchange=load;
 init();
 </script>
 </body>

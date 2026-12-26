@@ -29,7 +29,7 @@ p{overflow-wrap:anywhere}
 <textarea id="invmsg" rows="3" maxlength="300" style="box-sizing:border-box;width:100%;padding:10px;border:0;border-radius:8px;background:#3a3b3c;color:#fff;font:inherit">Join me on MIOR BOOK: https://blackmiors31-ui.github.io/my-portfolio/</textarea>
 <button id="pick" class="red">Choose from phone contacts</button><br>
 <input id="invnum" type="tel" placeholder="Or type a number" style="width:60%"><button id="invadd">Add</button>
-<div id="invlist"></div></div>
+<br><button id="invall" class="red">Send link to all selected</button><div id="invlist"></div></div>
 <h3>Advertisements waiting for approval</h3><div id="ads"></div>
 <h3>All adverts</h3><div id="all"></div>
 <h3>Advert reports</h3><select id="unit" style="padding:10px;border:0;border-radius:8px;background:#3a3b3c;color:#fff"><option value="day">Daily</option><option value="week">Weekly (from Monday)</option><option value="month">Monthly</option></select><div id="rep"></div>
@@ -90,8 +90,10 @@ async function load(){
  if(ok(ac))ac.data.forEach(function(u){var c=card($('acc'));el('b',u.name,c);el('small',' '+u.account_type+' - '+u.status,c);c.appendChild(document.createElement('br'));['active','suspended','blocked'].forEach(function(s){if(s!==u.status)btn(s==='active'?'Approve / reactivate':s==='suspended'?'Suspend':'Block',c,async function(){ok(await db.rpc('admin_set_status',{uid:u.id,s:s}))},s==='blocked')})});
 }
 $('unit').onchange=load;
+var nums=[];
 function invitee(name,num){
  num=num.replace(/[\s\-()]/g,'');if(!/^\+?\d{7,15}$/.test(num))return false;
+ if(nums.indexOf(num)>-1)return true;nums.push(num);
  var row=el('div','',$('invlist'));row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px';
  el('span',(name?name+' ':'')+num,row);
  var b=el('button','Send SMS',row);b.className='red';
@@ -103,6 +105,11 @@ $('pick').onclick=async function(){
  try{var list=await navigator.contacts.select(['name','tel'],{multiple:true});list.forEach(function(c){if(c.tel&&c.tel[0])invitee(c.name&&c.name[0]||'',c.tel[0])})}catch(e){alert('Could not open contacts.')}
 };
 $('invadd').onclick=function(){if(invitee('',$('invnum').value))$('invnum').value='';else alert('Enter a valid phone number.')};
+$('invall').onclick=function(){
+ if(!nums.length)return alert('Choose contacts first.');
+ if(!confirm('Send to '+nums.length+' people? Each one costs airtime. To stop them seeing each other\u2019s numbers, turn OFF group messaging in your messaging app.'))return;
+ location.href='sms:'+nums.join(',')+'?&body='+encodeURIComponent($('invmsg').value);
+};
 init();
 </script>
 </body>

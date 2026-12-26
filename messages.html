@@ -26,7 +26,7 @@ button{padding:10px 14px;border:0;border-radius:8px;background:#e41e3f;color:#ff
 <p style="padding:0 8px"><a href="sms.html">&#9993; SMS chat (works without data)</a></p>
 <div id="find" hidden style="padding:8px"><input id="who" placeholder="Type a name to start a chat" style="box-sizing:border-box;width:100%;padding:11px;border:0;border-radius:20px;background:#3a3b3c;color:#fff;font:inherit"><div id="hits"></div></div>
 <div id="list">Loading...</div>
-<form id="bar" hidden><label for="pic" style="font-size:24px;align-self:center">&#128247;</label><input id="pic" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><button type="button" id="mic" aria-label="Voice message">&#127908;</button><input id="tx" maxlength="2000" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
+<form id="bar" hidden><label for="pic" style="font-size:24px;align-self:center">&#128247;</label><input id="pic" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><button type="button" id="smsb" style="background:#1877f2">SMS</button><button type="button" id="mic" aria-label="Voice message">&#127908;</button><input id="tx" maxlength="2000" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="keys.js"></script>
 <script>
@@ -146,6 +146,15 @@ function loadMedia(node,path,label){
  node.hidden=true;var t=el('button','Tap to load '+label);node.parentNode.insertBefore(t,node);
  t.onclick=function(e){e.stopPropagation();t.remove();node.hidden=false;go()};
 }
+var smsNum='';
+if(to){try{smsNum=localStorage.getItem('smsnum:'+to)||''}catch(e){}
+ if(!smsNum)db.from('profiles').select('links').eq('id',to).maybeSingle().then(function(r){var n=r.data&&r.data.links&&r.data.links.whatsapp;if(n&&!smsNum)smsNum=n})}
+$('smsb').onclick=function(){
+ var t=$('tx').value.trim();if(!t)return alert('Write your message first, then tap SMS.');
+ if(!smsNum){var v=(prompt('Enter their phone number for SMS')||'').replace(/[\s\-()]/g,'');if(!/^\+?\d{7,15}$/.test(v))return alert('That number is not valid.');smsNum=v}
+ try{localStorage.setItem('smsnum:'+to,smsNum)}catch(e){}
+ location.href='sms:'+smsNum+'?&body='+encodeURIComponent(t);
+};
 init();
 </script>
 <script src="theme.js"></script>

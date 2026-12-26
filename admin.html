@@ -35,6 +35,7 @@ p{overflow-wrap:anywhere}
 <h3>Advert reports</h3><select id="unit" style="padding:10px;border:0;border-radius:8px;background:#3a3b3c;color:#fff"><option value="day">Daily</option><option value="week">Weekly (from Monday)</option><option value="month">Monthly</option></select><div id="rep"></div>
 <h3>Reported posts</h3><div id="reps"></div>
 <h3>Advertising packages and prices</h3><div id="pk"></div>
+<h3>Professional mode payments</h3><div id="pro"></div>
 <h3>Transactions</h3><div id="tr"></div>
 <h3>Accounts</h3><div id="acc"></div>
 </div>
@@ -76,6 +77,9 @@ async function load(){
  var rr=await db.rpc('admin_report',{unit:$('unit').value});
  $('rep').textContent='';
  if(ok(rr)){if(!rr.data.length)el('p','No paid adverts yet.',$('rep'));rr.data.forEach(function(x){var c=card($('rep'));el('b',x.period+': '+x.currency+' '+Number(x.revenue).toLocaleString(),c);el('p',x.sales+' paid advert(s)'+(Number(x.refunds_due)?' | '+x.refunds_due+' rejected after payment (check refunds)':''),c)})}
+ var pp=await db.from('pro_payments').select('amount,paid_at').eq('status','paid');
+ $('pro').textContent='';
+ if(ok(pp)){var tot=pp.data.reduce(function(a,x){return a+Number(x.amount)},0);el('p',pp.data.length+' payment(s), MWK '+tot.toLocaleString()+' in total',$('pro'))}
  var rp=await db.from('reports').select('*,posts(id,body)').eq('status','open').order('created_at');
  $('reps').textContent='';
  if(ok(rp)){if(!rp.data.length)el('p','None.',$('reps'));rp.data.forEach(function(x){var c=card($('reps'));el('b','Reason: '+x.reason,c);el('p',x.posts&&x.posts.body?x.posts.body:'(photo or video post)',c);btn('Delete post',c,async function(){ok(await db.from('posts').delete().eq('id',x.post_id))},true);btn('Dismiss',c,async function(){ok(await db.from('reports').update({status:'resolved'}).eq('id',x.id))})})}

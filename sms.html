@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS chat | MIOR BOOK</title>
+<style>
+body{margin:0 auto;max-width:600px;padding:8px 10px 60px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+a{color:#ff6b81}
+input,textarea{box-sizing:border-box;width:100%;margin:5px 0;padding:11px;border:0;border-radius:14px;background:#3a3b3c;color:#fff;font:inherit}
+button{padding:10px 14px;border:0;border-radius:8px;background:#e41e3f;color:#fff;font:inherit;margin:4px 4px 0 0}
+.card{background:#242526;border-radius:12px;padding:12px;margin:8px 0}
+.m{margin:6px 0 6px auto;max-width:82%;width:fit-content;padding:9px 13px;border-radius:16px;background:#e41e3f;white-space:pre-wrap;overflow-wrap:anywhere}
+.m small{display:block;font-size:10px;opacity:.75}
+</style>
+</head>
+<body>
+<p><a href="messages.html">&#8592; Back to Chat</a></p>
+<h2>SMS chat</h2>
+<div class="card">Works without data once you have opened it before. Your phone sends the SMS and charges airtime. Replies arrive in your phone's messages app.</div>
+<div class="card"><input id="name" placeholder="Name" maxlength="40"><input id="num" type="tel" placeholder="Phone number, e.g. 0991234567"><button id="add">Save contact</button></div>
+<div id="people"></div>
+<div id="chat" hidden><h3 id="who"></h3><div id="log"></div><textarea id="tx" rows="2" maxlength="480" placeholder="Write your SMS"></textarea><button id="send">Send SMS</button><button id="del" style="background:#3a3b3c">Delete contact</button></div>
+<script>
+function $(i){return document.getElementById(i)}
+function load(){try{return JSON.parse(localStorage.getItem('sms'))||{}}catch(e){return {}}}
+function save(d){try{localStorage.setItem('sms',JSON.stringify(d))}catch(e){}}
+function clean(v){v=v.replace(/[\s\-()]/g,'');return /^\+?\d{3,15}$/.test(v)?v:''}
+var cur='';
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+function people(){var d=load(),box=$('people');box.textContent='';Object.keys(d).forEach(function(n){var c=el('div',(d[n].name||n)+'  '+n,box);c.className='card';c.onclick=function(){open_(n)}})}
+function open_(n){var d=load(),p=d[n]||{log:[]};cur=n;$('chat').hidden=false;$('who').textContent=(p.name||n)+' ('+n+')';var l=$('log');l.textContent='';(p.log||[]).forEach(function(m){var b=el('div',m.t,l);b.className='m';el('small',new Date(m.at).toLocaleString(),b)});$('chat').scrollIntoView()}
+$('add').onclick=function(){var n=clean($('num').value);if(!n)return alert('Enter a valid phone number');var d=load();d[n]={name:$('name').value.trim(),log:(d[n]||{}).log||[]};save(d);$('name').value='';$('num').value='';people();open_(n)};
+$('send').onclick=function(){var t=$('tx').value.trim();if(!t||!cur)return;var d=load();d[cur].log.push({t:t,at:Date.now()});d[cur].log=d[cur].log.slice(-100);save(d);$('tx').value='';open_(cur);location.href='sms:'+cur+'?&body='+encodeURIComponent(t)};
+$('del').onclick=function(){if(!confirm('Delete this contact from this phone?'))return;var d=load();delete d[cur];save(d);$('chat').hidden=true;people()};
+var q=clean(new URLSearchParams(location.search).get('n')||'');if(q)$('num').value=q;
+people();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

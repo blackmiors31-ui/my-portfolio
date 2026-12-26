@@ -147,7 +147,10 @@ body.light{background:#f0f2f5;color:#111}
 <div class="video"><iframe src="https://www.youtube.com/embed/EJSdHPEoJyk" title="Concern Magic - Dala (Lyric Video)" allowfullscreen></iframe></div>
 </section>
 <section id="photos"><h2>Photos</h2><p>My photos will go here.</p></section>
-<section id="services"><h2>Services</h2><p>Videography, lyric videos and design.</p><p>Lyric videos for artists and musicians, event and music video filming, and graphic design such as posters and cover art. Message me to get a quote.</p></section>
+<section id="services"><h2>Services</h2>
+<div id="wk" hidden style="max-width:600px;margin:auto"><input id="wkc" placeholder="Caption, e.g. Lyric video design" maxlength="120"><input id="wkf" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><button id="wkb" style="padding:12px 20px;border:0;border-radius:30px;background:#e41e3f;color:#fff;font:inherit">+ Add pictures of my work</button></div>
+<div id="works" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:720px;margin:14px auto"></div>
+<p><a class="button" href="mailto:blackmiors31@gmail.com?subject=Quote%20request">Ask for a quote</a></p><p>Videography, lyric videos and design.</p><p>Lyric videos for artists and musicians, event and music video filming, and graphic design such as posters and cover art. Message me to get a quote.</p></section>
 <section id="messages"><h2>Messages</h2><p>Open <a href="messages.html" style="color:#ff6b81">Chat</a> to message me, or send me an email.</p><a class="button" href="mailto:blackmiors31@gmail.com">Email me</a><p>blackmiors31@gmail.com</p>
 <h2>Advertise with us</h2><p>Want your business seen by people in Malawi? Log in, then tap Promote on any of your posts. Or email me to put your advert on this site.</p><a class="button" href="mailto:blackmiors31@gmail.com?subject=Advertise%20on%20Mio">Advertise with us</a></section>
 <footer><a href="help.html">Help</a> &middot; <a href="privacy.html">About</a> &middot; <a href="privacy.html#privacy">Privacy Policy</a> &middot; <a href="mailto:blackmiors31@gmail.com">Contact</a><br>&copy; MIOR BOOK</footer>
@@ -197,7 +200,7 @@ async function start(){
   var tx=new URLSearchParams(location.search).get('paid');
   if(tx){history.replaceState(null,'',location.pathname+'#home');var cr=await payFn({action:'confirm',tx_ref:tx});alert(cr&&cr.status==='paid'?'Payment confirmed. Your advert is now waiting for approval. Track it under My adverts in Settings.':cr&&cr.status==='failed'?'The payment failed. No money was taken.':'Your payment is still being confirmed. Check back in a few minutes.')}
  }
- $('adm').hidden=true;if(me){db.rpc('is_admin').then(function(r){$('adm').hidden=r.data!==true})}
+ $('adm').hidden=true;$('wk').hidden=true;if(!me)loadWorks(false);if(me){db.rpc('is_admin').then(function(r){$('adm').hidden=r.data!==true;$('wk').hidden=r.data!==true;loadWorks(r.data===true)})}
  badge();
  await loadSaves();
  if(me&&window.MK)MK.ensure(db,me.id).catch(function(){});
@@ -502,6 +505,18 @@ function cleanLink(k,v){
 }
 $('rr').onchange=function(){savePref({read_receipts:this.checked})};
 $('ls').onchange=function(){savePref({show_last_seen:this.checked})};
+async function loadWorks(admin){
+ var r=await db.from('portfolio').select('*').order('created_at',{ascending:false}).limit(60);
+ var box=$('works');box.textContent='';
+ (r.data||[]).forEach(function(w){var d=el('div','',box),i=el('img','',d);i.src=w.image_url;i.loading='lazy';i.alt=w.caption||'Our work';i.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px';if(w.caption)el('small',w.caption,d);
+  if(admin)el('button','Remove',d).onclick=async function(){if(confirm('Remove this picture?')){ok(await db.from('portfolio').delete().eq('id',w.id));loadWorks(true)}}});
+}
+$('wkb').onclick=function(){$('wkf').click()};
+$('wkf').onchange=async function(){
+ var files=Array.from(this.files);this.value='';var b=$('wkb');b.disabled=true;b.textContent='Uploading...';
+ for(var i=0;i<files.length;i++){var url=await uploadFile(files[i],'work'+i);if(!url)break;if(!ok(await db.from('portfolio').insert({image_url:url,caption:$('wkc').value.trim()||null})))break}
+ $('wkc').value='';b.disabled=false;b.textContent='+ Add pictures of my work';loadWorks(true);
+};
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

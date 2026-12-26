@@ -121,7 +121,7 @@ body.light{background:#f0f2f5;color:#111}
 <input id="pcountry" placeholder="Country" maxlength="60">
 <label><input type="checkbox" id="phide">Hide my country on my profile</label><br>
 <small>Profile picture</small><input id="pav" type="file" accept="image/jpeg,image/png,image/webp">
-<small>Cover photos (choose up to 4, they change every 5 seconds)</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<small>Cover photos (choose up to 4, they change every 2 minutes)</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp" multiple>
 <small>My other platforms (optional, everyone who sees your profile can tap these)</small>
 <input id="lk_youtube" placeholder="YouTube channel link"><input id="lk_facebook" placeholder="Facebook link"><input id="lk_tiktok" placeholder="TikTok link"><input id="lk_instagram" placeholder="Instagram link"><input id="lk_whatsapp" type="tel" placeholder="WhatsApp number, e.g. +265991234567">
 <button id="psave">Save profile</button><button id="pview">View my public profile</button>
@@ -551,7 +551,7 @@ function coversOf(d){var a=(d.covers&&d.covers.length?d.covers:[d.cover_url]).fi
 function slideshow(node,urls){
  clearInterval(node.slide);node.style.backgroundImage=urls.length?'url('+urls[0]+')':'';
  urls.forEach(function(u){new Image().src=u});
- if(urls.length>1){var k=0;node.slide=setInterval(function(){k=(k+1)%urls.length;node.style.backgroundImage='url('+urls[k]+')'},5000)}
+ if(urls.length>1){var k=0;node.slide=setInterval(function(){k=(k+1)%urls.length;node.style.backgroundImage='url('+urls[k]+')'},120000)}
 }
 $('chpic').onclick=changePic;
 ['pavv','cover'].forEach(function(id){$(id).style.cursor='pointer';$(id).onclick=function(){var m=this.style.backgroundImage.match(/url\("?(.*?)"?\)/);viewPic(m?m[1]:'',id==='cover'?'cover_url':'avatar_url',true)}});

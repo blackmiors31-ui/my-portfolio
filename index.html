@@ -66,6 +66,7 @@ body.light{background:#f0f2f5;color:#111}
 .light p,.light nav small{color:#555}
 .light input,.light textarea,.light select,.light .card button,.light .tabs button{background:#e4e6eb;color:#111}
 .light .card button.red,.light .card button#up,.light .card button#in,.light .card button#go,.light .card button#out,.light .card button#psave,.light .tabs button.on{background:#e41e3f;color:#fff}
+.guest nav,.guest #new,.guest .bar button,.guest #q,.guest section:not(#settings),.guest footer a[href^="#"]{display:none!important}
 </style>
 </head>
 <body>
@@ -192,7 +193,7 @@ function reopen(){var h=location.hash;if(h==='#videos')openReels();if(h.indexOf(
 async function badge(){if(!me){$('nb').hidden=true;$('mb').hidden=true;return}var u=await db.from('messages').select('*',{count:'exact',head:true}).eq('recipient_id',me.id).eq('read',false);$('mb').hidden=!u.count;$('mb').textContent=u.count>9?'9+':String(u.count||0);var r=await db.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);var n=r.count||0;$('nb').hidden=!n;$('nb').textContent=n>9?'9+':String(n)}
 async function start(){
  var s=(await db.auth.getSession()).data.session;me=s?s.user:null;
- $('auth').hidden=!!me;$('acc').hidden=!me;$('priv').hidden=!me;$('prof').hidden=!me;
+ $('auth').hidden=!!me;document.body.classList.toggle('guest',!me);if(!me)location.hash='settings';$('acc').hidden=!me;$('priv').hidden=!me;$('prof').hidden=!me;
  $('hi').textContent=me?'Logged in as '+(me.user_metadata.name||me.email):'';
  $('av').textContent=((me&&me.user_metadata.name)||'M').charAt(0).toUpperCase();$('av').style.cssText='';
  if(me){

@@ -84,7 +84,7 @@ body.light{background:#f0f2f5;color:#111}
 <div id="new" class="card">
 <div class="row"><div id="av">M</div><textarea id="tx" rows="1" maxlength="2000" placeholder="What's on your mind?"></textarea><label id="ph" for="fl"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><br>Photo</label></div>
 <input id="fl" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
-<button id="go">Post</button> <small id="fn"></small>
+<select id="aud" aria-label="Who can see this post" style="width:auto;padding:8px"><option value="everyone">Everyone</option><option value="friends">Friends</option><option value="me">Only me</option></select> <button id="go">Post</button> <small id="fn"></small>
 </div>
 <section id="home">
 <div id="stories" style="display:flex;gap:10px;overflow-x:auto;padding:8px"></div>
@@ -564,7 +564,7 @@ $('go').onclick=async function(){
  if(!text&&!f)return;
  b.disabled=true;
  if(f){url=await uploadFile(f,'post');if(!url){b.disabled=false;return}}
- if(ok(await db.from('posts').insert({body:text,media_url:url}))){$('tx').value='';$('fl').value='';$('fn').textContent='';location.hash='home'}
+ if(ok(await db.from('posts').insert({body:text,media_url:url,audience:$('aud').value}))){$('tx').value='';$('fl').value='';$('fn').textContent='';location.hash='home'}
  b.disabled=false;load();
 };
 setInterval(badge,60000);

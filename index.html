@@ -123,7 +123,7 @@ body.light{background:#f0f2f5;color:#111}
 <small>Profile picture</small><input id="pav" type="file" accept="image/jpeg,image/png,image/webp">
 <small>Cover photos (choose up to 4, they change every 2 minutes)</small><input id="pcv" type="file" accept="image/jpeg,image/png,image/webp" multiple>
 <small>My other platforms (optional, everyone who sees your profile can tap these)</small>
-<input id="lk_youtube" placeholder="YouTube channel link"><input id="lk_facebook" placeholder="Facebook link"><input id="lk_tiktok" placeholder="TikTok link"><input id="lk_instagram" placeholder="Instagram link"><input id="lk_whatsapp" type="tel" placeholder="WhatsApp number, e.g. +265991234567">
+<input id="lk_youtube" placeholder="YouTube channel link"><input id="lk_facebook" placeholder="Facebook link"><input id="lk_tiktok" placeholder="TikTok link"><input id="lk_instagram" placeholder="Instagram link"><input id="lk_whatsapp" type="tel" placeholder="WhatsApp number, e.g. +265991234567"><input id="lk_x" placeholder="X (Twitter) link"><input id="lk_linkedin" placeholder="LinkedIn link"><input id="lk_website" placeholder="Any other website link">
 <button id="psave">Save profile</button><button id="pview">View my public profile</button>
 </div>
 <div id="priv" hidden>
@@ -503,12 +503,12 @@ $('dl').onclick=async function(){
  if(failed.length)out.could_not_load=failed;
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='miorbook-my-data.json';document.body.appendChild(a);a.click();a.remove();b.disabled=false;
 };
-var NETS=['youtube','facebook','tiktok','instagram','whatsapp'];
+var NETS=['youtube','facebook','tiktok','instagram','whatsapp','x','linkedin','website'];
 function cleanLink(k,v){
  if(!v)return '';
  if(k==='whatsapp')return phoneFix(v);
  if(!/^https?:\/\//i.test(v))v='https://'+v;
- var hosts={youtube:/(^|\.)(youtube\.com|youtu\.be)$/,facebook:/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/,tiktok:/(^|\.)tiktok\.com$/,instagram:/(^|\.)instagram\.com$/};
+ var hosts={youtube:/(^|\.)(youtube\.com|youtu\.be)$/,facebook:/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/,tiktok:/(^|\.)tiktok\.com$/,instagram:/(^|\.)instagram\.com$/,x:/(^|\.)(x\.com|twitter\.com)$/,linkedin:/(^|\.)linkedin\.com$/,website:/\./};
  try{var u=new URL(v);return hosts[k].test(u.hostname.toLowerCase())?u.href:''}catch(e){return ''}
 }
 $('rr').onchange=function(){savePref({read_receipts:this.checked})};

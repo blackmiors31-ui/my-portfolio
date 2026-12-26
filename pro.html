@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Professional mode | MIOR BOOK</title>
+<style>
+body{margin:0 auto;max-width:600px;padding:8px 10px 40px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+a{color:#ff6b81}
+.card{background:#242526;border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid .card{margin:0;text-align:center}
+.grid b{display:block;font-size:1.5em;color:#ff6b81}
+button{padding:12px 18px;border:0;border-radius:30px;background:#e41e3f;color:#fff;font:inherit}
+progress{width:100%;height:14px}
+</style>
+</head>
+<body>
+<p><a href="index.html">&#8592; Back</a></p>
+<h2>Professional mode</h2>
+<div id="out">Loading...</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="theme.js"></script>
+<script>
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),out=document.getElementById('out');
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+function card(){var c=el('div','',out);c.className='card';return c}
+async function call(body){var r=await db.functions.invoke('pro',{body:body});return r.error?null:r.data}
+function payButton(c,label){el('button',label,c).onclick=async function(){this.disabled=true;var r=await call({action:'start'});if(r&&r.checkout_url){location.href=r.checkout_url;return}alert('Could not start the payment. Try again later.');this.disabled=false}}
+async function init(){
+ var s=(await db.auth.getSession()).data.session;
+ if(!s){out.textContent='Please log in on the main site first.';return}
+ var me=s.user.id,tx=new URLSearchParams(location.search).get('paid');
+ if(tx){history.replaceState(null,'','pro.html');var x=await call({action:'confirm',tx_ref:tx});alert(x&&x.status==='paid'?'Payment confirmed. Professional mode is on for 30 days.':x&&x.status==='failed'?'The payment failed.':'Your payment is still being confirmed. Check back in a few minutes.')}
+ var adm=(await db.rpc('is_admin')).data===true;
+ var m=(await db.from('pro_members').select('until,mode_on').eq('user_id',me).maybeSingle()).data;
+ var active=adm||(m&&new Date(m.until)>new Date());
+ out.textContent='';
+ var head=card();
+ if(!active){
+  el('h3','MK500 for 30 days',head);
+  ['A growth dashboard with your numbers and best posts','Steps toward monetization','Tips to reach more people','A Professional badge on your profile'].forEach(function(t){el('div','\u2713 '+t,head)});
+  el('p','Paying does not guarantee more views, followers or income. It does not renew by itself.',head);
+  payButton(head,'Pay MK500');return;
+ }
+ el('b',adm?'Free for the administrator':'Active until '+new Date(m.until).toLocaleDateString(),head);el('br','',head);
+ if(m){el('button',m.mode_on?'Switch to normal mode':'Switch to professional mode',head).onclick=async function(){await db.rpc('set_pro_mode',{v:!m.mode_on});location.reload()};if(!m.mode_on){el('p','You are in normal mode.',head);return}}
+ if(!adm)payButton(head,'Add 30 more days (MK500)');
+ var d=(await db.rpc('creator_stats')).data||{followers:0,posts:0,views:0,video_views:0,likes:0,comments:0};
+ el('h3','Growth dashboard',out);
+ var g=el('div','',out);g.className='grid';
+ var eng=d.views?((d.likes+d.comments)*100/d.views).toFixed(1)+'%':'-';
+ [['Followers',d.followers],['Posts',d.posts],['Post views',d.views],['Video views',d.video_views],['Likes + comments',d.likes+d.comments],['Engagement',eng]].forEach(function(x){var c=el('div','',g);c.className='card';el('b',String(x[1]),c);el('span',x[0],c)});
+ var top=(await db.from('posts').select('id,body,views').eq('user_id',me).order('views',{ascending:false}).limit(5)).data||[];
+ var t=card();el('h3','Your best posts',t);if(!top.length)el('p','No posts yet.',t);
+ top.forEach(function(p){var a=el('a',(p.body||'Photo or video').slice(0,50)+' - '+p.views+' views',t);a.href='index.html#p-'+p.id;a.style.display='block'});
+ var st=card();el('h3','Steps to monetization',st);
+ [['Post 10 times',d.posts,10],['Reach 500 followers',d.followers,500],['Reach 10,000 video views',d.video_views,10000]].forEach(function(x){el('div',(x[1]>=x[2]?'\u2705 ':'')+x[0]+' ('+x[1]+' of '+x[2]+')',st);var p=el('progress','',st);p.max=x[2];p.value=Math.min(x[1],x[2])});
+ el('p','Creator payments are not open yet.',st);
+ var tip=card();el('h3','Reach more people',tip);
+ ['Post short reels often and add a clear caption.','Share your post links on WhatsApp, Facebook and YouTube.','Reply to comments and invite friends.','To appear at the top of feeds, tap Promote on a post.'].forEach(function(x){el('div','\u2022 '+x,tip)});
+}
+init();
+</script>
+</body>
+</html>

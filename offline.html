@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Offline posts | MIOR BOOK</title>
+<style>
+body{margin:0 auto;max-width:600px;padding:8px 10px 40px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+a{color:#ff6b81}
+.card{background:#242526;border-radius:12px;padding:12px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+img,video{width:100%;border-radius:8px}
+button{padding:11px 16px;border:0;border-radius:30px;background:#e41e3f;color:#fff;font:inherit;margin:4px 4px 0 0}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<p><a href="index.html">&#8592; Back</a></p>
+<h2>Offline posts</h2>
+<p>Save posts with the Save button, then download them here while you have data.</p>
+<button id="get">Download saved posts</button><button id="clr" style="background:#3a3b3c">Clear from this phone</button>
+<div id="list"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var MEDIA='https://kohziblxbigdheucxacl.supabase.co/storage/v1/object/public/media/',CACHE='mior-offline';
+function $(i){return document.getElementById(i)}
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+function stored(){try{return JSON.parse(localStorage.getItem('offline'))||[]}catch(e){return []}}
+async function draw(){
+ var box=$('list');box.textContent='';var l=stored();if(!l.length){el('p','Nothing downloaded yet.',box);return}
+ for(var i=0;i<l.length;i++){
+  var p=l[i],c=el('div','',box);c.className='card';el('b',p.name,c);el('br','',c);el('small',new Date(p.at).toLocaleString(),c);if(p.body)el('div',p.body,c);
+  if(p.media&&window.caches){var r=await caches.match(p.media);if(r){var u=URL.createObjectURL(await r.blob()),v=/\.(mp4|webm)$/i.test(p.media),m=el(v?'video':'img','',c);m.src=u;if(v)m.controls=true}else el('small','(photo or video not downloaded)',c)}
+ }
+}
+$('get').onclick=async function(){
+ var b=this;if(!navigator.onLine||!window.supabase)return alert('You need data to download.');
+ var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB');
+ var s=(await db.auth.getSession()).data.session;if(!s)return alert('Please log in on the main site first.');
+ b.disabled=true;b.textContent='Downloading...';
+ var r=await db.from('saves').select('posts(id,body,media_url,created_at,profiles!posts_user_id_fkey(name))').eq('user_id',s.user.id).order('created_at',{ascending:false}).limit(30);
+ if(!r.error){
+  var out=[],cache=window.caches?await caches.open(CACHE):null;
+  for(var i=0;i<r.data.length;i++){var p=r.data[i].posts;if(!p)continue;var media=p.media_url&&p.media_url.indexOf(MEDIA)===0?p.media_url:null;if(media&&cache){try{await cache.add(media)}catch(e){}}out.push({name:p.profiles.name,body:p.body,media:media,at:p.created_at})}
+  try{localStorage.setItem('offline',JSON.stringify(out))}catch(e){alert('Not enough space on this phone.')}
+ }else alert('Could not download.');
+ b.disabled=false;b.textContent='Download saved posts';draw();
+};
+$('clr').onclick=async function(){if(!confirm('Remove downloaded posts from this phone?'))return;try{localStorage.removeItem('offline')}catch(e){}if(window.caches)await caches.delete(CACHE);draw()};
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+<script src="theme.js"></script>
+</body>
+</html>

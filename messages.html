@@ -72,8 +72,8 @@ async function chat(){
  if(!r.data.length)el('p','Say hello.',$('list'));
  r.data.reverse().forEach(function(m){
   var mine=m.sender_id===me.id,photo=m.body.indexOf('img1:')===0,voice=m.body.indexOf('aud1:')===0,d=el('div',photo||voice?'':m.body,$('list'));
-  if(voice){var au=el('audio','',d);au.controls=true;au.style.maxWidth='230px';au.onclick=function(e){e.stopPropagation()};db.storage.from('chat').createSignedUrl(m.body.slice(5),3600).then(function(s){if(s.data)au.src=s.data.signedUrl})}
-  if(photo){var im=el('img','',d);im.style.cssText='display:block;max-width:220px;border-radius:10px';db.storage.from('chat').createSignedUrl(m.body.slice(5),3600).then(function(s){if(s.data)im.src=s.data.signedUrl})}d.className='m'+(mine?' me':'');el('small',new Date(m.created_at).toLocaleString()+(mine&&m.seen?' \u2713\u2713 Seen':''),d);
+  if(voice){var au=el('audio','',d);au.controls=true;au.style.maxWidth='230px';au.onclick=function(e){e.stopPropagation()};loadMedia(au,m.body.slice(5),'voice message')}
+  if(photo){var im=el('img','',d);im.style.cssText='display:block;max-width:220px;border-radius:10px';loadMedia(im,m.body.slice(5),'photo')}d.className='m'+(mine?' me':'');el('small',new Date(m.created_at).toLocaleString()+(mine&&m.seen?' \u2713\u2713 Seen':''),d);
   if(mine)d.onclick=async function(){if(confirm('Delete this message for both of you?')){if(photo||voice)await db.storage.from('chat').remove([m.body.slice(5)]);await db.from('messages').delete().eq('id',m.id);chat()}};
  });
  window.scrollTo(0,document.body.scrollHeight);
@@ -138,6 +138,13 @@ $('mic').onclick=async function(){
  };
  rec.start();b.textContent='\u23F9';stopT=setTimeout(function(){if(rec)rec.stop()},120000);
 };
+function loadMedia(node,path,label){
+ function go(){db.storage.from('chat').createSignedUrl(path,3600).then(function(s){if(s.data)node.src=s.data.signedUrl})}
+ var save=false;try{save=localStorage.getItem('saver')==='1'}catch(e){}
+ if(!save)return go();
+ node.hidden=true;var t=el('button','Tap to load '+label);node.parentNode.insertBefore(t,node);
+ t.onclick=function(e){e.stopPropagation();t.remove();node.hidden=false;go()};
+}
 init();
 </script>
 <script src="theme.js"></script>

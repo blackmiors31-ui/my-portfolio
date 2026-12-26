@@ -62,9 +62,9 @@ async function inbox(){
  ids.forEach(function(o){var a=el('a','',$('list'));a.className='item';a.href='messages.html?to='+o;el('b',(names[o]||'Member')+(seen[o].unread?' ('+seen[o].unread+' new)':''),a);el('small',seen[o].last.body.indexOf('aud1:')===0?'Voice message':seen[o].last.body.indexOf('img1:')===0?'Photo':/^enc[12]:/.test(seen[o].last.body)?'\uD83D\uDD12 Encrypted message':seen[o].last.body,a)});
 }
 async function chat(){
- var r=await db.from('messages').select('id,sender_id,body,read,created_at').or('and(sender_id.eq.'+me.id+',recipient_id.eq.'+to+'),and(sender_id.eq.'+to+',recipient_id.eq.'+me.id+')').order('created_at',{ascending:false}).limit(100);
+ var r=await db.from('messages').select('id,sender_id,body,read,seen,created_at').or('and(sender_id.eq.'+me.id+',recipient_id.eq.'+to+'),and(sender_id.eq.'+to+',recipient_id.eq.'+me.id+')').order('created_at',{ascending:false}).limit(100);
  if(r.error)return;
- var now=JSON.stringify(r.data.map(function(m){return m.id}));
+ var now=JSON.stringify(r.data.map(function(m){return m.id+(m.seen?'s':'')}));
  if(now===sig)return;
  sig=now;
  for(var i=0;i<r.data.length;i++)r.data[i].body=await reveal(r.data[i].body,r.data[i].sender_id===me.id);
@@ -73,7 +73,7 @@ async function chat(){
  r.data.reverse().forEach(function(m){
   var mine=m.sender_id===me.id,photo=m.body.indexOf('img1:')===0,voice=m.body.indexOf('aud1:')===0,d=el('div',photo||voice?'':m.body,$('list'));
   if(voice){var au=el('audio','',d);au.controls=true;au.style.maxWidth='230px';au.onclick=function(e){e.stopPropagation()};db.storage.from('chat').createSignedUrl(m.body.slice(5),3600).then(function(s){if(s.data)au.src=s.data.signedUrl})}
-  if(photo){var im=el('img','',d);im.style.cssText='display:block;max-width:220px;border-radius:10px';db.storage.from('chat').createSignedUrl(m.body.slice(5),3600).then(function(s){if(s.data)im.src=s.data.signedUrl})}d.className='m'+(mine?' me':'');el('small',new Date(m.created_at).toLocaleString(),d);
+  if(photo){var im=el('img','',d);im.style.cssText='display:block;max-width:220px;border-radius:10px';db.storage.from('chat').createSignedUrl(m.body.slice(5),3600).then(function(s){if(s.data)im.src=s.data.signedUrl})}d.className='m'+(mine?' me':'');el('small',new Date(m.created_at).toLocaleString()+(mine&&m.seen?' \u2713\u2713 Seen':''),d);
   if(mine)d.onclick=async function(){if(confirm('Delete this message for both of you?')){if(photo||voice)await db.storage.from('chat').remove([m.body.slice(5)]);await db.from('messages').delete().eq('id',m.id);chat()}};
  });
  window.scrollTo(0,document.body.scrollHeight);

@@ -124,7 +124,7 @@ $('mic').onclick=async function(){
  var b=this;
  if(rec){rec.stop();return}
  if(!window.MediaRecorder||!navigator.mediaDevices)return alert('This browser cannot record voice messages.');
- var stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return alert('Allow the microphone to record.')}
+ var stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return alert(e.name==='NotAllowedError'?'The microphone is blocked. Open this site in Chrome, tap the lock or settings icon beside the address, then Permissions, Microphone, Allow. Also check your phone lets Chrome use the microphone.':e.name==='NotFoundError'?'No microphone was found.':'Could not start the microphone ('+e.name+'). Close other apps using it and try again.')}
  var type=['audio/webm','audio/mp4','audio/ogg'].find(function(t){return MediaRecorder.isTypeSupported(t)}),parts=[];
  if(!type){stream.getTracks().forEach(function(t){t.stop()});return alert('This browser cannot record voice messages.')}
  rec=new MediaRecorder(stream,{mimeType:type,audioBitsPerSecond:24000});
@@ -139,12 +139,6 @@ $('mic').onclick=async function(){
  rec.start();b.textContent='\u23F9';stopT=setTimeout(function(){if(rec)rec.stop()},120000);
 };
 init();
-</script>
-<script>
-if(!new URLSearchParams(location.search).get('to')){
-var Tawk_API=Tawk_API||{},Tawk_LoadStart=new Date();
-(function(){var s=document.createElement('script');s.async=true;s.src='https://embed.tawk.to/6b2abc5950368a440b558715/default';s.charset='UTF-8';s.setAttribute('crossorigin','*');document.body.appendChild(s)})();
-}
 </script>
 <script src="theme.js"></script>
 </body>

@@ -69,3 +69,9 @@ try{var z=localStorage.getItem('fs');if(z)document.body.style.zoom=z}catch(e){}
  }
 })();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+(function(){
+ var page=location.pathname.split('/').pop(),t=null;
+ if(['messages.html','market.html','groups.html','ads.html','creator.html'].indexOf(page)<0)return;
+ try{t=localStorage.getItem('sb-kohziblxbigdheucxacl-auth-token')}catch(e){}
+ if(!t)location.replace('index.html#settings');
+})();

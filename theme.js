@@ -20,3 +20,30 @@ try{var z=localStorage.getItem('fs');if(z)document.body.style.zoom=z}catch(e){}
   }).catch(function(){});
  },1500);
 })();
+(function(){
+ var page=location.pathname.split('/').pop(),to=new URLSearchParams(location.search).get('to'),num='';
+ if(page==='messages.html'&&to&&window.db){window.db.from('profiles').select('links').eq('id',to).maybeSingle().then(function(r){var n=r.data&&r.data.links&&r.data.links.whatsapp;if(/^\+\d{8,15}$/.test(n||''))num=n})}
+ function sheet(){
+  var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center';
+  var box=document.createElement('div');box.style.cssText='background:#242526;width:100%;max-width:600px;border-radius:18px 18px 0 0;padding:18px 10px 30px;display:flex;justify-content:space-around;text-align:center;font-family:Arial,sans-serif';
+  [['\uD83D\uDCAC','MIOR chat','#e41e3f',page==='messages.html'?'':'messages.html'],['\u2709\uFE0F','SMS','#1877f2','sms:'+num],['\uD83D\uDCDE','WhatsApp','#25d366',num?'https://wa.me/'+num.slice(1):'https://wa.me/?text=Hi']].forEach(function(x){
+   var a=document.createElement('a');a.style.cssText='color:#fff;text-decoration:none;font-size:13px';
+   var i=document.createElement('div');i.textContent=x[0];i.style.cssText='width:60px;height:60px;line-height:60px;border-radius:50%;margin:0 auto 6px;font-size:28px;background:'+x[2];
+   a.appendChild(i);a.appendChild(document.createTextNode(x[1]));a.href=x[3]||'#';
+   a.onclick=function(e){if(!x[3])e.preventDefault();setTimeout(function(){o.remove()},100)};box.appendChild(a);
+  });
+  o.onclick=function(e){if(e.target===o)o.remove()};o.appendChild(box);document.body.appendChild(o);
+ }
+ var c=document.getElementById('c');
+ if(c&&(page===''||page==='index.html')){
+  var t=null,held=false;c.style.webkitTouchCallout='none';c.style.userSelect='none';
+  c.addEventListener('touchstart',function(){held=false;t=setTimeout(function(){held=true;sheet()},500)},{passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(function(n){c.addEventListener(n,function(){clearTimeout(t)},{passive:true})});
+  c.addEventListener('contextmenu',function(e){e.preventDefault();if(!held){clearTimeout(t);held=true;sheet()}});
+  c.addEventListener('click',function(e){if(held){e.preventDefault();held=false}});
+ }
+ if(page==='messages.html'&&to){
+  var h=document.querySelector('header');
+  if(h){var b=document.createElement('button');b.textContent='\u21C4';b.setAttribute('aria-label','Switch to SMS or WhatsApp');b.onclick=sheet;h.appendChild(b)}
+ }
+})();

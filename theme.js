@@ -26,7 +26,7 @@ try{var z=localStorage.getItem('fs');if(z)document.body.style.zoom=z}catch(e){}
  function sheet(){
   var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center';
   var box=document.createElement('div');box.style.cssText='background:#242526;width:100%;max-width:600px;border-radius:18px 18px 0 0;padding:18px 10px 30px;display:flex;justify-content:space-around;text-align:center;font-family:Arial,sans-serif';
-  [['\uD83D\uDCAC','MIOR chat','#e41e3f',page==='messages.html'?'':'messages.html'],['\u2709\uFE0F','SMS','#1877f2','sms:'+num],['\uD83D\uDCDE','WhatsApp','#25d366',num?'https://wa.me/'+num.slice(1):'https://wa.me/?text=Hi']].forEach(function(x){
+  [['\uD83D\uDCAC','MIOR chat','#e41e3f',page==='messages.html'?'':'messages.html'],['\u2709\uFE0F','SMS','#1877f2','sms.html?n='+encodeURIComponent(num)],['\uD83D\uDCDE','WhatsApp','#25d366',num?'https://wa.me/'+num.slice(1):'https://wa.me/?text=Hi']].forEach(function(x){
    var a=document.createElement('a');a.style.cssText='color:#fff;text-decoration:none;font-size:13px';
    var i=document.createElement('div');i.textContent=x[0];i.style.cssText='width:60px;height:60px;line-height:60px;border-radius:50%;margin:0 auto 6px;font-size:28px;background:'+x[2];
    a.appendChild(i);a.appendChild(document.createTextNode(x[1]));a.href=x[3]||'#';
@@ -68,3 +68,4 @@ try{var z=localStorage.getItem('fs');if(z)document.body.style.zoom=z}catch(e){}
   setTimeout(show,2500);setInterval(show,60000);
  }
 })();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}

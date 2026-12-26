@@ -47,3 +47,24 @@ try{var z=localStorage.getItem('fs');if(z)document.body.style.zoom=z}catch(e){}
   if(h){var b=document.createElement('button');b.textContent='\u21C4';b.setAttribute('aria-label','Switch to SMS or WhatsApp');b.onclick=sheet;h.appendChild(b)}
  }
 })();
+(function(){
+ var ny={'Home':'Kwathu','Groups':'Magulu','Shop':'Msika','Chat':'Macheza','Photos':'Zithunzi','Services':'Ntchito','Settings':'Zosintha','Post':'Ikani','Log in':'Lowani','Log out':'Tulukani','Create account':'Tsegulani akaunti','Notifications':'Zidziwitso','Follow':'Tsatirani','Following':'Otsatidwa','For you':'Zanu','Saved':'Zosungidwa','Save':'Sungani','Share':'Gawanani','Send':'Tumizani','Accept':'Vomerezani','Reject':'Kanani','Add friend':'Onjezani bwenzi','Message':'Uthenga','Messages':'Mauthenga','Marketplace':'Msika','Communities':'Magulu','Invite people':'Itanani anthu','Save profile':'Sungani mbiri','Delete post':'Fufutani','Edit text':'Sinthani mawu','Photo':'Chithunzi'};
+ var holders={"What's on your mind?":'Mukuganiza chiyani?','Write a comment':'Lembani ndemanga','Write a message':'Lembani uthenga','Your name (for new accounts)':'Dzina lanu (akaunti yatsopano)'};
+ var lang='en';try{lang=localStorage.getItem('lang')||'en'}catch(e){}
+ var sel=document.getElementById('lang');if(sel){sel.value=lang;sel.onchange=function(){try{localStorage.setItem('lang',sel.value)}catch(e){}location.reload()}}
+ if(lang==='ny'){
+  var run=function(){
+   var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+   while((n=w.nextNode())){var p=n.parentNode;if(!p||!/^(BUTTON|SMALL|H2|H3|LABEL|SUMMARY|B)$/.test(p.tagName))continue;if(p.closest('#feed .card p,.who,.m'))continue;var k=n.nodeValue.trim();if(ny.hasOwnProperty(k))n.nodeValue=n.nodeValue.replace(k,ny[k])}
+   document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(function(i){if(holders.hasOwnProperty(i.placeholder))i.placeholder=holders[i.placeholder]});
+  };
+  run();var t=null;new MutationObserver(function(){clearTimeout(t);t=setTimeout(run,100)}).observe(document.body,{childList:true,subtree:true});
+ }
+ function ping(){if(window.db&&!document.hidden)window.db.auth.getSession().then(function(s){if(s.data.session)window.db.rpc('ping').then(function(){})})}
+ setTimeout(ping,2000);setInterval(ping,60000);
+ var to=new URLSearchParams(location.search).get('to');
+ if(location.pathname.split('/').pop()==='messages.html'&&to&&window.db){
+  var show=function(){window.db.rpc('last_seen',{uid:to}).then(function(r){var h=document.getElementById('title');if(!h)return;var e=document.getElementById('lastseen');if(!e){e=document.createElement('small');e.id='lastseen';e.style.cssText='display:block;font-weight:normal;font-size:12px;opacity:.7';h.appendChild(e)}e.textContent=!r.data?'':(Date.now()-new Date(r.data)<150000?'Online':'Last seen '+new Date(r.data).toLocaleString())})};
+  setTimeout(show,2500);setInterval(show,60000);
+ }
+})();

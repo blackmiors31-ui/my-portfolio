@@ -101,7 +101,7 @@ body.light{background:#f0f2f5;color:#111}
 <section id="profile"></section>
 <section id="notifs"></section>
 <section id="settings">
-<div class="card"><h2>Settings</h2><button onclick="location.href='ads.html'">My adverts</button><button onclick="location.href='creator.html'">Creator Dashboard</button><button id="inv" class="red">Invite people</button><button id="mode">Change colour mode</button></div>
+<div class="card"><h2>Settings</h2><button onclick="location.href='ads.html'">My adverts</button><button onclick="location.href='creator.html'">Creator Dashboard</button><button onclick="location.href='pro.html'">Professional mode</button><button id="inv" class="red">Invite people</button><button id="mode">Change colour mode</button></div>
 <div id="newpw" class="card" hidden><h3>Choose a new password</h3><input id="np" type="password" placeholder="New password (8+ characters)"><button id="npsave" class="red">Save new password</button></div>
 <div id="auth" class="card">
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
@@ -285,7 +285,7 @@ async function openProfile(uid){
  var cv=el('div','',c);cv.className='pcover';slideshow(cv,coversOf(d));
  var av=el('div',mediaOk(d.avatar_url)?'':d.name.charAt(0).toUpperCase(),c);av.className='pavatar';if(mediaOk(d.avatar_url))av.style.backgroundImage='url('+d.avatar_url+')';
  var mineP=!!me&&me.id===uid;cv.style.cursor=av.style.cursor='pointer';cv.onclick=function(){var m=cv.style.backgroundImage.match(/url\("?(.*?)"?\)/);viewPic(m?m[1]:'','cover_url',mineP)};av.onclick=function(){viewPic(d.avatar_url,'avatar_url',mineP)};
- var h=el('h2',d.name,c);if(d.username)el('small','@'+d.username,c).style.display='block';if(d.account_type==='business')el('span','Business',h).className='tag';
+ var h=el('h2',d.name,c);db.rpc('is_pro',{uid:uid}).then(function(x){if(x.data===true)el('span','Professional',h).className='tag'});if(d.username)el('small','@'+d.username,c).style.display='block';if(d.account_type==='business')el('span','Business',h).className='tag';
  if(d.business_name)el('b',d.business_name,c);
  var info=[d.account_type==='business'?'Business account':'Personal account'];if(d.country&&!d.hide_country)info.push(d.country);
  el('small',info.join(' \u00B7 '),c).style.display='block';

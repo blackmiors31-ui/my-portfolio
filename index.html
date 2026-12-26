@@ -283,6 +283,7 @@ async function openProfile(uid){
  var c=el('div','',box);c.className='card';
  var cv=el('div','',c);cv.className='pcover';if(mediaOk(d.cover_url))cv.style.backgroundImage='url('+d.cover_url+')';
  var av=el('div',mediaOk(d.avatar_url)?'':d.name.charAt(0).toUpperCase(),c);av.className='pavatar';if(mediaOk(d.avatar_url))av.style.backgroundImage='url('+d.avatar_url+')';
+ var mineP=!!me&&me.id===uid;cv.style.cursor=av.style.cursor='pointer';cv.onclick=function(){viewPic(d.cover_url,'cover_url',mineP)};av.onclick=function(){viewPic(d.avatar_url,'avatar_url',mineP)};
  var h=el('h2',d.name,c);if(d.username)el('small','@'+d.username,c).style.display='block';if(d.account_type==='business')el('span','Business',h).className='tag';
  if(d.business_name)el('b',d.business_name,c);
  var info=[d.account_type==='business'?'Business account':'Personal account'];if(d.country&&!d.hide_country)info.push(d.country);
@@ -294,7 +295,7 @@ async function openProfile(uid){
  var fi=await db.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',uid);
  var np=await db.from('posts').select('*',{count:'exact',head:true}).eq('user_id',uid);
  el('p',(fo.count||0)+' followers \u00B7 '+(fi.count||0)+' following \u00B7 '+(np.count||0)+' posts',c).className='counts';
- if(own){el('button','Change profile picture',c).className='red';c.lastChild.onclick=changePic;av.style.cursor='pointer';av.onclick=changePic;el('button','Edit profile',c).onclick=function(){location.hash='settings'}}
+ if(own){el('button','Change profile picture',c).className='red';c.lastChild.onclick=changePic;el('button','Edit profile',c).onclick=function(){location.hash='settings'}}
  else{
   var isF=false;
   if(me){var f=await db.from('follows').select('follower_id').match({follower_id:me.id,following_id:uid}).maybeSingle();isF=!!f.data}
@@ -543,8 +544,9 @@ $('lstart').onclick=async function(){var u=$('lurl').value.trim();if(!/^https:\/
 $('lend').onclick=async function(){if(!me)return;if(ok(await db.from('lives').delete().eq('user_id',me.id))){$('liveform').hidden=true;loadLives()}};
 setInterval(loadLives,60000);
 var muted={};
-function changePic(){if(!me)return needLogin();var i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp';i.onchange=async function(){var f=i.files[0];if(!f)return;var url=await uploadFile(f,'avatar');if(url&&ok(await db.from('profiles').update({avatar_url:url}).eq('id',me.id))){alert('Profile picture changed');await start();reopen()}};i.click()}
-$('chpic').onclick=changePic;$('pavv').onclick=changePic;
+function changePic(col){col=col==='cover_url'?col:'avatar_url';if(!me)return needLogin();var i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp';i.onchange=async function(){var f=i.files[0];if(!f)return;var url=await uploadFile(f,'avatar');if(url&&ok(await db.from('profiles').update(col==='cover_url'?{cover_url:url}:{avatar_url:url}).eq('id',me.id))){closeViewer();alert(col==='cover_url'?'Cover photo changed':'Profile picture changed');await start();reopen()}};i.click()}
+$('chpic').onclick=changePic;
+['pavv','cover'].forEach(function(id){$(id).style.cursor='pointer';$(id).onclick=function(){var m=this.style.backgroundImage.match(/url\("?(.*?)"?\)/);viewPic(m?m[1]:'',id==='cover'?'cover_url':'avatar_url',true)}});
 async function extraButtons(uid,c){
  if(!me)return;
  var isM=!!muted[uid];
@@ -567,6 +569,15 @@ async function lists(){
 $('mc').addEventListener('toggle',function(){if(this.open)lists()});
 $('hl').onchange=function(){savePref({hide_likes:this.checked})};
 $('mn').onchange=function(){savePref({mention_privacy:this.value})};
+function viewPic(url,col,mine){
+ var has=mediaOk(url);if(!has&&!mine)return;
+ var v=$('viewer');v.textContent='';v.hidden=false;v.style.display='flex';
+ el('b',col==='cover_url'?'Cover photo':'Profile picture',v);
+ if(has){var i=el('img','',v);i.src=url;i.style.cssText='max-width:100%;max-height:70vh'}else el('p','No picture yet.',v);
+ var row=el('div','',v);row.className='tabs';
+ el('button','Close',row).onclick=closeViewer;
+ if(mine){var b=el('button','Change',row);b.className='on';b.onclick=function(){changePic(col)}}
+}
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

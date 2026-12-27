@@ -131,13 +131,13 @@ $('mic').onclick=async function(){
  rec=new MediaRecorder(stream,{mimeType:type,audioBitsPerSecond:Number((function(){try{return localStorage.getItem('vq')}catch(e){}})())||24000});
  rec.ondataavailable=function(e){parts.push(e.data)};
  rec.onstop=async function(){
-  clearTimeout(stopT);stream.getTracks().forEach(function(t){t.stop()});rec=null;b.textContent='\uD83C\uDFA4';
+  clearTimeout(stopT);stream.getTracks().forEach(function(t){t.stop()});rec=null;b.innerHTML=svg(MIC);
   if(!confirm('Send this voice message?'))return;
   var path=me.id+'/'+to+'/'+Date.now()+'.'+type.split('/')[1],u=await db.storage.from('chat').upload(path,new Blob(parts,{type:type}),{contentType:type});
   if(u.error){alert('Could not send the voice message.');return}
   var r=await db.from('messages').insert({recipient_id:to,body:'aud1:'+path,expires_at:expiry()});if(r.error)alert('You can\u2019t send a message to this person.');chat();
  };
- rec.start();b.textContent='\u23F9';stopT=setTimeout(function(){if(rec)rec.stop()},120000);
+ rec.start();b.innerHTML=svg(STOP);stopT=setTimeout(function(){if(rec)rec.stop()},120000);
 };
 function loadMedia(node,path,label){
  function go(){db.storage.from('chat').createSignedUrl(path,3600).then(function(s){if(s.data)node.src=s.data.signedUrl})}
@@ -149,9 +149,14 @@ function loadMedia(node,path,label){
 var smsNum='';
 if(to){try{smsNum=localStorage.getItem('smsnum:'+to)||''}catch(e){}
  if(!smsNum)db.from('profiles').select('links').eq('id',to).maybeSingle().then(function(r){var n=r.data&&r.data.links&&r.data.links.whatsapp;if(n&&!smsNum)smsNum=n})}
-$('smsb').onclick=function(){
- var t=$('tx').value.trim();if(!t)return alert('Write your message first, then tap SMS.');
- if(!smsNum){var v=(prompt('Enter their phone number for SMS')||'').replace(/[\s\-()]/g,'');if(!/^\+?\d{7,15}$/.test(v))return alert('That number is not valid.');smsNum=v}
+$('smsb').onclick=async function(){
+ var t=$('tx').value.trim();
+ if(!smsNum){
+  var v='';
+  if(navigator.contacts&&navigator.contacts.select){try{var l=await navigator.contacts.select(['name','tel'],{multiple:false});v=l[0]&&l[0].tel&&l[0].tel[0]||''}catch(e){}}
+  if(!v)v=prompt('Enter their phone number for SMS')||'';
+  v=v.replace(/[\s\-()]/g,'');if(!/^\+?\d{7,15}$/.test(v))return alert('No valid number chosen.');smsNum=v;
+ }
  try{localStorage.setItem('smsnum:'+to,smsNum)}catch(e){}
  location.href='sms:'+smsNum+'?&body='+encodeURIComponent(t);
 };
@@ -168,6 +173,15 @@ if(to){
  document.querySelector('header').appendChild(sel);
  db.rpc('purge_messages').then(function(){});
 }
+function redIcon(path,label){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);b.style.cssText='flex:none;width:44px;height:44px;margin:0 4px 0 0;padding:0;border:0;border-radius:50%;background:#e41e3f;display:grid;place-items:center';b.innerHTML=svg(path);return b}
+function svg(p){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'}
+var CAM='<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',VID='<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3"/>',MIC='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',STOP='<rect x="7" y="7" width="10" height="10"/>';
+function chooser(gallery,camera){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center';var box=document.createElement('div');box.style.cssText='background:#242526;width:100%;max-width:600px;border-radius:18px 18px 0 0;padding:16px;display:grid;gap:8px';[['Choose from gallery',gallery],['Take a photo',camera],['Cancel',null]].forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x[0];b.style.cssText='padding:14px;border:0;border-radius:12px;background:'+(x[1]?'#e41e3f':'#3a3b3c')+';color:#fff;font-size:16px';b.onclick=function(){o.remove();if(x[1])x[1]()};box.appendChild(b)});o.onclick=function(e){if(e.target===o)o.remove()};o.appendChild(box);document.body.appendChild(o)}
+(function(){
+ var m=$('mic');m.style.cssText='flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#e41e3f;display:grid;place-items:center';m.innerHTML=svg(MIC);
+ var p=redIcon(CAM,'Photo from gallery or camera');p.onclick=function(){chooser(function(){$('pic').click()},function(){$('camc').click()})};
+ var lab=document.querySelector('label[for="pic"]');lab.style.display='none';$('camc').style.display='none';lab.parentNode.insertBefore(p,lab);
+})();
 init();
 </script>
 <script src="theme.js"></script>

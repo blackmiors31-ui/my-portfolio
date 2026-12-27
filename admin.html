@@ -39,6 +39,7 @@ p{overflow-wrap:anywhere}
 <h3>Transactions</h3><div id="tr"></div>
 <h3>Users</h3><input id="uq" placeholder="Search name, username, email or phone" style="width:100%"><div id="acc"></div>
 <h3>Announcements</h3><div class="card"><input id="an" placeholder="Message to show everyone" maxlength="500" style="width:100%"><button id="anb" class="red">Publish</button><div id="anl"></div></div>
+<h3>Roles</h3><div class="card"><input id="rem" type="email" placeholder="Account email" style="width:100%"><select id="rsel" style="padding:9px;border:0;border-radius:8px;background:#3a3b3c;color:#fff"><option value="moderator">Moderator</option><option value="content">Content admin</option><option value="users">User admin</option><option value="advertising">Advertising admin</option><option value="finance">Finance admin</option><option value="support">Support admin</option><option value="security">Security admin</option><option value="general">General admin</option><option value="">Remove role</option></select> <button id="rbtn" class="red">Save role</button><div id="rlist"></div></div>
 <h3>Maintenance mode</h3><div class="card" id="mt"></div>
 <h3>Audit log</h3><div id="log"></div>
 </div>
@@ -129,6 +130,9 @@ async function loadAnn(){var r=await db.from('announcements').select('*').order(
 $('anb').onclick=async function(){var t=$('an').value.trim();if(!t||!confirm('Show this to everyone?'))return;if(ok(await db.from('announcements').insert({body:t}))){$('an').value='';loadAnn();loadLog()}};
 async function loadMaint(){var r=await db.rpc('maintenance_state'),box=$('mt');box.textContent='';var on=r.data===true;el('p',on?'ON: only you can use the site.':'OFF: the site is visible.',box);btn(on?'Turn maintenance off':'Turn maintenance on',box,async function(){if(!on&&!confirm('Close the site to everyone except you?'))return;ok(await db.rpc('admin_maintenance',{turn_on:!on}))},true)}
 async function loadLog(){var r=await db.from('audit_log').select('*').order('at',{ascending:false}).limit(30);if(!ok(r))return;var box=$('log');box.textContent='';if(!r.data.length)el('p','No actions recorded yet.',box);r.data.forEach(function(x){var c=card(box);el('b',x.action,c);el('p',x.target||'',c);el('small',new Date(x.at).toLocaleString(),c)})}
+async function loadStaff(){var r=await db.rpc('list_staff');if(r.error)return;var box=$('rlist');box.textContent='';if(!r.data.length)el('p','No staff yet. Only you have access.',box);r.data.forEach(function(x){el('p',x.name+' ('+x.email+') - '+x.role,box)})}
+$('rbtn').onclick=async function(){var e=$('rem').value.trim();if(!e||!confirm('Change the role for '+e+'?'))return;if(ok(await db.rpc('set_role',{email:e,new_role:$('rsel').value}))){$('rem').value='';loadStaff();loadLog()}};
+loadStaff();
 init();
 </script>
 <script src="theme.js"></script>

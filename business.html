@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Business tools | MIOR BOOK</title>
+<style>
+body{margin:0 auto;max-width:600px;padding:8px 10px 40px;font-family:Arial,sans-serif;background:#18191a;color:#fff}
+a{color:#ff6b81}
+.card{background:#242526;border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+button{margin:4px 4px 0 0;padding:9px 13px;border:0;border-radius:8px;background:#e41e3f;color:#fff;font:inherit}
+input,textarea,select{box-sizing:border-box;width:100%;padding:11px;margin:4px 0;border:0;border-radius:10px;background:#3a3b3c;color:#fff;font:inherit}
+</style>
+</head>
+<body>
+<p><a href="index.html">&#8592; Back</a></p>
+<h2>Business tools</h2>
+<div id="app">Loading...</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var db=supabase.createClient('https://kohziblxbigdheucxacl.supabase.co','sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB'),app=document.getElementById('app'),me,prof,biz,jobs=[],names={};
+function el(t,text,p){var e=document.createElement(t);if(text)e.textContent=text;if(p)p.appendChild(e);return e}
+function card(){var c=el('div','',app);c.className='card';return c}
+function ok(r){if(r.error){alert(r.error.message);return false}return true}
+function btn(t,p,f){el('button',t,p).onclick=async function(){this.disabled=true;await f();draw()}}
+async function draw(){
+ app.textContent='';
+ jobs=(await db.from('employees').select('business_id,employee_id,accepted')).data||[];
+ var ids=jobs.map(function(j){return j.business_id===me?j.employee_id:j.business_id});
+ if(ids.length)((await db.from('profiles').select('id,name,business_name').in('id',ids)).data||[]).forEach(function(p){names[p.id]=p.business_name||p.name});
+ jobs.filter(function(j){return j.employee_id===me&&!j.accepted}).forEach(function(j){var c=card();el('div',names[j.business_id]+' invited you to work for them.',c);var m={business_id:j.business_id,employee_id:me};btn('Accept',c,async function(){ok(await db.from('employees').update({accepted:true}).match(m))});btn('Decline',c,async function(){ok(await db.from('employees').delete().match(m))})});
+ var mine=jobs.filter(function(j){return j.employee_id===me&&j.accepted});
+ if(mine.length){var sc=card();el('b','Working for',sc);var sel=el('select','',sc),o0=el('option','My own shop',sel);o0.value=me;mine.forEach(function(j){var o=el('option',names[j.business_id],sel);o.value=j.business_id});sel.value=biz;sel.onchange=function(){biz=sel.value;draw()}}
+ el('h3','Sales report',app);var rep=(await db.rpc('sales_report',{b:biz})).data,rc=card();
+ if(rep){el('b',rep.waiting+' order(s) waiting',rc);if(!rep.months.length)el('div','No delivered sales yet.',rc);rep.months.forEach(function(m){el('div',m.month+': '+m.orders+' order(s), '+m.currency+' '+Number(m.total).toLocaleString(),rc)});rep.best.forEach(function(b){el('div','Best seller: '+b.title+' ('+b.sold+' sold)',rc)})}
+ el('h3','Orders',app);
+ var os=(await db.from('orders').select('id,status,total,currency,contact,created_at,order_items(title,qty)').eq('seller_id',biz).in('status',['new','accepted']).order('created_at')).data||[];
+ if(!os.length)el('p','No open orders.',app);
+ os.forEach(function(o){var c=card();el('b',o.status.toUpperCase()+' | '+o.currency+' '+Number(o.total).toLocaleString(),c);o.order_items.forEach(function(i){el('div',i.qty+' x '+i.title,c)});el('div','Phone: '+o.contact,c);var next=o.status==='new'?['Accept','accepted']:['Mark delivered','delivered'];btn(next[0],c,async function(){ok(await db.rpc('set_order_status',{oid:o.id,s:next[1]}))});btn('Cancel',c,async function(){if(confirm('Cancel this order?'))ok(await db.rpc('set_order_status',{oid:o.id,s:'cancelled'}))})});
+ el('h3','Stock',app);
+ var ps=(await db.from('products').select('id,title,stock').eq('seller_id',biz).order('title')).data||[];
+ if(!ps.length)el('p','No listings yet. Add them in Shop, under Sell.',app);
+ ps.forEach(function(p){var c=card();el('b',p.title+(p.stock===0?' - SOLD OUT':''),c);var i=el('input','',c);i.type='number';i.min='0';i.placeholder='Stock not tracked';i.value=p.stock===null?'':p.stock;btn('Save stock',c,async function(){if(ok(await db.rpc('set_stock',{pid:p.id,n:i.value===''?null:Math.max(0,parseInt(i.value,10))})))alert('Saved')})});
+ if(prof.account_type!=='business')return;
+ if(biz===me){
+  el('h3','Employees',app);var ec=card();el('div','They can see your orders, including customer phone numbers, and update stock.',ec);
+  var u=el('input','',ec);u.placeholder='Their username';btn('Invite employee',ec,async function(){if(u.value.trim()&&ok(await db.rpc('add_employee',{uname:u.value})))alert('Invitation saved. They accept it under Business tools.')});
+  jobs.filter(function(j){return j.business_id===me}).forEach(function(j){var r=el('div',names[j.employee_id]+(j.accepted?'':' (waiting)')+' ',ec);btn('Remove',r,async function(){ok(await db.from('employees').delete().match({business_id:me,employee_id:j.employee_id}))})});
+  el('h3','Verification',app);var vc=card(),v=(await db.from('verifications').select('status').eq('user_id',me).maybeSingle()).data;
+  if(prof.verified)el('b','\u2705 Your business is verified.',vc);else if(v)el('b','Request status: '+v.status,vc);else{el('div','Describe your business: what you sell, where you are and how to contact you. Do not send ID numbers.',vc);var t=el('textarea','',vc);t.rows=4;t.maxLength=600;btn('Request verification',vc,async function(){ok(await db.from('verifications').insert({user_id:me,details:t.value.trim()}))})}
+ }
+}
+db.auth.getSession().then(async function(s){
+ if(!s.data.session){app.textContent='Please log in on the main site first.';return}
+ me=biz=s.data.session.user.id;prof=(await db.from('profiles').select('account_type,verified').eq('id',me).single()).data||{};draw();
+});
+</script>
+<script src="theme.js"></script>
+</body>
+</html>

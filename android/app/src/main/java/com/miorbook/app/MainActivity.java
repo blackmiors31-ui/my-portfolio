@@ -3,6 +3,12 @@ package com.miorbook.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.KeyguardManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.Build;
+import android.os.CancellationSignal;
+import android.os.SystemClock;
+import android.view.View;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -20,6 +26,36 @@ public class MainActivity extends Activity {
   private PermissionRequest micRequest;
   private String[] smsTo;
   private String smsBody;
+  private boolean unlocked, asking;
+  private long leftAt;
+
+  private void unlock() { unlocked = true; asking = false; leftAt = 0; web.setVisibility(View.VISIBLE); }
+
+  private void askUnlock() {
+    if (asking) return;
+    web.setVisibility(View.INVISIBLE);
+    KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+    if (!km.isDeviceSecure()) { unlock(); toast("Set a screen lock on your phone to protect this app"); return; }
+    asking = true;
+    if (Build.VERSION.SDK_INT >= 29) {
+      new BiometricPrompt.Builder(this).setTitle("Unlock MIOR BOOK").setDeviceCredentialAllowed(true).build()
+        .authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+          @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { unlock(); }
+          @Override public void onAuthenticationError(int code, CharSequence msg) { asking = false; finish(); }
+        });
+    } else {
+      startActivityForResult(km.createConfirmDeviceCredentialIntent("Unlock MIOR BOOK", null), 4);
+    }
+  }
+
+  @Override protected void onStart() {
+    super.onStart();
+    if (unlocked && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 120000) unlocked = false;
+  }
+
+  @Override protected void onResume() { super.onResume(); if (!unlocked) askUnlock(); }
+
+  @Override protected void onStop() { super.onStop(); if (unlocked) leftAt = SystemClock.elapsedRealtime(); }
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -59,15 +95,16 @@ public class MainActivity extends Activity {
       @Override public void onPermissionRequest(final PermissionRequest request) {
         runOnUiThread(new Runnable() { public void run() {
           boolean ours = request.getOrigin().toString().startsWith("https://blackmiors31-ui.github.io");
-          boolean audio = false;
-          for (String x : request.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)) audio = true;
-          if (!ours || !audio) { request.deny(); return; }
-          if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-          } else {
-            micRequest = request;
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
+          if (!ours) { request.deny(); return; }
+          ArrayList<String> need = new ArrayList<>();
+          for (String x : request.getResources()) {
+            String perm = PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x) ? Manifest.permission.RECORD_AUDIO
+              : PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x) ? Manifest.permission.CAMERA : null;
+            if (perm == null) { request.deny(); return; }
+            if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) need.add(perm);
           }
+          if (need.isEmpty()) request.grant(request.getResources());
+          else { micRequest = request; requestPermissions(need.toArray(new String[0]), 2); }
         }});
       }
     });
@@ -115,13 +152,15 @@ public class MainActivity extends Activity {
   @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
     boolean ok = r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED;
     if (code == 2 && micRequest != null) {
-      if (ok) micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else micRequest.deny();
+      for (int x : r) if (x != PackageManager.PERMISSION_GRANTED) ok = false;
+      if (ok) micRequest.grant(micRequest.getResources()); else micRequest.deny();
       micRequest = null;
     }
     if (code == 3) { if (ok) sendSms(); else toast("SMS permission was not allowed"); }
   }
 
   @Override protected void onActivityResult(int code, int result, Intent data) {
+    if (code == 4) { asking = false; if (result == RESULT_OK) unlock(); else finish(); return; }
     if (code != 1 || picker == null) return;
     Uri[] out = null;
     if (result == RESULT_OK && data != null) {

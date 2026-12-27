@@ -39,6 +39,7 @@ p{overflow-wrap:anywhere}
 <h3>Transactions</h3><div id="tr"></div>
 <h3>Users</h3><input id="uq" placeholder="Search name, username, email or phone" style="width:100%"><div id="acc"></div>
 <h3>Announcements</h3><div class="card"><input id="an" placeholder="Message to show everyone" maxlength="500" style="width:100%"><button id="anb" class="red">Publish</button><div id="anl"></div></div>
+<h3>Business verification requests</h3><div id="ver"></div>
 <h3>Roles</h3><div class="card"><input id="rem" type="email" placeholder="Account email" style="width:100%"><select id="rsel" style="padding:9px;border:0;border-radius:8px;background:#3a3b3c;color:#fff"><option value="moderator">Moderator</option><option value="content">Content admin</option><option value="users">User admin</option><option value="advertising">Advertising admin</option><option value="finance">Finance admin</option><option value="support">Support admin</option><option value="security">Security admin</option><option value="general">General admin</option><option value="">Remove role</option></select> <button id="rbtn" class="red">Save role</button><div id="rlist"></div></div>
 <h3>Maintenance mode</h3><div class="card" id="mt"></div>
 <h3>Audit log</h3><div id="log"></div>
@@ -133,6 +134,8 @@ async function loadLog(){var r=await db.from('audit_log').select('*').order('at'
 async function loadStaff(){var r=await db.rpc('list_staff');if(r.error)return;var box=$('rlist');box.textContent='';if(!r.data.length)el('p','No staff yet. Only you have access.',box);r.data.forEach(function(x){el('p',x.name+' ('+x.email+') - '+x.role,box)})}
 $('rbtn').onclick=async function(){var e=$('rem').value.trim();if(!e||!confirm('Change the role for '+e+'?'))return;if(ok(await db.rpc('set_role',{email:e,new_role:$('rsel').value}))){$('rem').value='';loadStaff();loadLog()}};
 loadStaff();
+async function loadVer(){var r=await db.from('verifications').select('user_id,details,profiles(name,business_name)').eq('status','pending');if(r.error)return;var box=$('ver');box.textContent='';if(!r.data.length)el('p','None.',box);r.data.forEach(function(x){var c=card(box);el('b',x.profiles.business_name||x.profiles.name,c);el('p',x.details,c);[['Approve',true],['Reject',false]].forEach(function(k){el('button',k[0],c).onclick=async function(){if(!confirm(k[0]+' this business?'))return;ok(await db.rpc('admin_verify',{uid:x.user_id,approve:k[1]}));loadVer()}})})}
+loadVer();
 init();
 </script>
 <script src="theme.js"></script>

@@ -152,7 +152,7 @@ body.light{background:#f0f2f5;color:#111}
 <details class="card"><summary><b>Tab bar (hide icons)</b></summary><label><input type="checkbox" data-pref="t_reels">Hide Reels</label><br><label><input type="checkbox" data-pref="t_groups">Hide Groups</label><br><label><input type="checkbox" data-pref="t_shop">Hide Shop</label><br><label><input type="checkbox" data-pref="t_photos">Hide Photos</label><br><label><input type="checkbox" data-pref="t_services">Hide Services</label><br></details>
 <details class="card"><summary><b>Offline and browser</b></summary><p><a href="offline.html">Offline posts</a></p><label><input type="checkbox" data-pref="sametab">Open links in the same tab</label></details>
 <details class="card"><summary><b>Help and about</b></summary><p><a href="help.html">Help Centre</a></p><p><a href="terms.html">Community rules and terms</a></p><p><a href="privacy.html#privacy">Privacy Policy</a></p><p><a href="privacy.html">About MIOR BOOK</a></p><p><a href="mailto:blackmiors31@gmail.com?subject=Problem%20on%20MIOR%20BOOK">Report a problem</a></p></details>
-<div id="acc" class="card" hidden><p id="hi"></p><button id="adm" class="red" hidden>Admin Dashboard</button><button id="out">Log out</button><button id="del" class="red">Delete my account</button></div>
+<div id="acc" class="card" hidden><p id="hi"></p><button id="adm" class="red" hidden>Admin Dashboard</button><button id="stf" class="red" hidden onclick="location.href='staff.html'">Staff Dashboard</button><button id="out">Log out</button><button id="del" class="red">Delete my account</button></div>
 </section>
 <section id="videos"><h2>Reels</h2>
 <button id="rb" style="padding:12px 20px;border:0;border-radius:30px;background:#e41e3f;color:#fff;font:inherit">+ Post a reel</button>
@@ -646,6 +646,7 @@ async function deleted(){
   el('button','Delete forever',row).onclick=async function(){if(confirm('Delete permanently?')){ok(await db.from('posts').delete().eq('id',p.id));deleted()}}});
 }
 $('rd').addEventListener('toggle',function(){if(this.open&&me)deleted()});
+db.auth.onAuthStateChange(function(ev,s){setTimeout(function(){if(!s){$('stf').hidden=true;return}db.rpc('my_perms').then(function(r){$('stf').hidden=!(r.data&&r.data.length)})},800)});
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

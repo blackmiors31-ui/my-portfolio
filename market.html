@@ -114,9 +114,9 @@ async function orders(){
   btn('Message',c,function(){location.href='messages.html?to='+(selling?o.buyer_id:o.seller_id)});
  });
 }
-function show(t){tab=t;view.textContent='';document.querySelectorAll('.tabs button').forEach(function(b){b.className=b.dataset.t===t?'on':''});({shop:shop,sell:sell,cart:showCart,orders:orders})[t]()}
+function show(t){tab=t;history.replaceState(null,'','#'+t);view.textContent='';document.querySelectorAll('.tabs button').forEach(function(b){b.className=b.dataset.t===t?'on':''});({shop:shop,sell:sell,cart:showCart,orders:orders})[t]()}
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
-db.auth.getSession().then(function(s){me=s.data.session?s.data.session.user:null;label();show(location.hash==='#orders'?'orders':'shop')});
+db.auth.getSession().then(function(s){me=s.data.session?s.data.session.user:null;label();var h=location.hash.slice(1);show(['shop','sell','cart','orders'].indexOf(h)>-1?h:'shop')});
 </script>
 <script src="theme.js"></script>
 </body>

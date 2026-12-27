@@ -97,7 +97,7 @@ async function init(){
 $('blk').onclick=async function(){if(!blocked&&!confirm('Block this person? Neither of you will be able to send messages.'))return;var r=blocked?await db.from('blocks').delete().eq('blocked_id',to):await db.from('blocks').insert({blocked_id:to});if(r.error)alert(r.error.message);blockState()};
 $('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var body;if(key){body=await lock(t)}else{var k=await db.from('user_keys').select('pub').eq('user_id',to).maybeSingle();if(!k.data||!mykeys){$('tx').value=t;return alert('Encrypted chat is not ready. The other person needs to open MIOR BOOK and log in once.')}body=await MK.seal(mykeys,k.data.pub,t)}
  if(body.length>2000){$('tx').value=t;return alert('Too long to encrypt. Send it in two parts.')}
- var r=await db.from('messages').insert({recipient_id:to,body:body});if(r.error){$('tx').value=t;alert('You can’t send a message to this person.')}chat()};
+ var r=await db.from('messages').insert({recipient_id:to,body:body,expires_at:expiry()});if(r.error){$('tx').value=t;alert('You can’t send a message to this person.')}chat()};
 $('enc').onclick=async function(){
  if(key){if(!confirm('Turn encryption off? New messages will not be encrypted.'))return;key=null;try{sessionStorage.removeItem('word:'+to)}catch(e){}}
  else{var w=prompt('Enter a secret word or sentence (8+ characters). The other person must enter exactly the same one. Tell it to them outside this site.');if(!w)return;if(w.length<8)return alert('Use at least 8 characters');key=await makeKey(w);try{sessionStorage.setItem('word:'+to,w)}catch(e){}}
@@ -118,7 +118,7 @@ $('pic').onchange=async function(){
  var f=this.files[0];this.value='';if(!f)return;
  var path=me.id+'/'+to+'/'+Date.now()+'.'+f.name.split('.').pop().toLowerCase(),u=await db.storage.from('chat').upload(path,f);
  if(u.error){alert('Could not send this photo. It must be an image under 10 MB.');return}
- var r=await db.from('messages').insert({recipient_id:to,body:'img1:'+path});if(r.error)alert('You can\u2019t send a message to this person.');chat();
+ var r=await db.from('messages').insert({recipient_id:to,body:'img1:'+path,expires_at:expiry()});if(r.error)alert('You can\u2019t send a message to this person.');chat();
 };
 var rec=null,stopT=null;
 $('mic').onclick=async function(){
@@ -135,7 +135,7 @@ $('mic').onclick=async function(){
   if(!confirm('Send this voice message?'))return;
   var path=me.id+'/'+to+'/'+Date.now()+'.'+type.split('/')[1],u=await db.storage.from('chat').upload(path,new Blob(parts,{type:type}),{contentType:type});
   if(u.error){alert('Could not send the voice message.');return}
-  var r=await db.from('messages').insert({recipient_id:to,body:'aud1:'+path});if(r.error)alert('You can\u2019t send a message to this person.');chat();
+  var r=await db.from('messages').insert({recipient_id:to,body:'aud1:'+path,expires_at:expiry()});if(r.error)alert('You can\u2019t send a message to this person.');chat();
  };
  rec.start();b.textContent='\u23F9';stopT=setTimeout(function(){if(rec)rec.stop()},120000);
 };
@@ -159,6 +159,15 @@ $('camc').onclick=function(){
  var i=document.createElement('input');i.type='file';i.accept='image/*';var side='environment';try{side=localStorage.getItem('camside')||side}catch(e){}i.setAttribute('capture',side);
  i.onchange=function(){if(i.files[0])$('pic').onchange.call(i)};i.click();
 };
+function expiry(){var h=0;try{h=Number(localStorage.getItem('vanish:'+to))||0}catch(e){}return h?new Date(Date.now()+h*3600000).toISOString():null}
+if(to){
+ var sel=document.createElement('select');sel.setAttribute('aria-label','Disappearing messages');sel.style.cssText='background:#3a3b3c;color:#fff;border:0;border-radius:8px;padding:8px';
+ [['0','\u23F1 Off'],['24','24 hours'],['168','7 days']].forEach(function(o){var x=document.createElement('option');x.value=o[0];x.textContent=o[1];sel.appendChild(x)});
+ try{sel.value=localStorage.getItem('vanish:'+to)||'0'}catch(e){}
+ sel.onchange=function(){try{localStorage.setItem('vanish:'+to,sel.value)}catch(e){}alert(sel.value==='0'?'New messages you send will stay.':'New messages you send will disappear after this time.')};
+ document.querySelector('header').appendChild(sel);
+ db.rpc('purge_messages').then(function(){});
+}
 init();
 </script>
 <script src="theme.js"></script>

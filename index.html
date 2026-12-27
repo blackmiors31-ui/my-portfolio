@@ -88,6 +88,7 @@ body.light{background:#f0f2f5;color:#111}
 <button type="button" id="cam">&#128247; Camera</button> <button type="button" id="vid">&#127909; Record</button> <select id="aud" aria-label="Who can see this post" style="width:auto;padding:8px"><option value="everyone">Everyone</option><option value="friends">Friends</option><option value="me">Only me</option></select> <button id="go">Post</button> <small id="fn"></small>
 </div>
 <section id="home">
+<div id="annc"></div>
 <div style="padding:0 8px"><button id="golive" style="padding:10px 18px;border:0;border-radius:30px;background:#e41e3f;color:#fff;font:inherit">&#128308; Go Live</button></div>
 <div id="liveform" class="card" hidden><p>1. Start your live on YouTube or Facebook.<br>2. Copy the live video link and paste it here.</p><input id="lurl" placeholder="Live video link"><input id="ltitle" placeholder="What is your live about?" maxlength="100"><small>Who can watch here?</small><select id="laud"><option value="everyone">Everyone</option><option value="friends">Friends only</option></select><button id="lstart" class="red">Show my live</button><button id="lend">End my live</button></div>
 <div id="lives"></div>
@@ -608,6 +609,7 @@ function shareHint(id){
  b.onclick=function(){var link=SITE+'#p-'+id;if(navigator.share)navigator.share({title:'MIOR BOOK',url:link}).catch(function(){});else navigator.clipboard.writeText(link).then(function(){alert('Link copied')});b.remove()};
  document.body.appendChild(b);setTimeout(function(){b.remove()},15000);
 }
+db.from('announcements').select('body').order('created_at',{ascending:false}).limit(3).then(function(r){(r.data||[]).forEach(function(x){var c=el('div','\uD83D\uDCE2 '+x.body,$('annc'));c.className='card';c.style.borderLeft='4px solid #e41e3f'})});
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

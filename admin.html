@@ -37,7 +37,10 @@ p{overflow-wrap:anywhere}
 <h3>Advertising packages and prices</h3><div id="pk"></div>
 <h3>Professional mode payments</h3><div id="pro"></div>
 <h3>Transactions</h3><div id="tr"></div>
-<h3>Accounts</h3><div id="acc"></div>
+<h3>Users</h3><input id="uq" placeholder="Search name, username, email or phone" style="width:100%"><div id="acc"></div>
+<h3>Announcements</h3><div class="card"><input id="an" placeholder="Message to show everyone" maxlength="500" style="width:100%"><button id="anb" class="red">Publish</button><div id="anl"></div></div>
+<h3>Maintenance mode</h3><div class="card" id="mt"></div>
+<h3>Audit log</h3><div id="log"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -55,8 +58,8 @@ async function init(){
  $('msg').hidden=true;$('app').hidden=false;load();
 }
 async function load(){
- var st=await db.rpc('admin_stats');
- if(ok(st)){$('stats').textContent='';var d=st.data;[['Accounts',d.accounts],['Business',d.business],['Posts',d.posts],['Products',d.products],['Open reports',d.open_reports],['Pending ads',d.pending_ads],['Ad revenue (paid)',d.revenue]].forEach(function(x){var b=el('div','',$('stats'));el('b',String(x[1]),b);el('small',x[0],b)})}
+ var st=await db.rpc('admin_overview');
+ if(ok(st)){$('stats').textContent='';Object.keys(st.data||{}).forEach(function(k){var b=el('div','',$('stats'));el('b',Number(st.data[k]).toLocaleString(),b);el('small',k,b)})}
  var ads=await db.from('promotions').select('*,posts(body,media_url),ad_packages(name,price,currency),profiles!promotions_user_id_fkey(name)').eq('status','pending').order('created_at');
  $('ads').textContent='';
  if(ok(ads)){if(!ads.data.length)el('p','None.',$('ads'));ads.data.forEach(function(a){var c=card($('ads'));el('b',a.profiles.name+' wants the '+a.ad_packages.name+' package ('+a.ad_packages.price+' '+a.ad_packages.currency+')',c);el('p',a.posts&&a.posts.body?a.posts.body:'(photo or video post)',c);el('p','Business: '+(a.business_name||'-')+' | Title: '+(a.title||'-')+' | Link: '+(a.link_url||'-'),c);if(a.posts&&a.posts.media_url){var ml=el('a','Open photo or video',c);ml.href=a.posts.media_url;ml.target='_blank';el('br','',c)}el('b',a.paid?'PAYMENT CONFIRMED':'NOT PAID YET',c);el('br','',c);el('small','Only tick paid after you have received the money.',c);c.appendChild(document.createElement('br'));btn('Approve, paid',c,async function(){ok(await db.rpc('admin_review_promotion',{pid:a.id,approve:true,mark_paid:true}))},true);btn('Approve, unpaid',c,async function(){ok(await db.rpc('admin_review_promotion',{pid:a.id,approve:true,mark_paid:false}))});btn('Reject',c,async function(){var why=prompt('Reason for rejecting');if(why===null)return;ok(await db.rpc('admin_review_promotion',{pid:a.id,approve:false,mark_paid:false,reason:why}))})})}
@@ -89,9 +92,7 @@ async function load(){
  var tr=await db.from('payments').select('tx_ref,amount,currency,status,created_at,paid_at,profiles!payments_user_id_fkey(name)').order('created_at',{ascending:false}).limit(100);
  $('tr').textContent='';
  if(ok(tr)){var sum={};tr.data.forEach(function(t){if(t.status==='paid')sum[t.currency]=(sum[t.currency]||0)+Number(t.amount)});var tc=card($('tr'));el('b','Received: '+(Object.keys(sum).map(function(k){return k+' '+sum[k].toLocaleString()}).join(', ')||'nothing yet'),tc);if(!tr.data.length)el('p','No transactions yet.',$('tr'));tr.data.forEach(function(t){var c=card($('tr'));el('b',t.currency+' '+Number(t.amount).toLocaleString()+' - '+t.status.toUpperCase(),c);el('p',(t.profiles?t.profiles.name:'Member')+' - '+new Date(t.created_at).toLocaleString(),c);el('small',t.tx_ref,c)})}
- var ac=await db.from('profiles').select('id,name,account_type,status,created_at').order('created_at',{ascending:false}).limit(100);
- $('acc').textContent='';
- if(ok(ac))ac.data.forEach(function(u){var c=card($('acc'));el('b',u.name,c);el('small',' '+u.account_type+' - '+u.status,c);c.appendChild(document.createElement('br'));['active','suspended','blocked'].forEach(function(s){if(s!==u.status)btn(s==='active'?'Approve / reactivate':s==='suspended'?'Suspend':'Block',c,async function(){ok(await db.rpc('admin_set_status',{uid:u.id,s:s}))},s==='blocked')})});
+ await loadUsers();await loadAnn();await loadMaint();await loadLog();
 }
 $('unit').onchange=load;
 var nums=[];
@@ -114,6 +115,20 @@ $('invall').onclick=function(){
  if(!confirm('Send to '+nums.length+' people? Each one costs airtime. To stop them seeing each other\u2019s numbers, turn OFF group messaging in your messaging app.'))return;
  location.href='sms:'+nums.join(',')+'?&body='+encodeURIComponent($('invmsg').value);
 };
+async function loadUsers(){
+ var r=await db.rpc('admin_users',{q:$('uq').value.trim()});if(!ok(r))return;
+ var box=$('acc');box.textContent='';if(!r.data.length)el('p','No users found.',box);
+ r.data.forEach(function(u){var c=card(box);el('b',u.name+(u.username?' @'+u.username:''),c);el('small',' '+u.account_type+' - '+u.status,c);
+  el('p',(u.email&&u.email.indexOf('@phone.miorsbook')<0?u.email:'Phone account')+(u.phone?' | '+u.phone:''),c);
+  el('small','Joined '+new Date(u.created_at).toLocaleDateString()+' | Last login '+(u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString():'never'),c);el('br','',c);
+  var a=el('a','View profile',c);a.href='index.html#u-'+u.id;el('br','',c);
+  ['active','suspended','blocked'].forEach(function(s){if(s!==u.status)btn(s==='active'?'Reactivate':s==='suspended'?'Suspend':'Block',c,async function(){if(s!=='active'&&!confirm(s+' '+u.name+'?'))return;ok(await db.rpc('admin_set_status',{uid:u.id,s:s}))},s==='blocked')})});
+}
+var uqt;$('uq').oninput=function(){clearTimeout(uqt);uqt=setTimeout(loadUsers,400)};
+async function loadAnn(){var r=await db.from('announcements').select('*').order('created_at',{ascending:false}).limit(5);if(!ok(r))return;var box=$('anl');box.textContent='';r.data.forEach(function(x){var row=el('p',x.body+' ',box);btn('Remove',row,async function(){ok(await db.from('announcements').delete().eq('id',x.id))})})}
+$('anb').onclick=async function(){var t=$('an').value.trim();if(!t||!confirm('Show this to everyone?'))return;if(ok(await db.from('announcements').insert({body:t}))){$('an').value='';loadAnn();loadLog()}};
+async function loadMaint(){var r=await db.rpc('maintenance_state'),box=$('mt');box.textContent='';var on=r.data===true;el('p',on?'ON: only you can use the site.':'OFF: the site is visible.',box);btn(on?'Turn maintenance off':'Turn maintenance on',box,async function(){if(!on&&!confirm('Close the site to everyone except you?'))return;ok(await db.rpc('admin_maintenance',{turn_on:!on}))},true)}
+async function loadLog(){var r=await db.from('audit_log').select('*').order('at',{ascending:false}).limit(30);if(!ok(r))return;var box=$('log');box.textContent='';if(!r.data.length)el('p','No actions recorded yet.',box);r.data.forEach(function(x){var c=card(box);el('b',x.action,c);el('p',x.target||'',c);el('small',new Date(x.at).toLocaleString(),c)})}
 init();
 </script>
 <script src="theme.js"></script>

@@ -182,6 +182,13 @@ function chooser(gallery,camera){var o=document.createElement('div');o.style.css
  var p=redIcon(CAM,'Photo from gallery or camera');p.onclick=function(){chooser(function(){$('pic').click()},function(){$('camc').click()})};
  var lab=document.querySelector('label[for="pic"]');lab.style.display='none';$('camc').style.display='none';lab.parentNode.insertBefore(p,lab);
 })();
+(function(){
+ var SMS='<path d="M3 5h18v12H9l-6 4z"/><path d="M7 11h.01M12 11h.01M17 11h.01"/>',b=$('smsb');
+ b.style.cssText='flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#e41e3f;display:grid;place-items:center';
+ b.innerHTML=svg(SMS);b.setAttribute('aria-label','Send as SMS');
+ var a=document.querySelector('a[href="sms.html"]');
+ if(a){a.innerHTML='<span style="display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#e41e3f;vertical-align:middle;margin-right:8px">'+svg(SMS)+'</span>SMS chat'}
+})();
 init();
 </script>
 <script src="theme.js"></script>

@@ -85,7 +85,7 @@ body.light{background:#f0f2f5;color:#111}
 <div id="new" class="card">
 <div class="row"><div id="av">M</div><textarea id="tx" rows="1" maxlength="2000" placeholder="What's on your mind?"></textarea><label id="ph" for="fl"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><br>Photo</label></div>
 <input id="fl" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
-<button type="button" id="cam">&#128247; Camera</button> <button type="button" id="vid">&#127909; Record</button> <select id="aud" aria-label="Who can see this post" style="width:auto;padding:8px"><option value="everyone">Everyone</option><option value="friends">Friends</option><option value="me">Only me</option></select> <button id="go">Post</button> <small id="fn"></small>
+<button type="button" id="cam">&#128247; Camera</button> <button type="button" id="vid">&#127909; Record</button> <select id="aud" aria-label="Who can see this post" style="width:auto;padding:8px"><option value="everyone">Everyone</option><option value="friends">Friends</option><option value="me">Only me</option></select> <button id="go">Post</button> <button type="button" id="later">Draft / Schedule</button><span id="lbox" hidden><small>Time to publish (leave empty to save as a draft)</small><input id="when" type="datetime-local"><button type="button" id="dsave">Save</button></span> <small id="fn"></small>
 </div>
 <section id="home">
 <div id="annc"></div>
@@ -102,7 +102,7 @@ body.light{background:#f0f2f5;color:#111}
 <section id="profile"></section>
 <section id="notifs"></section>
 <section id="settings">
-<div class="card"><h2>Settings</h2><button onclick="location.href='ads.html'">My adverts</button><button onclick="location.href='creator.html'">Creator Dashboard</button><button onclick="location.href='pro.html'">Professional mode</button><button id="inv" class="red">Invite people</button><button id="mode">Change colour mode</button></div>
+<div class="card"><h2>Settings</h2><input id="setq" type="search" placeholder="Search settings"><button onclick="location.href='ads.html'">My adverts</button><button onclick="location.href='creator.html'">Creator Dashboard</button><button onclick="location.href='pro.html'">Professional mode</button><button id="inv" class="red">Invite people</button><button id="mode">Change colour mode</button></div>
 <div id="newpw" class="card" hidden><h3>Choose a new password</h3><input id="np" type="password" placeholder="New password (8+ characters)"><button id="npsave" class="red">Save new password</button></div>
 <div id="auth" class="card">
 <input id="nm" placeholder="Your name (for new accounts)" maxlength="40">
@@ -138,6 +138,10 @@ body.light{background:#f0f2f5;color:#111}
 <details class="card" id="ar"><summary><b>Archived posts</b></summary><div id="arl"></div></details>
 <details class="card"><summary><b>My information</b></summary><p>Download a copy of your data.</p><button id="dl">Download</button></details>
 <details class="card" id="mc"><summary><b>Muted and close friends</b></summary><div id="mcl"></div></details>
+<details class="card" id="xa"><summary><b>Email and gender</b></summary><small>New email address</small><input id="newem" type="email"><button id="emsave">Change email</button><small>Gender (private)</small><select id="gender"><option value="">Not set</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option><option value="none">Prefer not to say</option></select></details>
+<details class="card" id="lh"><summary><b>Login history</b></summary><div id="lhl"></div></details>
+<details class="card" id="dr"><summary><b>Drafts and scheduled posts</b></summary><div id="drl"></div></details>
+<details class="card" id="rd"><summary><b>Recently deleted</b></summary><small>Deleted posts are kept for 30 days.</small><div id="rdl"></div></details>
 <details class="card" id="bl"><summary><b>Blocked users</b></summary><div id="bll"></div></details>
 </div>
 <details class="card"><summary><b>Display and data</b></summary><small>Language / Chiyankhulo</small><select id="lang"><option value="en">English</option><option value="ny">Chichewa</option></select><small>Text size</small><select id="fs"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select><label><input type="checkbox" id="saver">Data saver (videos do not play by themselves)</label></details>
@@ -414,7 +418,7 @@ function postMenu(p,c,w){
   item('Change photo or video',function(){var i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm';i.onchange=async function(){var f=i.files[0];if(!f)return;var url=await uploadFile(f,'post');if(url)change({media_url:url})};i.click()});
   if(p.media_url)item('Remove photo or video',function(){if(confirm('Remove it from this post?'))change({media_url:null})});
   item('Archive post',async function(){if(confirm('Hide this post from everyone? You can restore it in Settings.'))await change({archived:true})});
-  item('Delete post',async function(){if(!confirm('Delete this post?'))return;ok(await db.from('posts').delete().eq('id',p.id));refresh()});
+  item('Delete post',async function(){if(!confirm('Delete this post? You can restore it from Settings for 30 days.'))return;var r=await db.from('posts').update({archived:true,deleted_at:new Date().toISOString()}).eq('id',p.id).select('id');if(!ok(r))return;if(!r.data.length){if(!confirm('This post is running as an advert. Delete it permanently?'))return;ok(await db.from('posts').delete().eq('id',p.id))}refresh()});
  }else{
   item('Mute this person',async function(){if(ok(await db.from('mutes').upsert({user_id:me.id,muted_id:p.user_id},{ignoreDuplicates:true}))){muted[p.user_id]=true;refresh()}});
   item('Report post',async function(){var r=prompt('Why are you reporting this post?');if(r&&r.trim()){if(ok(await db.from('reports').insert({post_id:p.id,reason:r.trim().slice(0,500)})))alert('Thank you. We will review it.')}menu.hidden=true});
@@ -498,7 +502,7 @@ $('fpriv').onchange=function(){savePref({follow_privacy:this.value})};
 $('findme').onchange=function(){savePref({searchable:this.checked})};
 async function archived(){
  var box=$('arl');box.textContent='';if(!me)return;
- var r=await db.from('posts').select('id,body,media_url,created_at').eq('user_id',me.id).eq('archived',true).order('created_at',{ascending:false});
+ var r=await db.from('posts').select('id,body,media_url,created_at').eq('user_id',me.id).eq('archived',true).is('deleted_at',null).order('created_at',{ascending:false});
  if(!ok(r))return;if(!r.data.length){el('p','Nothing archived.',box);return}
  r.data.forEach(function(p){var row=el('p',(p.body||'(photo or video)')+' - '+new Date(p.created_at).toLocaleDateString()+' ',box);el('button','Restore',row).onclick=async function(){if(ok(await db.from('posts').update({archived:false}).eq('id',p.id))){archived();load()}}});
 }
@@ -610,6 +614,38 @@ function shareHint(id){
  document.body.appendChild(b);setTimeout(function(){b.remove()},15000);
 }
 db.from('announcements').select('body').order('created_at',{ascending:false}).limit(3).then(function(r){(r.data||[]).forEach(function(x){var c=el('div','\uD83D\uDCE2 '+x.body,$('annc'));c.className='card';c.style.borderLeft='4px solid #e41e3f'})});
+$('setq').oninput=function(){var v=this.value.toLowerCase().trim();document.querySelectorAll('#settings details').forEach(function(d){d.style.display=!v||d.textContent.toLowerCase().indexOf(v)>-1?'':'none'})};
+$('xa').addEventListener('toggle',function(){if(this.open&&me)$('gender').value=me.user_metadata.gender||''});
+$('gender').onchange=async function(){var r=await db.auth.updateUser({data:{gender:this.value}});if(ok(r)){me=r.data.user;alert('Saved')}};
+$('emsave').onclick=async function(){var e=$('newem').value.trim();if(e.indexOf('@')<1)return alert('Enter a valid email address');if(!confirm('Change your login email to '+e+'?'))return;if(ok(await db.auth.updateUser({email:e}))){$('newem').value='';alert('Email change requested. Check both inboxes if asked to confirm.')}};
+function logLogin(){if(!me)return;try{if(sessionStorage.getItem('logged')===me.id)return;sessionStorage.setItem('logged',me.id)}catch(e){}db.from('login_history').insert({device:navigator.userAgent.slice(0,200)}).then(function(){})}
+db.auth.onAuthStateChange(function(ev,s){if(s&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))setTimeout(function(){me=me||s.user;logLogin()},500)});
+$('lh').addEventListener('toggle',async function(){if(!this.open||!me)return;var r=await db.from('login_history').select('device,at').order('at',{ascending:false}).limit(15);var box=$('lhl');box.textContent='';if(!ok(r))return;r.data.forEach(function(x){var m=(x.device||'').match(/\(([^)]*)\)/);el('p',new Date(x.at).toLocaleString()+' - '+(m?m[1]:'Unknown device'),box)})});
+$('later').onclick=function(){if(!me)return needLogin();$('lbox').hidden=!$('lbox').hidden};
+$('dsave').onclick=async function(){
+ var text=$('tx').value.trim(),f=$('fl').files[0],w=$('when').value,url=null,b=this;
+ if(!text&&!f)return alert('Write something or add a photo first.');
+ if(w&&new Date(w)<=new Date())return alert('Choose a time in the future.');
+ b.disabled=true;if(f){url=await uploadFile(f,'draft');if(!url){b.disabled=false;return}}
+ if(ok(await db.from('drafts').insert({body:text,media_url:url,audience:$('aud').value,publish_at:w?new Date(w).toISOString():null}))){$('tx').value='';$('fl').value='';$('fn').textContent='';$('when').value='';$('lbox').hidden=true;alert(w?'Your post is scheduled.':'Draft saved. Find it in Settings.')}
+ b.disabled=false;
+};
+async function drafts(){
+ var box=$('drl');box.textContent='';var r=await db.from('drafts').select('*').order('created_at',{ascending:false});if(!ok(r))return;if(!r.data.length){el('p','No drafts.',box);return}
+ r.data.forEach(function(d){var row=el('div','',box);el('p',(d.body||'(photo or video)')+(d.publish_at?' - scheduled '+new Date(d.publish_at).toLocaleString():' - draft'),row);
+  el('button','Publish now',row).onclick=async function(){this.disabled=true;if(ok(await db.from('posts').insert({body:d.body||'',media_url:d.media_url,audience:d.audience}))){await db.from('drafts').delete().eq('id',d.id);drafts();load()}};
+  el('button','Delete',row).onclick=async function(){if(confirm('Delete this draft?')){ok(await db.from('drafts').delete().eq('id',d.id));drafts()}}});
+}
+$('dr').addEventListener('toggle',function(){if(this.open&&me)drafts()});
+async function deleted(){
+ var box=$('rdl');box.textContent='';
+ await db.from('posts').delete().eq('user_id',me.id).lt('deleted_at',new Date(Date.now()-30*86400000).toISOString());
+ var r=await db.from('posts').select('id,body,deleted_at').eq('user_id',me.id).not('deleted_at','is',null).order('deleted_at',{ascending:false});if(!ok(r))return;if(!r.data.length){el('p','Nothing deleted recently.',box);return}
+ r.data.forEach(function(p){var row=el('div','',box);el('p',(p.body||'(photo or video)')+' - deleted '+new Date(p.deleted_at).toLocaleDateString(),row);
+  el('button','Restore',row).onclick=async function(){if(ok(await db.from('posts').update({archived:false,deleted_at:null}).eq('id',p.id))){deleted();load()}};
+  el('button','Delete forever',row).onclick=async function(){if(confirm('Delete permanently?')){ok(await db.from('posts').delete().eq('id',p.id));deleted()}}});
+}
+$('rd').addEventListener('toggle',function(){if(this.open&&me)deleted()});
 async function openNotifs(){
  var box=$('notifs');box.textContent='';
  el('h2','Notifications',box);

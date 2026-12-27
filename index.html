@@ -67,6 +67,8 @@ body.light{background:#f0f2f5;color:#111}
 .light input,.light textarea,.light select,.light .card button,.light .tabs button{background:#e4e6eb;color:#111}
 .light .card button.red,.light .card button#up,.light .card button#in,.light .card button#go,.light .card button#out,.light .card button#psave,.light .tabs button.on{background:#e41e3f;color:#fff}
 .guest nav,.guest #new,.guest .bar button,.guest #q,.guest section:not(#settings),.guest footer a[href^="#"]{display:none!important}
+.guest #settings>*:not(#auth):not(#newpw){display:none!important}
+#auth .big{display:block;width:100%;margin:8px 0;padding:14px;border-radius:30px}
 </style>
 </head>
 <body>
@@ -783,6 +785,36 @@ function closeEditor(){var p=document.getElementById('pe');if(!p)return;p.hidden
   var isV=f.type.indexOf('video')===0,m=document.createElement(isV?'video':'img');m.src=URL.createObjectURL(f);if(isV)m.controls=true;m.style.cssText='max-width:100%;max-height:240px;border-radius:8px;display:block;margin:6px 0';v.appendChild(m);
   var rm=document.createElement('button');rm.type='button';rm.textContent='Remove photo or video';rm.onclick=function(){g('fl').value='';g('fn').textContent='';v.textContent=''};v.appendChild(rm);
  });
+})();
+</script>
+<script>
+(function(){
+ var g=function(i){return document.getElementById(i)},auth=g('auth');if(!auth)return;
+ var parts={nm:g('nm'),ty:g('ty'),bn:g('bn'),tel:g('tel'),dob:g('dob'),em:g('em'),pw:g('pw'),face:g('facenew').parentNode,up:g('up'),log:g('in'),forgot:g('forgot')};
+ parts.nm.placeholder='Your name';parts.tel.placeholder='Phone number, e.g. 0991234567';
+ auth.textContent='';
+ function el(t,text){var e=document.createElement(t);if(text)e.textContent=text;auth.appendChild(e);return e}
+ function btn(text,red,fn){var b=el('button',text);b.type='button';b.className='big'+(red?' red':'');b.onclick=fn;return b}
+ function add(){Array.prototype.forEach.call(arguments,function(x){auth.appendChild(x)})}
+ var keep=document.createElement('div');keep.hidden=true;
+ function clear(){Object.keys(parts).forEach(function(k){keep.appendChild(parts[k])});auth.textContent='';auth.appendChild(keep)}
+ function welcome(){clear();el('h2','Welcome to MIOR BOOK');btn('Create new account',true,function(){step(0)});btn('I already have an account',false,login)}
+ function login(){clear();el('h2','Log in');parts.em.placeholder='Email or phone number';parts.em.type='text';add(parts.em,parts.pw,parts.log,parts.forgot);parts.log.className='big';btn('Back',false,welcome)}
+ var steps=[
+  {q:'What is your name?',show:function(){add(parts.nm)},check:function(){return parts.nm.value.trim()?'':'Enter your name'}},
+  {q:'What kind of account?',show:function(){add(parts.ty,parts.bn)},check:function(){return parts.ty.value==='business'&&!parts.bn.value.trim()?'Enter your business name':''}},
+  {q:'What is your phone number?',show:function(){add(parts.tel)},check:function(){return phoneFix(parts.tel.value)?'':'Enter a valid phone number'}},
+  {q:'When were you born?',show:function(){add(parts.dob)},check:function(){var v=parts.dob.value,min=new Date();min.setFullYear(min.getFullYear()-13);return !v?'Enter your date of birth':new Date(v)>min?'You must be at least 13 years old':''}},
+  {q:'Your Gmail or email',note:'You can skip this and use your phone number. Email lets you reset your password.',show:function(){parts.em.placeholder='Email (optional)';add(parts.em)},check:function(){var v=parts.em.value.trim();return v&&v.indexOf('@')<1?'Check your email address, or leave it empty':''}},
+  {q:'Create a password',note:'At least 6 characters, with letters and numbers.',show:function(){add(parts.pw,parts.face,parts.up);parts.up.className='big'},check:function(){return ''}}
+ ];
+ function step(n){
+  clear();var s=steps[n];el('small','Step '+(n+1)+' of '+steps.length);el('h2',s.q);if(s.note)el('p',s.note);s.show();
+  if(n<steps.length-1){var next=function(){var m=s.check();if(m)return alert(m);step(n+1)};btn('Next',true,next);Array.prototype.forEach.call(auth.querySelectorAll('input'),function(i){i.onkeydown=function(e){if(e.key==='Enter')next()}})}
+  btn('Back',false,function(){if(n)step(n-1);else welcome()});
+  var first=auth.querySelector('input:not([type=checkbox]):not([type=date])');if(first&&first.offsetParent)first.focus();
+ }
+ welcome();
 })();
 </script>
 </body>

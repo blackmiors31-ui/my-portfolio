@@ -32,6 +32,7 @@ button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 <input id='email' type='email' placeholder='Admin email' autocomplete='username'>
 <div style='height:8px'></div>
 <input id='pw' type='password' placeholder='Password' autocomplete='current-password'>
+<label class='note'><input type='checkbox' id='showPw'> Show password</label>
 <div class='row'><button id='signin' class='primary'>Sign in</button></div>
 <p class='note'>Only accounts listed as admins can see or change these settings.</p>
 </section>
@@ -97,6 +98,7 @@ $('signin').onclick = async () => {
   $('pw').value = '';
   show();
 };
+$('showPw').onchange = () => { $('pw').type = $('showPw').checked ? 'text' : 'password'; };
 $('signout').onclick = async () => { await sb.auth.signOut(); msg('Signed out.'); show(); };
 $('save').onclick = async () => {
   const value = {

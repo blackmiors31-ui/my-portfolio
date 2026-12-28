@@ -119,6 +119,7 @@ const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/fac
 const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history', MODE_KEY='mior-scanner-mode';
 const $=id=>document.getElementById(id);
 const video=$('video'),cv=$('overlay'),ctx=cv.getContext('2d');
+cv.width=640;cv.height=480;
 const head=$('head3d'),hctx=head.getContext('2d');
 const cursor=$('cursor');
 const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10];
@@ -303,6 +304,20 @@ function drawLiveHud(dir){
   ctx.textAlign='start';
 }
 
+function drawGuide(W,H){
+  const x1=W*0.3,x2=W*0.7,y1=H*0.18,y2=H*0.82;
+  ctx.save();
+  ctx.fillStyle='rgba(140,196,255,0.08)';
+  ctx.fillRect(x1,y1,x2-x1,y2-y1);
+  ctx.shadowColor='#8cc4ff'; ctx.shadowBlur=24;
+  ctx.strokeStyle='#8cc4ff'; ctx.lineWidth=3;
+  corners(x1,y1,x2,y2);
+  ctx.shadowBlur=10; ctx.lineWidth=1; ctx.strokeStyle='rgba(140,196,255,0.7)';
+  ctx.strokeRect(x1,y1,x2-x1,y2-y1);
+  ctx.fillStyle='#8cc4ff'; ctx.font='bold 14px system-ui,sans-serif'; ctx.textAlign='center';
+  ctx.fillText('PLACE YOUR FACE HERE',W/2,y1-22);
+  ctx.restore();
+}
 function draw(res){
   const W=cv.width,H=cv.height;
   ctx.clearRect(0,0,W,H);
@@ -314,6 +329,7 @@ function draw(res){
     presentSince=null; baseline=null; gazeBase=null;
     ['presence','visible','size','sizeHint','yaw','pitch','roll','ear','eyeState','gaze'].forEach(k=>$(k).textContent='–');
     setStatus('No face in view'); drawHead(0,0,0,true); hideCursor();
+    drawGuide(W,H);
     if(live.on) liveMsg('Face lost. Look at the camera.');
     return;
   }
@@ -404,6 +420,8 @@ function draw(res){
 function idle(){
   if(stream){idleOn=false;return;}
   idleOn=true;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  drawGuide(cv.width,cv.height);
   drawHead(Math.sin(performance.now()/2000)*12,0,0,true);
   requestAnimationFrame(idle);
 }

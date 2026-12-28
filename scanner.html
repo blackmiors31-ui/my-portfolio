@@ -11,6 +11,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% -10%,#0b2a38,var(--bg) 6
 header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid #123745}
 h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--cyan);text-shadow:0 0 14px var(--cyan)}
 #status{font-size:13px;color:var(--mag)}
+#err{display:none;background:#2a0710;color:#ff8a9a;border:1px solid #ff3d6e;border-radius:10px;margin:12px 16px 0;padding:12px;font:13px/1.5 monospace;white-space:pre-wrap;word-break:break-word;max-width:1200px}
 .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1200px;margin:0 auto}
 @media (max-width:820px){.grid{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid #17394a;border-radius:14px;padding:14px;min-width:0}
@@ -31,6 +32,7 @@ select{background:#06121a;color:var(--text);border:1px solid #17394a;border-radi
 </head>
 <body>
 <header><h1>FACE SCANNER</h1><span id='status'>Standby</span></header>
+<div id='err'></div>
 <main class='grid'>
 <section class='card'>
 <div class='stage' id='stage'>
@@ -73,6 +75,9 @@ let landmarker=null,stream=null,raf=null,lastTs=-1,ASPECT=4/3;
 let presentSince=null,blinks=0,eyeClosed=false,baseline=null,idleOn=false;
 let smooth={yaw:0,pitch:0,roll:0};
 const setStatus=t=>{$('status').textContent=t;};
+function showErr(m){const el=$('err');el.style.display='block';el.textContent=m;setStatus('Error');}
+window.addEventListener('error',e=>showErr('Page error: '+(e.message||e.error)));
+window.addEventListener('unhandledrejection',e=>showErr('Load error: '+((e.reason&&e.reason.message)||e.reason)));
 const d=(a,b)=>Math.hypot((a.x-b.x)*ASPECT,a.y-b.y);
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 function box(f){let minX=1,maxX=0,minY=1,maxY=0;for(const p of f){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}return{minX,maxX,minY,maxY};}
@@ -86,6 +91,7 @@ async function loadModel(){
 
 async function start(){
   $('start').disabled=true;
+  $('err').style.display='none';
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
     video.srcObject=stream; await video.play();
@@ -94,7 +100,7 @@ async function start(){
     $('stage').style.aspectRatio=video.videoWidth+' / '+video.videoHeight;
     if(!landmarker) await loadModel();
     $('stop').disabled=false; setStatus('Scanning'); lastTs=-1; loop();
-  }catch(e){ stop('Could not start: '+(e&&e.message?e.message:e)); }
+  }catch(e){ showErr('Could not start: '+(e&&e.message?e.message:e)); stop('Error'); }
 }
 
 function loop(){

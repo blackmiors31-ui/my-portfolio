@@ -148,10 +148,29 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Eye control allowed</span><input id='aEye' type='checkbox' data-eye></div>
 <div class='stat'><span>Blink to click allowed</span><input id='aBlink' type='checkbox' data-eye></div>
 <div class='stat'><span>Liveness check required</span><input id='aLive' type='checkbox' data-eye></div>
+<div class='stat'><span>Face sign-up</span><select id='aFaceSignup' data-eye><option value='off'>Off</option><option value='optional'>Optional</option><option value='required'>Required</option></select></div>
+<div class='stat'><span>Recognition vendor</span><select id='aVendor' data-eye><option value='none'>Not chosen yet</option><option value='aws'>AWS Rekognition</option><option value='azure'>Azure Face</option><option value='facepp'>Face++</option></select></div>
+<div class='stat'><span>Face sign-in for app accounts</span><input type='checkbox' id='aAppLogin' data-eye></div>
 <div class='row'><button id='aSave' class='primary' data-eye>Save settings</button><button id='aSignout' data-eye>Sign out</button></div>
 <p id='aMsg' class='note'></p>
 </div>
 </section>
+</div>
+<div class='grid2'>
+<section class='card'>
+<h2 class='sec'>FACE DATA AND CONSENT</h2>
+<p class='note' id='faceStatus'>Face sign-up status: checking.</p>
+<div class='row'><button id='enrollBtn' data-eye>Set up face sign-in</button><button id='deleteFaceBtn' data-eye>Delete my face data</button></div>
+<p class='note'>Contact for questions and deletion requests: Miors Lm Violet Jere. Face data is stored only after you agree. Deleting removes your consent and scan data saved on this device.</p>
+</section>
+</div>
+<div id='consentModal' hidden style='position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100000'>
+<div class='card' style='max-width:460px;margin:16px'>
+<h2 class='sec'>CONSENT</h2>
+<p class='note' style='font-size:14px;color:#fff'>To sign in with your face, we store a mathematical template of your face, not your photo. You can turn this off or delete your data at any time in Settings. We use it only to sign you in and for security checks. We never share it with third parties. Contact for questions and deletion requests: Miors Lm Violet Jere.</p>
+<label class='stat'><span>I agree</span><input type='checkbox' id='consentTick' data-eye></label>
+<div class='row'><button id='consentOk' class='primary' data-eye disabled>Agree</button><button id='consentNo' data-eye>Not now</button></div>
+</div>
 </div>
 <div id='cursor'></div>
 <div id='toast'></div>
@@ -584,6 +603,33 @@ function handleVoice(t){
   setStatus('Heard: '+t); speak("Sorry, I didn't understand that");
 }
 $('voiceBtn').onclick=toggleVoice;
+const FACE_CONSENT_KEY='mior-face-consent';
+function faceSignupMode(){ return (S.faceSignup)||'optional'; }
+function renderFaceStatus(){
+  const mode=faceSignupMode();
+  let s='Face sign-up: '+(mode==='off'?'off (turned off by the admin)':mode==='required'?'required for new accounts':'optional');
+  let agreed=false; try{ agreed=!!JSON.parse(localStorage.getItem(FACE_CONSENT_KEY)||'null'); }catch(e){}
+  s+='. Consent on this device: '+(agreed?'given':'not given')+'. No face data is stored on a server yet.';
+  $('faceStatus').textContent=s;
+}
+$('enrollBtn').onclick=()=>{
+  if(faceSignupMode()==='off'){ $('faceStatus').textContent='Face sign-up is turned off by the admin.'; return; }
+  $('consentTick').checked=false; $('consentOk').disabled=true; $('consentModal').hidden=false;
+};
+$('consentTick').onchange=()=>{ $('consentOk').disabled=!$('consentTick').checked; };
+$('consentNo').onclick=()=>{ $('consentModal').hidden=true; };
+$('consentOk').onclick=()=>{
+  try{ localStorage.setItem(FACE_CONSENT_KEY,JSON.stringify({agreed:true,at:new Date().toISOString(),version:'v1'})); }catch(e){}
+  $('consentModal').hidden=true; renderFaceStatus();
+  toast('Consent recorded on this device');
+};
+$('deleteFaceBtn').onclick=()=>{
+  if(!confirm('Delete your face consent and scan data saved on this device?')) return;
+  try{ localStorage.removeItem(FACE_CONSENT_KEY); localStorage.removeItem(HIST_KEY); localStorage.removeItem(SET_KEY); }catch(e){}
+  S=Object.assign({},DEF); applySettingsUI(); renderHist(); renderFaceStatus();
+  toast('Your face data on this device was deleted');
+};
+renderFaceStatus();
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{
@@ -621,7 +667,7 @@ const $a = id => document.getElementById(id);
 const KEY = 'scanner-defaults';
 let user = null;
 function am(t,bad){ $a('aMsg').textContent=t; $a('aMsg').style.color=bad?'#ffb3c0':''; }
-function fill(v){ v=v||{}; $a('aRes').value=v.res||'1280x720'; $a('aConf').value=v.conf??0.5; $a('aSpeed').value=v.speed??1; $a('aHeadSens').value=v.headSens??1; $a('aDwell').value=v.dwell??1000; $a('aSmooth').value=v.smooth??0.3; $a('aEye').checked=v.eyeAllowed!==false; $a('aBlink').checked=v.blinkAllowed!==false; $a('aLive').checked=!!v.liveRequired; }
+function fill(v){ v=v||{}; $a('aRes').value=v.res||'1280x720'; $a('aConf').value=v.conf??0.5; $a('aSpeed').value=v.speed??1; $a('aHeadSens').value=v.headSens??1; $a('aDwell').value=v.dwell??1000; $a('aSmooth').value=v.smooth??0.3; $a('aEye').checked=v.eyeAllowed!==false; $a('aBlink').checked=v.blinkAllowed!==false; $a('aLive').checked=!!v.liveRequired; $a('aFaceSignup').value=v.faceSignup||'optional'; $a('aVendor').value=v.vendor||'none'; $a('aAppLogin').checked=!!v.appLogin; }
 async function show(){
   const {data}=await sb.auth.getSession();
   if(!data.session){ $a('aLogin').hidden=false; $a('aPanel').hidden=true; return; }
@@ -638,7 +684,7 @@ $a('aShowPw').onchange=()=>{ $a('aPw').type=$a('aShowPw').checked?'text':'passwo
 $a('aSignin').onclick=async()=>{ const {error}=await sb.auth.signInWithPassword({email:$a('aEmail').value.trim(),password:$a('aPw').value}); if(error){am('Sign-in failed: '+error.message,true);return;} $a('aPw').value=''; show(); };
 $a('aSignout').onclick=async()=>{ await sb.auth.signOut(); show(); };
 $a('aSave').onclick=async()=>{
-  const value={res:$a('aRes').value,conf:Number($a('aConf').value),speed:Number($a('aSpeed').value),headSens:Number($a('aHeadSens').value),dwell:Number($a('aDwell').value),smooth:Number($a('aSmooth').value),eyeAllowed:$a('aEye').checked,blinkAllowed:$a('aBlink').checked,liveRequired:$a('aLive').checked};
+  const value={res:$a('aRes').value,conf:Number($a('aConf').value),speed:Number($a('aSpeed').value),headSens:Number($a('aHeadSens').value),dwell:Number($a('aDwell').value),smooth:Number($a('aSmooth').value),eyeAllowed:$a('aEye').checked,blinkAllowed:$a('aBlink').checked,liveRequired:$a('aLive').checked,faceSignup:$a('aFaceSignup').value,vendor:$a('aVendor').value,appLogin:$a('aAppLogin').checked};
   const {error}=await sb.from('scanner_settings').upsert({key:KEY,value,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'key'});
   am(error?'Save failed: '+error.message:'Settings saved.',!!error);
 };

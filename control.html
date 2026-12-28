@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>Full-screen control · MIOR</title>
+<style>
+:root{--bg:#0b1f3a;--panel:#12305a;--line:#1d4478;--accent:#1877f2;--hi:#8cc4ff;--text:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:16px;letter-spacing:.25em;color:var(--hi)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;padding:14px 18px}
+button,.tile{font:inherit;cursor:pointer;border:1px solid var(--hi);background:transparent;color:var(--hi);border-radius:30px;padding:14px 22px;font-size:18px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 18px 24px}
+@media (min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
+.tile{height:130px;flex-direction:column;background:var(--panel);border-radius:18px;font-size:22px}
+.note{font-size:13px;color:#9fb8d6;padding:0 18px 12px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><h1>FULL-SCREEN CONTROL</h1></header>
+<div class='bar'>
+<button class='primary' data-eye id='fsBtn'>Full screen</button>
+<button data-eye id='exitBtn'>Exit full screen</button>
+</div>
+<div class='grid'>
+<a class='tile' data-eye href='index.html'>Dashboard</a>
+<a class='tile' data-eye href='market.html'>Market</a>
+<a class='tile' data-eye href='groups.html'>Groups</a>
+<a class='tile' data-eye href='messages.html'>Messages</a>
+<a class='tile' data-eye href='scanner.html'>Face scanner</a>
+<a class='tile' data-eye href='business.html'>Business</a>
+<a class='tile' data-eye href='help.html'>Help</a>
+<a class='tile' data-eye href='pro.html'>Pro</a>
+</div>
+<p class='note'>Tap Full screen once, then point your index finger at a button and hold it for about a second, or pinch to press. The camera control panel in the bottom-right corner starts the camera. Browsers only allow full screen after a tap, so tap it once if the screen isn't full.</p>
+<script>
+try{ localStorage.setItem('mior-cam-control','on'); }catch(e){}
+document.getElementById('fsBtn').onclick=function(){ var d=document.documentElement; if(d.requestFullscreen) d.requestFullscreen().catch(function(){}); };
+document.getElementById('exitBtn').onclick=function(){ if(document.fullscreenElement) document.exitFullscreen(); };
+</script>
+<script src='camera-control.js' defer></script>
+</body>
+</html>

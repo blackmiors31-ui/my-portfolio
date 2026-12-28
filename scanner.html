@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>Face Scanner · Phase 1</title>
+<style>
+:root{--bg:#03070d;--panel:#0a1520;--cyan:#5ffff6;--mag:#ff3df2;--dim:#4f7280;--text:#d6f5f4}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#0b2a38,var(--bg) 60%);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid #123745}
+h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--cyan);text-shadow:0 0 14px var(--cyan)}
+#status{font-size:13px;color:var(--mag)}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1200px;margin:0 auto}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid #17394a;border-radius:14px;padding:14px;min-width:0}
+.stage{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden}
+video,canvas.ov{position:absolute;inset:0;width:100%;height:100%}
+video{object-fit:cover;transform:scaleX(-1)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button{background:transparent;color:var(--cyan);border:1px solid var(--cyan);padding:10px 18px;border-radius:999px;cursor:pointer;font:inherit;letter-spacing:.08em}
+button.primary{background:var(--cyan);color:#021014}
+button:disabled{opacity:.35;cursor:not-allowed}
+label.opt{font-size:13px;display:flex;align-items:center;gap:6px}
+select{background:#06121a;color:var(--text);border:1px solid #17394a;border-radius:8px;padding:6px}
+#head3d{width:100%;height:auto;display:block;background:#02080d;border-radius:10px}
+.stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #112a36;font-size:14px;font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--cyan);text-align:right}
+.note{font-size:12px;color:var(--dim);line-height:1.5;margin:10px 0 0}
+</style>
+</head>
+<body>
+<header><h1>FACE SCANNER</h1><span id='status'>Standby</span></header>
+<main class='grid'>
+<section class='card'>
+<div class='stage' id='stage'>
+<video id='video' playsinline muted></video>
+<canvas id='overlay' class='ov'></canvas>
+</div>
+<div class='row'>
+<button id='start' class='primary'>Start scan</button>
+<button id='stop' disabled>Stop</button>
+<label class='opt'><input type='checkbox' id='showAll' checked> All 478 points</label>
+<label class='opt'>Faces <select id='maxFaces'><option value='1'>1</option><option value='2' selected>2</option></select></label>
+</div>
+<p class='note'>Detection and tracking only. Nothing is recorded, stored or uploaded, and this page does not identify anyone. The camera runs only after you press Start. Look straight ahead when you start: that position is used as the zero point for head angles.</p>
+</section>
+<aside class='card'>
+<canvas id='head3d' width='400' height='260'></canvas>
+<p class='note'>Stylised head driven by estimated pose. It is not a reconstruction of your face.</p>
+<div class='stat'><span>Faces detected</span><span id='faces'>0</span></div>
+<div class='stat'><span>Presence</span><span id='presence'>–</span></div>
+<div class='stat'><span>Fully in frame</span><span id='visible'>–</span></div>
+<div class='stat'><span>Face width</span><span id='size'>–</span></div>
+<div class='stat'><span>Distance</span><span id='sizeHint'>–</span></div>
+<div class='stat'><span>Turn (approx.)</span><span id='yaw'>–</span></div>
+<div class='stat'><span>Tilt (approx.)</span><span id='pitch'>–</span></div>
+<div class='stat'><span>Roll (approx.)</span><span id='roll'>–</span></div>
+<div class='stat'><span>Eye openness</span><span id='ear'>–</span></div>
+<div class='stat'><span>Eyes</span><span id='eyeState'>–</span></div>
+<div class='stat'><span>Blinks</span><span id='blinks'>0</span></div>
+<div class='stat'><span>Gaze</span><span id='gaze'>–</span></div>
+</aside>
+</main>
+<script type='module'>
+const VER='0.10.14';
+const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VER;
+const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const $=id=>document.getElementById(id);
+const video=$('video'),cv=$('overlay'),ctx=cv.getContext('2d');
+const head=$('head3d'),hctx=head.getContext('2d');
+let landmarker=null,stream=null,raf=null,lastTs=-1,ASPECT=4/3;
+let presentSince=null,blinks=0,eyeClosed=false,baseline=null,idleOn=false;
+let smooth={yaw:0,pitch:0,roll:0};
+const setStatus=t=>{$('status').textContent=t;};
+const d=(a,b)=>Math.hypot((a.x-b.x)*ASPECT,a.y-b.y);
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+function box(f){let minX=1,maxX=0,minY=1,maxY=0;for(const p of f){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}return{minX,maxX,minY,maxY};}
+
+async function loadModel(){
+  setStatus('Loading model…');
+  const m=await import(BASE+'/vision_bundle.mjs');
+  const files=await m.FilesetResolver.forVisionTasks(BASE+'/wasm');
+  landmarker=await m.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:Number($('maxFaces').value)});
+}
+
+async function start(){
+  $('start').disabled=true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+    video.srcObject=stream; await video.play();
+    ASPECT=video.videoWidth/video.videoHeight;
+    cv.width=video.videoWidth; cv.height=video.videoHeight;
+    $('stage').style.aspectRatio=video.videoWidth+' / '+video.videoHeight;
+    if(!landmarker) await loadModel();
+    $('stop').disabled=false; setStatus('Scanning'); lastTs=-1; loop();
+  }catch(e){ stop('Could not start: '+(e&&e.message?e.message:e)); }
+}
+
+function loop(){
+  raf=requestAnimationFrame(loop);
+  if(!landmarker||video.readyState<2) return;
+  const now=performance.now();
+  if(now<=lastTs) return;
+  lastTs=now;
+  draw(landmarker.detectForVideo(video,now));
+}
+
+function stop(msg){
+  if(raf) cancelAnimationFrame(raf); raf=null;
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  stream=null; video.srcObject=null;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  presentSince=null; blinks=0; eyeClosed=false; baseline=null; smooth={yaw:0,pitch:0,roll:0};
+  $('start').disabled=false; $('stop').disabled=true;
+  $('blinks').textContent='0';
+  setStatus(msg||'Stopped. Nothing was saved.');
+  if(!idleOn) idle();
+}
+
+function idle(){
+  if(stream){idleOn=false;return;}
+  idleOn=true;
+  drawHead(Math.sin(performance.now()/2000)*12,0,0,true);
+  requestAnimationFrame(idle);
+}
+
+function draw(res){
+  const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const faces=res.faceLandmarks||[];
+  $('faces').textContent=faces.length;
+  if(!faces.length){
+    presentSince=null; baseline=null;
+    ['presence','visible','size','sizeHint','yaw','pitch','roll','ear','eyeState','gaze'].forEach(k=>$(k).textContent='–');
+    setStatus('No face in view');
+    drawHead(0,0,0,true);
+    return;
+  }
+  if(presentSince===null) presentSince=performance.now();
+  $('presence').textContent=((performance.now()-presentSince)/1000).toFixed(1)+' s';
+  const P=p=>[(1-p.x)*W,p.y*H];
+  const showAll=$('showAll').checked;
+  faces.forEach((f,fi)=>{
+    const col=fi?'#ff3df2':'#5ffff6';
+    if(showAll){ctx.fillStyle=col;for(const p of f){const q=P(p);ctx.fillRect(q[0],q[1],1.5,1.5);}}
+    const b=box(f);
+    const a=P({x:b.maxX,y:b.minY}), c=P({x:b.minX,y:b.maxY});
+    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(a[0],a[1],c[0]-a[0],c[1]-a[1]);
+    ctx.fillStyle=col;ctx.font='12px monospace';ctx.fillText('FACE '+(fi+1),a[0],a[1]-6);
+    if(f.length>=478){
+      for(const [ci,ri] of [[468,469],[473,474]]){
+        const o=P(f[ci]), e=P(f[ri]);
+        ctx.beginPath();ctx.arc(o[0],o[1],Math.hypot(e[0]-o[0],e[1]-o[1]),0,Math.PI*2);
+        ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.stroke();
+      }
+    }
+  });
+  const f=faces[0], b=box(f), width=b.maxX-b.minX;
+  const full=b.minX>0.005&&b.maxX<0.995&&b.minY>0.005&&b.maxY<0.995;
+  $('visible').textContent=full?'Yes':'Partly out';
+  $('size').textContent=(width*100).toFixed(0)+'% of frame';
+  $('sizeHint').textContent=width<0.2?'Move closer':width>0.6?'Move back':'Good';
+  const nose=(f[1].x-mid(f[234],f[454]).x)/Math.abs(f[454].x-f[234].x);
+  const tilt=(f[1].y-mid(f[10],f[152]).y)/Math.abs(f[152].y-f[10].y);
+  const roll=Math.atan2(f[263].y-f[33].y,(f[263].x-f[33].x)*ASPECT)*180/Math.PI;
+  if(!baseline) baseline={nose,tilt,roll};
+  const tY=(nose-baseline.nose)*180, tP=(tilt-baseline.tilt)*180, tR=roll-baseline.roll;
+  smooth.yaw+=(tY-smooth.yaw)*0.25; smooth.pitch+=(tP-smooth.pitch)*0.25; smooth.roll+=(tR-smooth.roll)*0.25;
+  $('yaw').textContent=smooth.yaw.toFixed(0)+'°';
+  $('pitch').textContent=smooth.pitch.toFixed(0)+'°';
+  $('roll').textContent=smooth.roll.toFixed(0)+'°';
+  const ear=(t,bt,l,r)=>d(f[t],f[bt])/d(f[l],f[r]);
+  const eo=(ear(159,145,33,133)+ear(386,374,362,263))/2;
+  const closed=eo<0.18;
+  if(closed&&!eyeClosed) blinks++;
+  eyeClosed=closed;
+  $('ear').textContent=eo.toFixed(2);
+  $('eyeState').textContent=closed?'Closed':'Open';
+  $('blinks').textContent=blinks;
+  if(f.length>=478){
+    const gx=((f[468].x-f[33].x)/(f[133].x-f[33].x)+(f[473].x-f[362].x)/(f[263].x-f[362].x))/2-0.5;
+    const gy=((f[468].y-mid(f[159],f[145]).y)/(f[145].y-f[159].y)+(f[473].y-mid(f[386],f[374]).y)/(f[374].y-f[386].y))/2;
+    const h=gx>0.08?'screen left':gx<-0.08?'screen right':'centre';
+    const v=gy>0.08?'down':gy<-0.08?'up':'';
+    $('gaze').textContent=h+(v?' · '+v:'');
+  }
+  setStatus('Tracking');
+  drawHead(smooth.yaw,smooth.pitch,smooth.roll,false);
+}
+
+function drawHead(yaw,pitch,roll,isIdle){
+  const W=head.width,H=head.height;
+  hctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,s=Math.min(W,H)*0.36;
+  const yr=yaw*Math.PI/180,pr=pitch*Math.PI/180,rr=roll*Math.PI/180;
+  const cY=Math.cos(yr),sY=Math.sin(yr),cP=Math.cos(pr),sP=Math.sin(pr),cR=Math.cos(rr),sR=Math.sin(rr);
+  const proj=(x,y,z)=>{
+    let X=x*cR-y*sR, Y=x*sR+y*cR, Z=z;
+    let Y2=Y*cP-Z*sP, Z2=Y*sP+Z*cP; Y=Y2; Z=Z2;
+    let X2=X*cY+Z*sY, Z3=-X*sY+Z*cY; X=X2; Z=Z3;
+    const k=1+Z*0.15;
+    return {x:cx+X*s*k, y:cy-Y*s*k, z:Z};
+  };
+  const surf=(phi,th)=>proj(0.78*Math.cos(phi)*Math.cos(th), Math.sin(phi), 0.9*Math.cos(phi)*Math.sin(th));
+  const lines=[];
+  for(let i=-6;i<=6;i++){const phi=i/7*Math.PI/2*0.92;const r=[];for(let j=0;j<=48;j++)r.push(surf(phi,j/48*Math.PI*2));lines.push(r);}
+  for(let j=0;j<12;j++){const th=j/12*Math.PI*2;const m=[];for(let i=0;i<=40;i++)m.push(surf(-Math.PI/2+i/40*Math.PI,th));lines.push(m);}
+  for(const pts of lines){
+    for(let i=0;i<pts.length-1;i++){
+      const a=pts[i],b=pts[i+1],z=(a.z+b.z)/2;
+      hctx.strokeStyle='rgba(95,255,246,'+(isIdle?0.12:0.15+0.55*(z+1)/2).toFixed(3)+')';
+      hctx.lineWidth=1;hctx.beginPath();hctx.moveTo(a.x,a.y);hctx.lineTo(b.x,b.y);hctx.stroke();
+    }
+  }
+  for(const dth of [-0.4,0.4]){
+    const e=surf(0.2,Math.PI/2+dth);
+    if(e.z<0) continue;
+    hctx.strokeStyle=isIdle?'rgba(255,61,242,0.3)':'rgba(255,61,242,0.95)';
+    hctx.fillStyle=hctx.strokeStyle;
+    hctx.beginPath();hctx.arc(e.x,e.y,7,0,Math.PI*2);hctx.stroke();
+    hctx.beginPath();hctx.arc(e.x,e.y,2,0,Math.PI*2);hctx.fill();
+  }
+  const sweep=cy+Math.sin(performance.now()/700)*s;
+  hctx.fillStyle='rgba(95,255,246,0.10)';hctx.fillRect(0,sweep,W,2);
+}
+
+$('start').onclick=start;
+$('stop').onclick=()=>stop();
+$('maxFaces').onchange=()=>{
+  if(stream) stop('Face limit changed. Press Start again.');
+  if(landmarker){landmarker.close();landmarker=null;}
+};
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&stream) stop('Paused: the page was hidden.'); });
+idle();
+</script>
+</body>
+</html>

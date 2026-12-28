@@ -116,7 +116,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 const VER='0.10.14';
 const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VER;
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history', MODE_KEY='mode';
+const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history', MODE_KEY='mior-scanner-mode';
 const $=id=>document.getElementById(id);
 const video=$('video'),cv=$('overlay'),ctx=cv.getContext('2d');
 const head=$('head3d'),hctx=head.getContext('2d');

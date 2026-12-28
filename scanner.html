@@ -54,7 +54,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stage' id='stage'>
 <video id='video' playsinline muted></video>
 <canvas id='overlay' class='ov'></canvas>
-<div id='handBar' hidden>
+<div id='handBar' hidden data-drag>
 <button class='hbtn' data-eye data-target='start'><b>▶</b>Start</button>
 <button class='hbtn' data-eye data-target='stop'><b>■</b>Stop</button>
 <button class='hbtn' data-eye data-target='liveBtn'><b>✓</b>Live</button>
@@ -128,7 +128,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </section>
 </div>
 <div class='grid2'>
-<section class='card'>
+<section class='card' data-drag>
 <h2 class='sec'>SCANNER ACCOUNT</h2>
 <div id='accAuth'>
 <input id='accEmail' type='email' placeholder='Email' autocomplete='username' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
@@ -143,7 +143,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </section>
 </div>
 <div class='grid2'>
-<section class='card' id='adminCard'>
+<section class='card' id='adminCard' data-drag>
 <h2 class='sec'>ADMIN</h2>
 <div id='aLogin'>
 <input id='aEmail' type='email' placeholder='Admin email' autocomplete='username' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
@@ -172,7 +172,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </section>
 </div>
 <div class='grid2'>
-<section class='card'>
+<section class='card' data-drag>
 <h2 class='sec'>FACE DATA AND CONSENT</h2>
 <p class='note' id='faceStatus'>Face sign-up status: checking.</p>
 <div class='row'><button id='enrollBtn' data-eye>Set up face sign-in</button><button id='deleteFaceBtn' data-eye>Delete my face data</button></div>
@@ -357,6 +357,7 @@ function moveCursor(gx,gy,dt,now,blink){
     if(dwellMs>=S.dwell){dwellMs=0;activate(target);}
   } else cursor.style.background='rgba(47,129,247,0)';
   if(blink&&target&&$('blinkClick').checked&&now-lastBlink>800){lastBlink=now;activate(target);}
+  dragEye(dt,cur.x,cur.y,blink,target);
 }
 
 function liveMsg(t){ $('liveMsg').textContent=t||(live.on?'LOOK '+live.list[live.i]:(live.i>=4?'Passed':'Not started')); }
@@ -575,6 +576,7 @@ function handleFinger(hr,now){
     if(fingerDwell>=S.dwell){fingerDwell=0;activate(target);}
   } else cursor.style.background='rgba(47,129,247,0)';
   if(d(tip,thumb)<0.06 && target && now-lastPinch>800){ lastPinch=now; activate(target); }
+  dragFinger(dt,fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);
 }
 const handBar=$('handBar');
 $('fingerCtl').addEventListener('change',()=>{ handBar.hidden=!$('fingerCtl').checked; });
@@ -587,20 +589,28 @@ handBar.addEventListener('click',e=>{
 });
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null;
-function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.speak(u);}catch(e){}}
+let voicePaused=false;
+function speak(t){ try{
+  if(rec){ voicePaused=true; try{rec.stop();}catch(e){} }
+  const u=new SpeechSynthesisUtterance(t); u.lang='en-US';
+  const done=()=>{ voicePaused=false; if(rec){ try{rec.start();}catch(e){} } };
+  u.onend=done; u.onerror=done;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}catch(e){} }
 function toggleVoice(){
   if(!SR){ setStatus('Voice not supported in this browser'); return; }
   if(rec){ const r=rec; rec=null; r.stop(); $('voiceBtn').textContent='Voice: off'; speak('Voice off'); return; }
   rec=new SR(); rec.continuous=true; rec.interimResults=false; rec.lang='en-US';
   rec.onresult=ev=>{ const t=ev.results[ev.results.length-1][0].transcript.toLowerCase().trim(); handleVoice(t); };
-  rec.onend=()=>{ if(rec){ try{rec.start();}catch(e){} } };
+  rec.onend=()=>{ if(rec&&!voicePaused){ try{rec.start();}catch(e){} } };
   rec.onerror=ev=>{ if(ev.error!=='no-speech') toast('Voice: '+ev.error); };
   try{ rec.start(); }catch(e){ toast('Voice could not start'); rec=null; return; }
-  $('voiceBtn').textContent='Voice: on'; speak('Voice on. Say a command.');
+  $('voiceBtn').textContent='Voice: on'; speak('Voice on. What would you like to do?');
 }
 function fingerSet(on){ $('fingerCtl').checked=on; $('fingerCtl').dispatchEvent(new Event('change')); }
 function handleVoice(t){
   const cmds=[
+    [/\bhelp\b|what can i say/, ()=>{}, 'You can say start, stop, liveness check, calibrate, full screen, finger on or off, eye on or off, settings, history, colour mode, or help'],
     [/\bstop\b|\bhalt\b/, ()=>$('stop').click(), 'Stopping'],
     [/\bstart\b|\bbegin\b/, ()=>$('start').click(), 'Starting'],
     [/liveness|live check|check me/, ()=>$('liveBtn').click(), 'Running liveness check'],
@@ -614,8 +624,8 @@ function handleVoice(t){
     [/history/, ()=>$('hist').scrollIntoView({behavior:'smooth'}), 'Showing history'],
     [/colou?r|blue mode|dark mode/, ()=>$('mode').click(), 'Changing colour mode'],
   ];
-  for(const [re,fn,say] of cmds){ if(re.test(t)){ fn(); setStatus('Voice: '+say); speak(say); return; } }
-  setStatus('Heard: '+t); speak("Sorry, I didn't understand that");
+  for(const [re,fn,say] of cmds){ if(re.test(t)){ fn(); setStatus('Voice: '+say); speak(say+'. What would you like to do next?'); return; } }
+  setStatus('Heard: '+t); speak("Sorry, I didn't catch that. What would you like to do? You can say start, stop, calibrate, settings, history, drag, or help.");
 }
 $('voiceBtn').onclick=toggleVoice;
 const FACE_CONSENT_KEY='mior-face-consent';
@@ -645,6 +655,28 @@ $('deleteFaceBtn').onclick=()=>{
   toast('Your face data on this device was deleted');
 };
 renderFaceStatus();
+let drag={el:null,startX:0,startY:0,tx:0,ty:0,hold:0,mode:null};
+function dragTargetAt(x,y){ const e=document.elementFromPoint(x,y); return e&&e.closest?e.closest('[data-drag]'):null; }
+function grabStart(el,x,y,mode){ drag.el=el; drag.startX=x; drag.startY=y; drag.tx=parseFloat(el.dataset.tx||0); drag.ty=parseFloat(el.dataset.ty||0); drag.mode=mode; el.style.outline='2px dashed #8cc4ff'; }
+function grabMove(x,y){ if(!drag.el) return; const tx=drag.tx+(x-drag.startX), ty=drag.ty+(y-drag.startY); drag.el.dataset.tx=tx; drag.el.dataset.ty=ty; drag.el.style.transform='translate('+tx+'px,'+ty+'px)'; }
+function grabEnd(){ if(drag.el) drag.el.style.outline=''; drag.el=null; drag.hold=0; drag.mode=null; }
+function dragFinger(dt,x,y,pinching,target){
+  if(!pinching){ if(drag.mode==='finger') grabEnd(); drag.hold=0; return; }
+  if(drag.el){ grabMove(x,y); return; }
+  if(target){ drag.hold=0; return; }
+  const el=dragTargetAt(x,y);
+  if(!el){ drag.hold=0; return; }
+  drag.hold+=dt;
+  if(drag.hold>=300){ grabStart(el,x,y,'finger'); drag.hold=0; }
+}
+function dragEye(dt,x,y,blink,target){
+  if(drag.el){ if(blink && drag.mode==='eye'){ grabEnd(); return; } grabMove(x,y); return; }
+  if(target){ drag.hold=0; return; }
+  const el=dragTargetAt(x,y);
+  if(!el){ drag.hold=0; return; }
+  drag.hold+=dt;
+  if(drag.hold>=1000){ grabStart(el,x,y,'eye'); drag.hold=0; }
+}
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

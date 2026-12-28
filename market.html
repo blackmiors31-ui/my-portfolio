@@ -119,5 +119,6 @@ document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function
 db.auth.getSession().then(function(s){me=s.data.session?s.data.session.user:null;label();var h=location.hash.slice(1);show(['shop','sell','cart','orders'].indexOf(h)>-1?h:'shop')});
 </script>
 <script src="theme.js"></script>
+<script src='camera-control.js' defer></script>
 </body>
 </html>

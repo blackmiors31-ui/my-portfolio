@@ -82,5 +82,6 @@ async function open_(){
 $('bar').onsubmit=async function(e){e.preventDefault();var t=$('tx').value.trim();if(!t)return;$('tx').value='';var r=await db.from('group_messages').insert({group_id:g,body:t});if(r.error){$('tx').value=t;alert('Could not send. Are you still a member?')}chat()};
 db.auth.getSession().then(function(s){me=s.data.session?s.data.session.user:null;if(g)open_();else list()});
 </script>
+<script src='camera-control.js' defer></script>
 </body>
 </html>

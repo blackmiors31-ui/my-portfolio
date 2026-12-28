@@ -39,6 +39,11 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 #cursor{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--hi);border-radius:50%;pointer-events:none;display:none;z-index:999;background:rgba(47,129,247,0)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:30px;display:none;z-index:1000;font-size:14px}
 [hidden]{display:none!important}
+#handBar{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;z-index:5;padding:0 8px}
+#handBar[hidden]{display:none!important}
+.hbtn{width:64px;height:64px;border-radius:50%;background:rgba(18,48,90,.9);border:2px solid var(--hi);color:var(--hi);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font:600 11px system-ui,sans-serif;cursor:pointer}
+.hbtn b{font-size:20px;line-height:1}
+.hbtn:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -49,6 +54,14 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stage' id='stage'>
 <video id='video' playsinline muted></video>
 <canvas id='overlay' class='ov'></canvas>
+<div id='handBar' hidden>
+<button class='hbtn' data-eye data-target='start'><b>▶</b>Start</button>
+<button class='hbtn' data-eye data-target='stop'><b>■</b>Stop</button>
+<button class='hbtn' data-eye data-target='liveBtn'><b>✓</b>Live</button>
+<button class='hbtn' data-eye data-target='calib'><b>◎</b>Calib</button>
+<button class='hbtn' data-eye data-target='fs'><b>⛶</b>Full</button>
+<button class='hbtn' data-eye data-target='settings'><b>⚙</b>Set</button>
+</div>
 </div>
 <div class='row'>
 <button id='start' class='primary' data-eye>Start scan</button>
@@ -527,6 +540,14 @@ function handleFinger(hr,now){
   } else cursor.style.background='rgba(47,129,247,0)';
   if(d(tip,thumb)<0.06 && target && now-lastPinch>800){ lastPinch=now; activate(target); }
 }
+const handBar=$('handBar');
+$('fingerCtl').addEventListener('change',()=>{ handBar.hidden=!$('fingerCtl').checked; });
+handBar.addEventListener('click',e=>{
+  const b=e.target.closest('[data-target]'); if(!b) return;
+  const t=b.dataset.target;
+  if(t==='settings'){ document.querySelector('.grid2').scrollIntoView({behavior:'smooth'}); return; }
+  $(t).click();
+});
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

@@ -128,6 +128,21 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </section>
 </div>
 <div class='grid2'>
+<section class='card'>
+<h2 class='sec'>SCANNER ACCOUNT</h2>
+<div id='accAuth'>
+<input id='accEmail' type='email' placeholder='Email' autocomplete='username' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
+<div style='height:8px'></div>
+<input id='accPw' type='password' placeholder='Password (at least 6 characters)' autocomplete='new-password' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
+<label class='note'><input type='checkbox' id='accShowPw' data-eye> Show password</label>
+<div class='row'><button id='accSignup' class='primary' data-eye>Create account</button><button id='accSignin' data-eye>Sign in</button></div>
+<p class='note'>After creating an account, check your email and confirm it before you sign in.</p>
+</div>
+<div id='accIn' hidden><p class='note' id='accWho'></p><div class='row'><button id='accSignout' data-eye>Sign out</button></div></div>
+<p id='accMsg' class='note'></p>
+</section>
+</div>
+<div class='grid2'>
 <section class='card' id='adminCard'>
 <h2 class='sec'>ADMIN</h2>
 <div id='aLogin'>
@@ -688,7 +703,27 @@ $a('aSave').onclick=async()=>{
   const {error}=await sb.from('scanner_settings').upsert({key:KEY,value,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'key'});
   am(error?'Save failed: '+error.message:'Settings saved.',!!error);
 };
-sb.auth.onAuthStateChange(()=>show());
+const $c = id => document.getElementById(id);
+function accMsg(t,bad){ $c('accMsg').textContent=t; $c('accMsg').style.color=bad?'#ffb3c0':''; }
+async function showAcc(){
+  const {data}=await sb.auth.getSession();
+  $c('accAuth').hidden=!!data.session;
+  $c('accIn').hidden=!data.session;
+  $c('accWho').textContent=data.session?'Signed in as '+data.session.user.email:'';
+}
+$c('accShowPw').onchange=()=>{ $c('accPw').type=$c('accShowPw').checked?'text':'password'; };
+$c('accSignup').onclick=async()=>{
+  const {error}=await sb.auth.signUp({email:$c('accEmail').value.trim(),password:$c('accPw').value,options:{emailRedirectTo:'https://blackmiors31-ui.github.io/my-portfolio/scanner.html'}});
+  accMsg(error?'Sign-up failed: '+error.message:'Account created. Check your email, confirm it, then sign in.',!!error);
+};
+$c('accSignin').onclick=async()=>{
+  const {error}=await sb.auth.signInWithPassword({email:$c('accEmail').value.trim(),password:$c('accPw').value});
+  if(error){ accMsg('Sign-in failed: '+error.message,true); return; }
+  $c('accPw').value=''; accMsg('Signed in.'); showAcc();
+};
+$c('accSignout').onclick=async()=>{ await sb.auth.signOut(); accMsg('Signed out.'); showAcc(); };
+showAcc();
+sb.auth.onAuthStateChange(()=>{ show(); showAcc(); });
 show();
 </script>
 </body>

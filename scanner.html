@@ -13,9 +13,12 @@ h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--hi)}
 #status{font-size:13px;color:var(--hi)}
 #err{display:none;background:rgba(228,30,63,.15);color:#ffb3c0;border:1px solid var(--red);border-radius:12px;margin:12px 16px 0;padding:12px;font:13px/1.5 monospace;white-space:pre-wrap;word-break:break-word;max-width:1200px}
 .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1200px;margin:0 auto}
-@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 16px 16px;max-width:1200px;margin:0 auto}
+@media (max-width:820px){.grid,.grid2{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+.sec{font-size:13px;letter-spacing:.2em;color:var(--hi);margin:0 0 10px}
 .stage{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden}
+.stage:fullscreen{aspect-ratio:auto;height:100vh;border-radius:0}
 video,canvas.ov{position:absolute;inset:0;width:100%;height:100%}
 video{object-fit:cover;transform:scaleX(-1)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -24,12 +27,15 @@ button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button:disabled{opacity:.35;cursor:not-allowed}
 button.flash{outline:2px solid var(--hi);outline-offset:3px}
 label.opt{font-size:13px;display:flex;align-items:center;gap:6px}
+select,input[type=range]{accent-color:var(--accent)}
 select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px}
 #head3d{width:100%;height:auto;display:block;background:var(--bg);border-radius:12px}
-.stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.stat{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
 .stat span:last-child{color:var(--hi);text-align:right}
+.stat input[type=range]{width:55%}
 .note{font-size:12px;color:#9fb8d6;line-height:1.5;margin:10px 0 0}
 #cursor{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--hi);border-radius:50%;pointer-events:none;display:none;z-index:999;background:rgba(24,119,242,0)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:30px;display:none;z-index:1000;font-size:14px}
 </style>
 </head>
 <body>
@@ -46,9 +52,9 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <button id='stop' data-eye disabled>Stop</button>
 <button id='liveBtn' data-eye disabled>Liveness check</button>
 <button id='calib' data-eye disabled>Calibrate</button>
+<button id='fs' data-eye>Full screen</button>
 </div>
 <div class='row'>
-<label class='opt'><input type='checkbox' id='showAll' checked> Points</label>
 <label class='opt'>Faces <select id='maxFaces'><option value='1'>1</option><option value='2' selected>2</option></select></label>
 <label class='opt'><input type='checkbox' id='eyeCtl'> Eye control</label>
 <label class='opt'><input type='checkbox' id='blinkClick'> Blink to click</label>
@@ -74,11 +80,38 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Liveness</span><span id='liveMsg'>Not started</span></div>
 </aside>
 </main>
+<div class='grid2'>
+<section class='card'>
+<h2 class='sec'>SETTINGS</h2>
+<div class='stat'><span>Camera resolution</span><select id='res'><option value='640x480'>640 × 480</option><option value='1280x720'>1280 × 720</option><option value='1920x1080'>1920 × 1080</option></select></div>
+<div class='stat'><span>Brightness</span><input type='range' id='bright' min='50' max='150' step='5' value='100'></div>
+<div class='stat'><span>Detection confidence</span><input type='range' id='conf' min='0.3' max='0.9' step='0.05' value='0.5'></div>
+<div class='stat'><span>Scanner speed</span><input type='range' id='speed' min='0.5' max='3' step='0.5' value='1'></div>
+<div class='stat'><span>Head sensitivity</span><input type='range' id='headSens' min='0.5' max='2' step='0.1' value='1'></div>
+<div class='stat'><span>Show face mesh</span><input type='checkbox' id='showMesh' checked></div>
+<div class='stat'><span>Show landmark points</span><input type='checkbox' id='showPoints'></div>
+<div class='stat'><span>Show iris rings</span><input type='checkbox' id='showIris' checked></div>
+<div class='stat'><span>Show corner brackets</span><input type='checkbox' id='showBrackets' checked></div>
+<p class='note'>Confidence changes reload the face model the next time you start. Settings are saved on this device.</p>
+</section>
+<section class='card'>
+<h2 class='sec'>SCAN HISTORY</h2>
+<p class='note'>Stored only on this device: start time, duration, face count, blinks and liveness result. No face images or landmarks are saved.</p>
+<div id='hist'></div>
+<div class='row'>
+<button id='expJson'>Export JSON</button>
+<button id='expCsv'>Export CSV</button>
+<button id='clearHist'>Clear history</button>
+</div>
+</section>
+</div>
 <div id='cursor'></div>
+<div id='toast'></div>
 <script type='module'>
 const VER='0.10.14';
 const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VER;
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history';
 const $=id=>document.getElementById(id);
 const video=$('video'),cv=$('overlay'),ctx=cv.getContext('2d');
 const head=$('head3d'),hctx=head.getContext('2d');
@@ -89,13 +122,19 @@ const REYE=[362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398,362]
 const LIPS=[61,146,91,181,84,17,314,405,321,375,291,308,324,318,402,317,14,87,178,88,95,61];
 const LBROW=[70,63,105,66,107,55,65,52,53,46];
 const RBROW=[300,293,334,296,336,285,295,282,283,276];
+const DEF={res:'1280x720',bright:100,conf:0.5,speed:1,headSens:1,showMesh:true,showPoints:false,showIris:true,showBrackets:true};
+function safeParse(s){try{return JSON.parse(s)||{};}catch(e){return {};}}
+let S=Object.assign({},DEF,safeParse(localStorage.getItem(SET_KEY)));
+function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(S));}catch(e){}}
 let landmarker=null,stream=null,raf=null,lastTs=-1,ASPECT=4/3,lastDraw=0;
 let presentSince=null,blinks=0,eyeClosed=false,baseline=null,idleOn=false,gazeBase=null,lastBlink=0;
 let smooth={yaw:0,pitch:0,roll:0};
 let cur={x:innerWidth/2,y:innerHeight/2},dwellEl=null,dwellMs=0;
 let live={on:false,list:[],i:0,hold:0,t0:0};
+let session=null;
 const setStatus=t=>{$('status').textContent=t;};
 function showErr(m){const el=$('err');el.style.display='block';el.textContent=m;setStatus('Error');}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.display='none';},2500);}
 window.addEventListener('error',e=>showErr('Page error: '+(e.message||e.error)));
 window.addEventListener('unhandledrejection',e=>showErr('Load error: '+((e.reason&&e.reason.message)||e.reason)));
 const d=(a,b)=>Math.hypot((a.x-b.x)*ASPECT,a.y-b.y);
@@ -105,23 +144,42 @@ function box(f){let minX=1,maxX=0,minY=1,maxY=0;for(const p of f){if(p.x<minX)mi
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function corners(x1,y1,x2,y2){const p=14,L=22,l=x1-p,t=y1-p,r=x2+p,b=y2+p;ctx.beginPath();[[l,t+L,l,t,l+L,t],[r-L,t,r,t,r,t+L],[r,b-L,r,b,r-L,b],[l+L,b,l,b,l,b-L]].forEach(s=>{ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.lineTo(s[4],s[5]);});ctx.stroke();}
 
+function applySettingsUI(){
+  $('res').value=S.res; $('bright').value=S.bright; $('conf').value=S.conf; $('speed').value=S.speed; $('headSens').value=S.headSens;
+  $('showMesh').checked=S.showMesh; $('showPoints').checked=S.showPoints; $('showIris').checked=S.showIris; $('showBrackets').checked=S.showBrackets;
+  video.style.filter='brightness('+S.bright+'%)';
+}
+['res','bright','speed','headSens','showMesh','showPoints','showIris','showBrackets'].forEach(k=>{
+  const el=$(k);
+  el.addEventListener(el.type==='range'?'input':'change',()=>{
+    S[k]=el.type==='checkbox'?el.checked:(k==='res'?el.value:Number(el.value));
+    if(k==='bright') video.style.filter='brightness('+S.bright+'%)';
+    saveSettings();
+  });
+});
+$('conf').addEventListener('change',()=>{S.conf=Number($('conf').value);saveSettings();closeLandmarker();});
+
+function closeLandmarker(){ if(landmarker){landmarker.close();landmarker=null;} }
+
 async function loadModel(){
   setStatus('Loading model…');
   const m=await import(BASE+'/vision_bundle.mjs');
   const files=await m.FilesetResolver.forVisionTasks(BASE+'/wasm');
-  landmarker=await m.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:Number($('maxFaces').value)});
+  landmarker=await m.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:Number($('maxFaces').value),minFaceDetectionConfidence:S.conf,minFacePresenceConfidence:S.conf,minTrackingConfidence:S.conf});
 }
 
 async function start(){
   $('start').disabled=true;
   $('err').style.display='none';
+  const [w,h]=S.res.split('x').map(Number);
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:w},height:{ideal:h}},audio:false});
     video.srcObject=stream; await video.play();
     ASPECT=video.videoWidth/video.videoHeight;
     cv.width=video.videoWidth; cv.height=video.videoHeight;
     $('stage').style.aspectRatio=video.videoWidth+' / '+video.videoHeight;
     if(!landmarker) await loadModel();
+    session={start:new Date().toISOString(),maxFaces:0,blinks0:blinks,live:'none'};
     $('stop').disabled=false; $('liveBtn').disabled=false; $('calib').disabled=false;
     setStatus('Scanning'); lastTs=-1; lastDraw=0; loop();
   }catch(e){ showErr('Could not start: '+(e&&e.message?e.message:e)); stop('Error'); }
@@ -136,8 +194,30 @@ function loop(){
   draw(landmarker.detectForVideo(video,now));
 }
 
+function loadHist(){try{return JSON.parse(localStorage.getItem(HIST_KEY))||[];}catch(e){return [];}}
+function saveHist(h){try{localStorage.setItem(HIST_KEY,JSON.stringify(h.slice(-50)));}catch(e){}}
+function endSession(){
+  if(!session) return;
+  const h=loadHist();
+  h.push({start:session.start,durationSec:Math.round((Date.now()-new Date(session.start).getTime())/1000),maxFaces:session.maxFaces,blinks:blinks-session.blinks0,liveness:session.live});
+  saveHist(h); session=null; renderHist();
+}
+function renderHist(){
+  const box=$('hist'); box.textContent='';
+  const list=loadHist().slice(-8).reverse();
+  if(!list.length){const p=document.createElement('p');p.className='note';p.textContent='No scans yet.';box.appendChild(p);return;}
+  for(const s of list){
+    const r=document.createElement('div'); r.className='stat';
+    const a=document.createElement('span'); a.textContent=new Date(s.start).toLocaleString();
+    const b=document.createElement('span'); b.textContent=s.durationSec+'s · faces '+s.maxFaces+' · blinks '+s.blinks+' · liveness '+s.liveness;
+    r.appendChild(a); r.appendChild(b); box.appendChild(r);
+  }
+}
+function download(name,type,text){const b=new Blob([text],{type:type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+
 function stop(msg){
   if(raf) cancelAnimationFrame(raf); raf=null;
+  endSession();
   if(stream) stream.getTracks().forEach(t=>t.stop());
   stream=null; video.srcObject=null;
   ctx.clearRect(0,0,cv.width,cv.height);
@@ -180,13 +260,13 @@ function liveMsg(t){ $('liveMsg').textContent=t||(live.on?'LOOK '+live.list[live
 function condMet(dir){ const y=smooth.yaw,p=smooth.pitch; return dir==='LEFT'?y>20:dir==='RIGHT'?y<-20:dir==='UP'?p<-10:p>10; }
 
 function updateLive(dt,now){
-  if(now-live.t0>45000){ live.on=false; liveMsg('Timed out. Press Liveness check to retry.'); setStatus('Liveness failed'); return; }
+  if(now-live.t0>45000){ live.on=false; liveMsg('Timed out. Press Liveness check to retry.'); setStatus('Liveness failed'); if(session) session.live='timed out'; toast('Liveness check timed out'); return; }
   const dir=live.list[live.i];
   if(condMet(dir)){
     live.hold+=dt;
     if(live.hold>=350){
       live.i++; live.hold=0;
-      if(live.i>=4){ live.on=false; liveMsg('Passed'); setStatus('Liveness passed'); return; }
+      if(live.i>=4){ live.on=false; liveMsg('Passed'); setStatus('Liveness passed'); if(session) session.live='passed'; toast('Liveness check passed'); return; }
     }
   } else live.hold=0;
   liveMsg();
@@ -210,6 +290,7 @@ function draw(res){
   ctx.clearRect(0,0,W,H);
   const faces=res.faceLandmarks||[];
   $('faces').textContent=faces.length;
+  if(session) session.maxFaces=Math.max(session.maxFaces,faces.length);
   const now=performance.now(), dt=Math.min(100,now-(lastDraw||now)); lastDraw=now;
   if(!faces.length){
     presentSince=null; baseline=null; gazeBase=null;
@@ -224,7 +305,7 @@ function draw(res){
   const f=faces[0];
   faces.forEach((g,fi)=>{
     const col=fi?'rgba(140,196,255,0.45)':'rgba(140,196,255,0.9)';
-    if(g.length>=478){
+    if(S.showMesh&&g.length>=478){
       ctx.strokeStyle=col; ctx.lineWidth=1.2;
       for(const path of [OVAL,LEYE,REYE,LIPS,LBROW,RBROW]){
         ctx.beginPath();
@@ -232,16 +313,17 @@ function draw(res){
         ctx.stroke();
       }
     }
-    if($('showAll').checked){ctx.fillStyle=col;for(const p of g){const q=P(p);ctx.fillRect(q[0],q[1],1.4,1.4);}}
+    if(S.showPoints){ctx.fillStyle=col;for(const p of g){const q=P(p);ctx.fillRect(q[0],q[1],1.4,1.4);}}
     const bb=box(g);
     const a=P({x:bb.maxX,y:bb.minY}), c=P({x:bb.minX,y:bb.maxY});
-    ctx.strokeStyle='#8cc4ff'; ctx.lineWidth=2; corners(a[0],a[1],c[0],c[1]);
+    if(S.showBrackets){ctx.strokeStyle='#8cc4ff'; ctx.lineWidth=2; corners(a[0],a[1],c[0],c[1]);}
     if(fi===0){
-      const sy=a[1]+((now/2500)%1)*(c[1]-a[1]);
+      const period=2500/S.speed;
+      const sy=a[1]+((now/period)%1)*(c[1]-a[1]);
       ctx.fillStyle='rgba(140,196,255,0.35)'; ctx.fillRect(a[0],sy,c[0]-a[0],2);
     }
     ctx.fillStyle='#8cc4ff'; ctx.font='12px monospace'; ctx.fillText('FACE '+(fi+1),a[0],a[1]-20);
-    if(g.length>=478){
+    if(S.showIris&&g.length>=478){
       for(const [ci,ri] of [[468,469],[473,474]]){
         const o=P(g[ci]), e=P(g[ri]);
         ctx.beginPath();ctx.arc(o[0],o[1],Math.hypot(e[0]-o[0],e[1]-o[1]),0,Math.PI*2);
@@ -258,7 +340,7 @@ function draw(res){
   const tilt=(f[1].y-mid(f[10],f[152]).y)/Math.abs(f[152].y-f[10].y);
   const roll=Math.atan2(f[263].y-f[33].y,(f[263].x-f[33].x)*ASPECT)*180/Math.PI;
   if(!baseline) baseline={nose,tilt,roll};
-  const tY=(nose-baseline.nose)*180, tP=(tilt-baseline.tilt)*180, tR=roll-baseline.roll;
+  const tY=(nose-baseline.nose)*180*S.headSens, tP=(tilt-baseline.tilt)*180*S.headSens, tR=roll-baseline.roll;
   smooth.yaw+=(tY-smooth.yaw)*0.25; smooth.pitch+=(tP-smooth.pitch)*0.25; smooth.roll+=(tR-smooth.roll)*0.25;
   $('yaw').textContent=smooth.yaw.toFixed(0)+'°';
   $('pitch').textContent=smooth.pitch.toFixed(0)+'°';
@@ -341,11 +423,23 @@ $('liveBtn').onclick=()=>{
 };
 $('calib').onclick=()=>{ baseline=null; gazeBase=null; setStatus('Recalibrating: look straight ahead'); };
 $('eyeCtl').onchange=()=>{ if(!$('eyeCtl').checked) hideCursor(); };
+$('fs').onclick=()=>{
+  if(document.fullscreenElement){document.exitFullscreen();return;}
+  $('stage').requestFullscreen().catch(e=>showErr('Full screen not available: '+(e&&e.message?e.message:e)));
+};
 $('maxFaces').onchange=()=>{
   if(stream) stop('Face limit changed. Press Start again.');
-  if(landmarker){landmarker.close();landmarker=null;}
+  closeLandmarker();
 };
+$('expJson').onclick=()=>download('mior-scan-history.json','application/json',JSON.stringify(loadHist(),null,2));
+$('expCsv').onclick=()=>{
+  const rows=['start,durationSec,maxFaces,blinks,liveness'].concat(loadHist().map(s=>[s.start,s.durationSec,s.maxFaces,s.blinks,s.liveness].join(',')));
+  download('mior-scan-history.csv','text/csv',rows.join('\n'));
+};
+$('clearHist').onclick=()=>{ if(confirm('Clear all scan history saved on this device?')){ saveHist([]); renderHist(); toast('History cleared'); } };
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&stream) stop('Paused: the page was hidden.'); });
+applySettingsUI();
+renderHist();
 idle();
 </script>
 </body>

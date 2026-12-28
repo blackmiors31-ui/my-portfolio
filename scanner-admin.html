@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>Scanner admin · MIOR</title>
+<style>
+:root{--bg:#0b1f3a;--panel:#12305a;--line:#1d4478;--accent:#1877f2;--hi:#8cc4ff;--text:#fff;--muted:#9fb8d6;--red:#e41e3f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--hi)}
+.wrap{max-width:640px;margin:20px auto;padding:0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+h2{font-size:14px;letter-spacing:.2em;color:var(--hi);margin:0 0 12px}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+input,select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+input[type=text],input[type=email],input[type=password]{width:100%}
+button{background:transparent;color:var(--hi);border:1px solid var(--hi);padding:10px 18px;border-radius:30px;cursor:pointer;font:inherit;margin-top:12px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+#msg{min-height:1.4em;color:var(--hi);margin-top:10px;font-size:14px}
+#msg.bad{color:#ffb3c0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>SCANNER ADMIN</h1><span id='who' class='note'></span></header>
+<main class='wrap'>
+<section id='login' class='card'>
+<h2>ADMIN SIGN IN</h2>
+<input id='email' type='email' placeholder='Admin email' autocomplete='username'>
+<div style='height:8px'></div>
+<input id='pw' type='password' placeholder='Password' autocomplete='current-password'>
+<div class='row'><button id='signin' class='primary'>Sign in</button></div>
+<p class='note'>Only accounts listed as admins can see or change these settings.</p>
+</section>
+<section id='panel' class='card' hidden>
+<h2>SCANNER SETTINGS</h2>
+<label>Camera resolution <select id='res'><option value='640x480'>640 × 480</option><option value='1280x720'>1280 × 720</option><option value='1920x1080'>1920 × 1080</option></select></label>
+<label>Detection confidence <input id='conf' type='number' min='0.3' max='0.9' step='0.05'></label>
+<label>Scanner speed <input id='speed' type='number' min='0.5' max='3' step='0.5'></label>
+<label>Head sensitivity <input id='headSens' type='number' min='0.5' max='2' step='0.1'></label>
+<label>Eye dwell time (ms) <input id='dwell' type='number' min='400' max='2500' step='100'></label>
+<label>Cursor smoothing <input id='smooth' type='number' min='0.1' max='0.6' step='0.05'></label>
+<label>Eye control allowed <input id='eyeAllowed' type='checkbox'></label>
+<label>Blink to click allowed <input id='blinkAllowed' type='checkbox'></label>
+<label>Liveness check required at sign-in <input id='liveRequired' type='checkbox'></label>
+<div class='row'><button id='save' class='primary'>Save settings</button> <button id='signout'>Sign out</button></div>
+<p id='msg'></p>
+<p class='note'>These settings are stored in the admin database. Changes apply to the scanner once it reads them.</p>
+</section>
+</main>
+<script type='module'>
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const sb = createClient('https://iktmuihsxjmdqzuijoqg.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y');
+const $ = id => document.getElementById(id);
+const KEY = 'scanner-defaults';
+const msg = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'bad' : ''; };
+let user = null;
+
+function fill(v) {
+  v = v || {};
+  $('res').value = v.res || '1280x720';
+  $('conf').value = v.conf ?? 0.5;
+  $('speed').value = v.speed ?? 1;
+  $('headSens').value = v.headSens ?? 1;
+  $('dwell').value = v.dwell ?? 1000;
+  $('smooth').value = v.smooth ?? 0.3;
+  $('eyeAllowed').checked = v.eyeAllowed !== false;
+  $('blinkAllowed').checked = v.blinkAllowed !== false;
+  $('liveRequired').checked = !!v.liveRequired;
+}
+
+async function show() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $('login').hidden = false; $('panel').hidden = true; $('who').textContent = ''; return; }
+  user = data.session.user;
+  const { data: adm } = await sb.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
+  if (!adm) {
+    await sb.auth.signOut();
+    $('login').hidden = false; $('panel').hidden = true;
+    msg('This account is not an admin.', true);
+    return;
+  }
+  const { data: row, error } = await sb.from('scanner_settings').select('value').eq('key', KEY).maybeSingle();
+  if (error) { msg('Could not load settings: ' + error.message, true); }
+  fill(row ? row.value : null);
+  $('login').hidden = true; $('panel').hidden = false;
+  $('who').textContent = user.email;
+}
+
+$('signin').onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
+  if (error) { msg('Sign-in failed: ' + error.message, true); return; }
+  $('pw').value = '';
+  show();
+};
+$('signout').onclick = async () => { await sb.auth.signOut(); msg('Signed out.'); show(); };
+$('save').onclick = async () => {
+  const value = {
+    res: $('res').value,
+    conf: Number($('conf').value),
+    speed: Number($('speed').value),
+    headSens: Number($('headSens').value),
+    dwell: Number($('dwell').value),
+    smooth: Number($('smooth').value),
+    eyeAllowed: $('eyeAllowed').checked,
+    blinkAllowed: $('blinkAllowed').checked,
+    liveRequired: $('liveRequired').checked
+  };
+  const { error } = await sb.from('scanner_settings').upsert({ key: KEY, value, updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+  msg(error ? 'Save failed: ' + error.message : 'Settings saved.', !!error);
+};
+sb.auth.onAuthStateChange(() => show());
+show();
+</script>
+</body>
+</html>

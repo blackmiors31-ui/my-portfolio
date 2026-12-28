@@ -75,6 +75,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <label class='opt'><input type='checkbox' id='eyeCtl'> Eye control</label>
 <label class='opt'><input type='checkbox' id='blinkClick'> Blink to click</label>
 <label class='opt'><input type='checkbox' id='fingerCtl'> Finger control</label>
+<button id='voiceBtn' data-eye>Voice: off</button>
 <label class='opt'>Gain <input type='range' id='gain' min='2' max='8' step='0.5' value='4'></label>
 </div>
 <p class='note'>Eye control: after Calibrate, move your eyes to aim the cursor and hold it on a button to press it. Detection and tracking only. Nothing is recorded, stored or uploaded, and this page does not identify anyone. The liveness prompts are a usability check, not anti-spoofing.</p>
@@ -548,6 +549,39 @@ handBar.addEventListener('click',e=>{
   if(t==='settings'){ document.querySelector('.grid2').scrollIntoView({behavior:'smooth'}); return; }
   $(t).click();
 });
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.speak(u);}catch(e){}}
+function toggleVoice(){
+  if(!SR){ setStatus('Voice not supported in this browser'); return; }
+  if(rec){ const r=rec; rec=null; r.stop(); $('voiceBtn').textContent='Voice: off'; speak('Voice off'); return; }
+  rec=new SR(); rec.continuous=true; rec.interimResults=false; rec.lang='en-US';
+  rec.onresult=ev=>{ const t=ev.results[ev.results.length-1][0].transcript.toLowerCase().trim(); handleVoice(t); };
+  rec.onend=()=>{ if(rec){ try{rec.start();}catch(e){} } };
+  rec.onerror=ev=>{ if(ev.error!=='no-speech') toast('Voice: '+ev.error); };
+  try{ rec.start(); }catch(e){ toast('Voice could not start'); rec=null; return; }
+  $('voiceBtn').textContent='Voice: on'; speak('Voice on. Say a command.');
+}
+function fingerSet(on){ $('fingerCtl').checked=on; $('fingerCtl').dispatchEvent(new Event('change')); }
+function handleVoice(t){
+  const cmds=[
+    [/\bstop\b|\bhalt\b/, ()=>$('stop').click(), 'Stopping'],
+    [/\bstart\b|\bbegin\b/, ()=>$('start').click(), 'Starting'],
+    [/liveness|live check|check me/, ()=>$('liveBtn').click(), 'Running liveness check'],
+    [/calibrat/, ()=>$('calib').click(), 'Calibrating'],
+    [/full ?screen/, ()=>$('fs').click(), 'Full screen'],
+    [/finger (on|control on)/, ()=>fingerSet(true), 'Finger control on'],
+    [/finger (off|control off)/, ()=>fingerSet(false), 'Finger control off'],
+    [/eye (on|control on)/, ()=>{ $('eyeCtl').checked=true; }, 'Eye control on'],
+    [/eye (off|control off)/, ()=>{ $('eyeCtl').checked=false; hideCursor(); }, 'Eye control off'],
+    [/setting/, ()=>document.querySelector('.grid2').scrollIntoView({behavior:'smooth'}), 'Opening settings'],
+    [/history/, ()=>$('hist').scrollIntoView({behavior:'smooth'}), 'Showing history'],
+    [/colou?r|blue mode|dark mode/, ()=>$('mode').click(), 'Changing colour mode'],
+  ];
+  for(const [re,fn,say] of cmds){ if(re.test(t)){ fn(); setStatus('Voice: '+say); speak(say); return; } }
+  setStatus('Heard: '+t); speak("Sorry, I didn't understand that");
+}
+$('voiceBtn').onclick=toggleVoice;
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

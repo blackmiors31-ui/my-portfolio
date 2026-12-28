@@ -3,31 +3,33 @@
 <head>
 <meta charset='UTF-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-<title>Face Scanner · Phase 1</title>
+<title>Face Scanner · MIOR</title>
 <style>
-:root{--bg:#03070d;--panel:#0a1520;--cyan:#5ffff6;--mag:#ff3df2;--dim:#4f7280;--text:#d6f5f4}
+:root{--bg:#0b1f3a;--panel:#12305a;--line:#1d4478;--accent:#1877f2;--hi:#8cc4ff;--text:#ffffff;--red:#e41e3f}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#0b2a38,var(--bg) 60%);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
-header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid #123745}
-h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--cyan);text-shadow:0 0 14px var(--cyan)}
-#status{font-size:13px;color:var(--mag)}
-#err{display:none;background:#2a0710;color:#ff8a9a;border:1px solid #ff3d6e;border-radius:10px;margin:12px 16px 0;padding:12px;font:13px/1.5 monospace;white-space:pre-wrap;word-break:break-word;max-width:1200px}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#15365f,var(--bg) 65%);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--hi)}
+#status{font-size:13px;color:var(--hi)}
+#err{display:none;background:rgba(228,30,63,.15);color:#ffb3c0;border:1px solid var(--red);border-radius:12px;margin:12px 16px 0;padding:12px;font:13px/1.5 monospace;white-space:pre-wrap;word-break:break-word;max-width:1200px}
 .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1200px;margin:0 auto}
 @media (max-width:820px){.grid{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid #17394a;border-radius:14px;padding:14px;min-width:0}
-.stage{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+.stage{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden}
 video,canvas.ov{position:absolute;inset:0;width:100%;height:100%}
 video{object-fit:cover;transform:scaleX(-1)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
-button{background:transparent;color:var(--cyan);border:1px solid var(--cyan);padding:10px 18px;border-radius:999px;cursor:pointer;font:inherit;letter-spacing:.08em}
-button.primary{background:var(--cyan);color:#021014}
+button{background:transparent;color:var(--hi);border:1px solid var(--hi);padding:10px 18px;border-radius:30px;cursor:pointer;font:inherit}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button:disabled{opacity:.35;cursor:not-allowed}
+button.flash{outline:2px solid var(--hi);outline-offset:3px}
 label.opt{font-size:13px;display:flex;align-items:center;gap:6px}
-select{background:#06121a;color:var(--text);border:1px solid #17394a;border-radius:8px;padding:6px}
-#head3d{width:100%;height:auto;display:block;background:#02080d;border-radius:10px}
-.stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #112a36;font-size:14px;font-variant-numeric:tabular-nums}
-.stat span:last-child{color:var(--cyan);text-align:right}
-.note{font-size:12px;color:var(--dim);line-height:1.5;margin:10px 0 0}
+select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px}
+#head3d{width:100%;height:auto;display:block;background:var(--bg);border-radius:12px}
+.stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--hi);text-align:right}
+.note{font-size:12px;color:#9fb8d6;line-height:1.5;margin:10px 0 0}
+#cursor{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--hi);border-radius:50%;pointer-events:none;display:none;z-index:999;background:rgba(24,119,242,0)}
 </style>
 </head>
 <body>
@@ -40,12 +42,19 @@ select{background:#06121a;color:var(--text);border:1px solid #17394a;border-radi
 <canvas id='overlay' class='ov'></canvas>
 </div>
 <div class='row'>
-<button id='start' class='primary'>Start scan</button>
-<button id='stop' disabled>Stop</button>
-<label class='opt'><input type='checkbox' id='showAll' checked> All 478 points</label>
-<label class='opt'>Faces <select id='maxFaces'><option value='1'>1</option><option value='2' selected>2</option></select></label>
+<button id='start' class='primary' data-eye>Start scan</button>
+<button id='stop' data-eye disabled>Stop</button>
+<button id='liveBtn' data-eye disabled>Liveness check</button>
+<button id='calib' data-eye disabled>Calibrate</button>
 </div>
-<p class='note'>Detection and tracking only. Nothing is recorded, stored or uploaded, and this page does not identify anyone. The camera runs only after you press Start. Look straight ahead when you start: that position is used as the zero point for head angles.</p>
+<div class='row'>
+<label class='opt'><input type='checkbox' id='showAll' checked> Points</label>
+<label class='opt'>Faces <select id='maxFaces'><option value='1'>1</option><option value='2' selected>2</option></select></label>
+<label class='opt'><input type='checkbox' id='eyeCtl'> Eye control</label>
+<label class='opt'><input type='checkbox' id='blinkClick'> Blink to click</label>
+<label class='opt'>Gain <input type='range' id='gain' min='2' max='8' step='0.5' value='4'></label>
+</div>
+<p class='note'>Eye control: after Calibrate, move your eyes to aim the cursor and hold it on a button for one second to press it. Detection and tracking only. Nothing is recorded, stored or uploaded, and this page does not identify anyone. The liveness prompts are a usability check, not anti-spoofing.</p>
 </section>
 <aside class='card'>
 <canvas id='head3d' width='400' height='260'></canvas>
@@ -62,8 +71,10 @@ select{background:#06121a;color:var(--text);border:1px solid #17394a;border-radi
 <div class='stat'><span>Eyes</span><span id='eyeState'>–</span></div>
 <div class='stat'><span>Blinks</span><span id='blinks'>0</span></div>
 <div class='stat'><span>Gaze</span><span id='gaze'>–</span></div>
+<div class='stat'><span>Liveness</span><span id='liveMsg'>Not started</span></div>
 </aside>
 </main>
+<div id='cursor'></div>
 <script type='module'>
 const VER='0.10.14';
 const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VER;
@@ -71,16 +82,28 @@ const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/fac
 const $=id=>document.getElementById(id);
 const video=$('video'),cv=$('overlay'),ctx=cv.getContext('2d');
 const head=$('head3d'),hctx=head.getContext('2d');
-let landmarker=null,stream=null,raf=null,lastTs=-1,ASPECT=4/3;
-let presentSince=null,blinks=0,eyeClosed=false,baseline=null,idleOn=false;
+const cursor=$('cursor');
+const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10];
+const LEYE=[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,33];
+const REYE=[362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398,362];
+const LIPS=[61,146,91,181,84,17,314,405,321,375,291,308,324,318,402,317,14,87,178,88,95,61];
+const LBROW=[70,63,105,66,107,55,65,52,53,46];
+const RBROW=[300,293,334,296,336,285,295,282,283,276];
+let landmarker=null,stream=null,raf=null,lastTs=-1,ASPECT=4/3,lastDraw=0;
+let presentSince=null,blinks=0,eyeClosed=false,baseline=null,idleOn=false,gazeBase=null,lastBlink=0;
 let smooth={yaw:0,pitch:0,roll:0};
+let cur={x:innerWidth/2,y:innerHeight/2},dwellEl=null,dwellMs=0;
+let live={on:false,list:[],i:0,hold:0,t0:0};
 const setStatus=t=>{$('status').textContent=t;};
 function showErr(m){const el=$('err');el.style.display='block';el.textContent=m;setStatus('Error');}
 window.addEventListener('error',e=>showErr('Page error: '+(e.message||e.error)));
 window.addEventListener('unhandledrejection',e=>showErr('Load error: '+((e.reason&&e.reason.message)||e.reason)));
 const d=(a,b)=>Math.hypot((a.x-b.x)*ASPECT,a.y-b.y);
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function box(f){let minX=1,maxX=0,minY=1,maxY=0;for(const p of f){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}return{minX,maxX,minY,maxY};}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function corners(x1,y1,x2,y2){const p=14,L=22,l=x1-p,t=y1-p,r=x2+p,b=y2+p;ctx.beginPath();[[l,t+L,l,t,l+L,t],[r-L,t,r,t,r,t+L],[r,b-L,r,b,r-L,b],[l+L,b,l,b,l,b-L]].forEach(s=>{ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.lineTo(s[4],s[5]);});ctx.stroke();}
 
 async function loadModel(){
   setStatus('Loading model…');
@@ -99,7 +122,8 @@ async function start(){
     cv.width=video.videoWidth; cv.height=video.videoHeight;
     $('stage').style.aspectRatio=video.videoWidth+' / '+video.videoHeight;
     if(!landmarker) await loadModel();
-    $('stop').disabled=false; setStatus('Scanning'); lastTs=-1; loop();
+    $('stop').disabled=false; $('liveBtn').disabled=false; $('calib').disabled=false;
+    setStatus('Scanning'); lastTs=-1; lastDraw=0; loop();
   }catch(e){ showErr('Could not start: '+(e&&e.message?e.message:e)); stop('Error'); }
 }
 
@@ -117,18 +141,68 @@ function stop(msg){
   if(stream) stream.getTracks().forEach(t=>t.stop());
   stream=null; video.srcObject=null;
   ctx.clearRect(0,0,cv.width,cv.height);
-  presentSince=null; blinks=0; eyeClosed=false; baseline=null; smooth={yaw:0,pitch:0,roll:0};
-  $('start').disabled=false; $('stop').disabled=true;
-  $('blinks').textContent='0';
+  presentSince=null; blinks=0; eyeClosed=false; baseline=null; gazeBase=null; smooth={yaw:0,pitch:0,roll:0};
+  live={on:false,list:[],i:0,hold:0,t0:0};
+  $('start').disabled=false; $('stop').disabled=true; $('liveBtn').disabled=true; $('calib').disabled=true;
+  $('blinks').textContent='0'; $('liveMsg').textContent='Not started';
+  hideCursor();
   setStatus(msg||'Stopped. Nothing was saved.');
   if(!idleOn) idle();
 }
 
-function idle(){
-  if(stream){idleOn=false;return;}
-  idleOn=true;
-  drawHead(Math.sin(performance.now()/2000)*12,0,0,true);
-  requestAnimationFrame(idle);
+function hideCursor(){cursor.style.display='none';dwellEl=null;dwellMs=0;}
+
+function activate(el){
+  el.classList.add('flash');
+  setTimeout(()=>el.classList.remove('flash'),300);
+  el.click();
+}
+
+function moveCursor(gx,gy,dt,now,blink){
+  const g=+$('gain').value;
+  const tx=clamp(innerWidth/2-(gx-gazeBase.x)*g*innerWidth,0,innerWidth);
+  const ty=clamp(innerHeight/2+(gy-gazeBase.y)*g*innerHeight,0,innerHeight);
+  cur.x+=(tx-cur.x)*0.3; cur.y+=(ty-cur.y)*0.3;
+  cursor.style.display='block'; cursor.style.left=cur.x+'px'; cursor.style.top=cur.y+'px';
+  const el=document.elementFromPoint(cur.x,cur.y);
+  const target=el&&el.closest?el.closest('[data-eye]'):null;
+  if(target!==dwellEl){dwellEl=target;dwellMs=0;}
+  if(target){
+    dwellMs+=dt;
+    cursor.style.background='rgba(24,119,242,'+Math.min(1,dwellMs/1000).toFixed(2)+')';
+    if(dwellMs>=1000){dwellMs=0;activate(target);}
+  } else cursor.style.background='rgba(24,119,242,0)';
+  if(blink&&target&&$('blinkClick').checked&&now-lastBlink>800){lastBlink=now;activate(target);}
+}
+
+function liveMsg(t){ $('liveMsg').textContent=t||(live.on?'LOOK '+live.list[live.i]:(live.i>=4?'Passed':'Not started')); }
+
+function condMet(dir){ const y=smooth.yaw,p=smooth.pitch; return dir==='LEFT'?y>20:dir==='RIGHT'?y<-20:dir==='UP'?p<-10:p>10; }
+
+function updateLive(dt,now){
+  if(now-live.t0>45000){ live.on=false; liveMsg('Timed out. Press Liveness check to retry.'); setStatus('Liveness failed'); return; }
+  const dir=live.list[live.i];
+  if(condMet(dir)){
+    live.hold+=dt;
+    if(live.hold>=350){
+      live.i++; live.hold=0;
+      if(live.i>=4){ live.on=false; liveMsg('Passed'); setStatus('Liveness passed'); return; }
+    }
+  } else live.hold=0;
+  liveMsg();
+  drawLiveHud(live.list[live.i]);
+}
+
+function drawLiveHud(dir){
+  const W=cv.width,H=cv.height;
+  const pos={LEFT:[0.12,0.5],RIGHT:[0.88,0.5],UP:[0.5,0.12],DOWN:[0.5,0.88]};
+  ctx.font='bold 16px system-ui,sans-serif'; ctx.textAlign='center';
+  for(const k of ['LEFT','RIGHT','UP','DOWN']){
+    const done=live.list.indexOf(k)<live.i, active=k===dir;
+    ctx.fillStyle=active?'#8cc4ff':done?'#1877f2':'rgba(140,196,255,0.35)';
+    ctx.fillText((done?'✓ ':'')+'LOOK '+k,pos[k][0]*W,pos[k][1]*H);
+  }
+  ctx.textAlign='start';
 }
 
 function draw(res){
@@ -136,34 +210,47 @@ function draw(res){
   ctx.clearRect(0,0,W,H);
   const faces=res.faceLandmarks||[];
   $('faces').textContent=faces.length;
+  const now=performance.now(), dt=Math.min(100,now-(lastDraw||now)); lastDraw=now;
   if(!faces.length){
-    presentSince=null; baseline=null;
+    presentSince=null; baseline=null; gazeBase=null;
     ['presence','visible','size','sizeHint','yaw','pitch','roll','ear','eyeState','gaze'].forEach(k=>$(k).textContent='–');
-    setStatus('No face in view');
-    drawHead(0,0,0,true);
+    setStatus('No face in view'); drawHead(0,0,0,true); hideCursor();
+    if(live.on) liveMsg('Face lost. Look at the camera.');
     return;
   }
-  if(presentSince===null) presentSince=performance.now();
-  $('presence').textContent=((performance.now()-presentSince)/1000).toFixed(1)+' s';
+  if(presentSince===null) presentSince=now;
+  $('presence').textContent=((now-presentSince)/1000).toFixed(1)+' s';
   const P=p=>[(1-p.x)*W,p.y*H];
-  const showAll=$('showAll').checked;
-  faces.forEach((f,fi)=>{
-    const col=fi?'#ff3df2':'#5ffff6';
-    if(showAll){ctx.fillStyle=col;for(const p of f){const q=P(p);ctx.fillRect(q[0],q[1],1.5,1.5);}}
-    const b=box(f);
-    const a=P({x:b.maxX,y:b.minY}), c=P({x:b.minX,y:b.maxY});
-    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(a[0],a[1],c[0]-a[0],c[1]-a[1]);
-    ctx.fillStyle=col;ctx.font='12px monospace';ctx.fillText('FACE '+(fi+1),a[0],a[1]-6);
-    if(f.length>=478){
+  const f=faces[0];
+  faces.forEach((g,fi)=>{
+    const col=fi?'rgba(140,196,255,0.45)':'rgba(140,196,255,0.9)';
+    if(g.length>=478){
+      ctx.strokeStyle=col; ctx.lineWidth=1.2;
+      for(const path of [OVAL,LEYE,REYE,LIPS,LBROW,RBROW]){
+        ctx.beginPath();
+        path.forEach((idx,k)=>{const q=P(g[idx]);if(k)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);});
+        ctx.stroke();
+      }
+    }
+    if($('showAll').checked){ctx.fillStyle=col;for(const p of g){const q=P(p);ctx.fillRect(q[0],q[1],1.4,1.4);}}
+    const bb=box(g);
+    const a=P({x:bb.maxX,y:bb.minY}), c=P({x:bb.minX,y:bb.maxY});
+    ctx.strokeStyle='#8cc4ff'; ctx.lineWidth=2; corners(a[0],a[1],c[0],c[1]);
+    if(fi===0){
+      const sy=a[1]+((now/2500)%1)*(c[1]-a[1]);
+      ctx.fillStyle='rgba(140,196,255,0.35)'; ctx.fillRect(a[0],sy,c[0]-a[0],2);
+    }
+    ctx.fillStyle='#8cc4ff'; ctx.font='12px monospace'; ctx.fillText('FACE '+(fi+1),a[0],a[1]-20);
+    if(g.length>=478){
       for(const [ci,ri] of [[468,469],[473,474]]){
-        const o=P(f[ci]), e=P(f[ri]);
+        const o=P(g[ci]), e=P(g[ri]);
         ctx.beginPath();ctx.arc(o[0],o[1],Math.hypot(e[0]-o[0],e[1]-o[1]),0,Math.PI*2);
         ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.stroke();
       }
     }
   });
-  const f=faces[0], b=box(f), width=b.maxX-b.minX;
-  const full=b.minX>0.005&&b.maxX<0.995&&b.minY>0.005&&b.maxY<0.995;
+  const b0=box(f), width=b0.maxX-b0.minX;
+  const full=b0.minX>0.005&&b0.maxX<0.995&&b0.minY>0.005&&b0.maxY<0.995;
   $('visible').textContent=full?'Yes':'Partly out';
   $('size').textContent=(width*100).toFixed(0)+'% of frame';
   $('sizeHint').textContent=width<0.2?'Move closer':width>0.6?'Move back':'Good';
@@ -179,20 +266,34 @@ function draw(res){
   const ear=(t,bt,l,r)=>d(f[t],f[bt])/d(f[l],f[r]);
   const eo=(ear(159,145,33,133)+ear(386,374,362,263))/2;
   const closed=eo<0.18;
-  if(closed&&!eyeClosed) blinks++;
+  const blinkNow=closed&&!eyeClosed;
+  if(blinkNow) blinks++;
   eyeClosed=closed;
   $('ear').textContent=eo.toFixed(2);
   $('eyeState').textContent=closed?'Closed':'Open';
   $('blinks').textContent=blinks;
+  let gx=0,gy=0,hasGaze=false;
   if(f.length>=478){
-    const gx=((f[468].x-f[33].x)/(f[133].x-f[33].x)+(f[473].x-f[362].x)/(f[263].x-f[362].x))/2-0.5;
-    const gy=((f[468].y-mid(f[159],f[145]).y)/(f[145].y-f[159].y)+(f[473].y-mid(f[386],f[374]).y)/(f[374].y-f[386].y))/2;
-    const h=gx>0.08?'screen left':gx<-0.08?'screen right':'centre';
-    const v=gy>0.08?'down':gy<-0.08?'up':'';
-    $('gaze').textContent=h+(v?' · '+v:'');
+    gx=((f[468].x-f[33].x)/(f[133].x-f[33].x)+(f[473].x-f[362].x)/(f[263].x-f[362].x))/2-0.5;
+    gy=((f[468].y-mid(f[159],f[145]).y)/(f[145].y-f[159].y)+(f[473].y-mid(f[386],f[374]).y)/(f[374].y-f[386].y))/2;
+    hasGaze=true;
+    if(!gazeBase) gazeBase={x:gx,y:gy};
+    const h=gx-gazeBase.x, v=gy-gazeBase.y;
+    const hw=h>0.08?'screen left':h<-0.08?'screen right':'centre';
+    const vw=v>0.08?'down':v<-0.08?'up':'';
+    $('gaze').textContent=hw+(vw?' · '+vw:'');
   }
-  setStatus('Tracking');
+  if(hasGaze&&$('eyeCtl').checked) moveCursor(gx,gy,dt,now,blinkNow);
+  if(live.on) updateLive(dt,now);
+  setStatus(live.on?'Liveness check':'Tracking');
   drawHead(smooth.yaw,smooth.pitch,smooth.roll,false);
+}
+
+function idle(){
+  if(stream){idleOn=false;return;}
+  idleOn=true;
+  drawHead(Math.sin(performance.now()/2000)*12,0,0,true);
+  requestAnimationFrame(idle);
 }
 
 function drawHead(yaw,pitch,roll,isIdle){
@@ -215,24 +316,31 @@ function drawHead(yaw,pitch,roll,isIdle){
   for(const pts of lines){
     for(let i=0;i<pts.length-1;i++){
       const a=pts[i],b=pts[i+1],z=(a.z+b.z)/2;
-      hctx.strokeStyle='rgba(95,255,246,'+(isIdle?0.12:0.15+0.55*(z+1)/2).toFixed(3)+')';
+      hctx.strokeStyle='rgba(140,196,255,'+(isIdle?0.12:0.15+0.55*(z+1)/2).toFixed(3)+')';
       hctx.lineWidth=1;hctx.beginPath();hctx.moveTo(a.x,a.y);hctx.lineTo(b.x,b.y);hctx.stroke();
     }
   }
   for(const dth of [-0.4,0.4]){
     const e=surf(0.2,Math.PI/2+dth);
     if(e.z<0) continue;
-    hctx.strokeStyle=isIdle?'rgba(255,61,242,0.3)':'rgba(255,61,242,0.95)';
+    hctx.strokeStyle=isIdle?'rgba(24,119,242,0.35)':'rgba(24,119,242,0.95)';
     hctx.fillStyle=hctx.strokeStyle;
     hctx.beginPath();hctx.arc(e.x,e.y,7,0,Math.PI*2);hctx.stroke();
     hctx.beginPath();hctx.arc(e.x,e.y,2,0,Math.PI*2);hctx.fill();
   }
   const sweep=cy+Math.sin(performance.now()/700)*s;
-  hctx.fillStyle='rgba(95,255,246,0.10)';hctx.fillRect(0,sweep,W,2);
+  hctx.fillStyle='rgba(140,196,255,0.12)';hctx.fillRect(0,sweep,W,2);
 }
 
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
+$('liveBtn').onclick=()=>{
+  if(!stream){setStatus('Start the scan first');return;}
+  live={on:true,list:shuffle(['LEFT','RIGHT','UP','DOWN']),i:0,hold:0,t0:performance.now()};
+  liveMsg(); setStatus('Liveness check');
+};
+$('calib').onclick=()=>{ baseline=null; gazeBase=null; setStatus('Recalibrating: look straight ahead'); };
+$('eyeCtl').onchange=()=>{ if(!$('eyeCtl').checked) hideCursor(); };
 $('maxFaces').onchange=()=>{
   if(stream) stop('Face limit changed. Press Start again.');
   if(landmarker){landmarker.close();landmarker=null;}

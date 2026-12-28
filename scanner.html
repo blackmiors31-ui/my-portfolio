@@ -60,6 +60,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <label class='opt'>Faces <select id='maxFaces'><option value='1'>1</option><option value='2' selected>2</option></select></label>
 <label class='opt'><input type='checkbox' id='eyeCtl'> Eye control</label>
 <label class='opt'><input type='checkbox' id='blinkClick'> Blink to click</label>
+<label class='opt'><input type='checkbox' id='fingerCtl'> Finger control</label>
 <label class='opt'>Gain <input type='range' id='gain' min='2' max='8' step='0.5' value='4'></label>
 </div>
 <p class='note'>Eye control: after Calibrate, move your eyes to aim the cursor and hold it on a button to press it. Detection and tracking only. Nothing is recorded, stored or uploaded, and this page does not identify anyone. The liveness prompts are a usability check, not anti-spoofing.</p>
@@ -116,6 +117,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 const VER='0.10.14';
 const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VER;
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const HAND_MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history', MODE_KEY='mior-scanner-mode';
 const SB_URL='https://iktmuihsxjmdqzuijoqg.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y';
@@ -135,6 +137,7 @@ function safeParse(s){try{return JSON.parse(s)||{};}catch(e){return {};}}
 let S=Object.assign({},DEF,safeParse(localStorage.getItem(SET_KEY)));
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(S));}catch(e){}}
 let landmarker=null,stream=null,raf=null,lastTs=-1,ASPECT=4/3,lastDraw=0;
+let handLm=null,fingerCur=null,fingerEl=null,fingerDwell=0,lastPinch=0,lastFT=0;
 let presentSince=null,blinks=0,eyeClosed=false,baseline=null,idleOn=false,gazeBase=null,lastBlink=0;
 let smooth={yaw:0,pitch:0,roll:0};
 let cur={x:innerWidth/2,y:innerHeight/2},dwellEl=null,dwellMs=0;
@@ -182,13 +185,14 @@ function applySettingsUI(){
 $('resetSet').onclick=()=>{ S=Object.assign({},DEF); saveSettings(); applySettingsUI(); toast('Settings reset to defaults'); };
 $('conf').addEventListener('change',()=>{S.conf=Number($('conf').value);saveSettings();closeLandmarker();});
 
-function closeLandmarker(){ if(landmarker){landmarker.close();landmarker=null;} }
+function closeLandmarker(){ if(landmarker){landmarker.close();landmarker=null;} if(handLm){handLm.close();handLm=null;} }
 
 async function loadModel(){
   setStatus('Loading model…');
   const m=await import(BASE+'/vision_bundle.mjs');
   const files=await m.FilesetResolver.forVisionTasks(BASE+'/wasm');
   landmarker=await m.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:Number($('maxFaces').value),minFaceDetectionConfidence:S.conf,minFacePresenceConfidence:S.conf,minTrackingConfidence:S.conf});
+  try{ handLm=await m.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HAND_MODEL},runningMode:'VIDEO',numHands:1}); }catch(e){ handLm=null; }
 }
 
 async function start(){
@@ -215,6 +219,7 @@ function loop(){
   if(now<=lastTs) return;
   lastTs=now;
   draw(landmarker.detectForVideo(video,now));
+  if(handLm&&$('fingerCtl').checked){ handleFinger(handLm.detectForVideo(video,now),now); }
 }
 
 function loadHist(){try{return JSON.parse(localStorage.getItem(HIST_KEY))||[];}catch(e){return [];}}
@@ -474,6 +479,26 @@ async function loadRemoteDefaults(){
     const rows=await r.json();
     if(rows[0]&&rows[0].value){ S=Object.assign({},DEF,rows[0].value); applySettingsUI(); }
   }catch(e){}
+}
+function handleFinger(hr,now){
+  const hands=(hr&&hr.landmarks)||[];
+  const dt=Math.min(100,now-(lastFT||now)); lastFT=now;
+  if(!hands.length){ fingerCur=null; fingerEl=null; fingerDwell=0; if(!$('eyeCtl').checked) hideCursor(); return; }
+  const lm=hands[0], tip=lm[8], thumb=lm[4];
+  const r=$('stage').getBoundingClientRect();
+  const px=r.left+(1-tip.x)*r.width, py=r.top+tip.y*r.height;
+  if(!fingerCur) fingerCur={x:px,y:py};
+  fingerCur.x+=(px-fingerCur.x)*0.35; fingerCur.y+=(py-fingerCur.y)*0.35;
+  cursor.style.display='block'; cursor.style.left=fingerCur.x+'px'; cursor.style.top=fingerCur.y+'px';
+  const el=document.elementFromPoint(fingerCur.x,fingerCur.y);
+  const target=el&&el.closest?el.closest('[data-eye]'):null;
+  if(target!==fingerEl){fingerEl=target;fingerDwell=0;}
+  if(target){
+    fingerDwell+=dt;
+    cursor.style.background='rgba(47,129,247,'+Math.min(1,fingerDwell/S.dwell).toFixed(2)+')';
+    if(fingerDwell>=S.dwell){fingerDwell=0;activate(target);}
+  } else cursor.style.background='rgba(47,129,247,0)';
+  if(d(tip,thumb)<0.06 && target && now-lastPinch>800){ lastPinch=now; activate(target); }
 }
 $('start').onclick=start;
 $('stop').onclick=()=>stop();

@@ -53,7 +53,7 @@ button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 </main>
 <script type='module'>
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-const sb = createClient('https://iktmuihsxjmdqzuijoqg.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y');
+const sb = createClient('https://iktmuihsxjmdqzuijoqg.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y', { auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage } });
 const $ = id => document.getElementById(id);
 const KEY = 'scanner-defaults';
 const msg = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'bad' : ''; };
@@ -76,7 +76,8 @@ async function show() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { $('login').hidden = false; $('panel').hidden = true; $('who').textContent = ''; return; }
   user = data.session.user;
-  const { data: adm } = await sb.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
+  const { data: adm, error: aerr } = await sb.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
+  if (aerr) { $('login').hidden = true; $('panel').hidden = true; $('who').textContent = user.email; msg('Admin check failed (your session is kept): ' + aerr.message, true); return; }
   if (!adm) {
     await sb.auth.signOut();
     $('login').hidden = false; $('panel').hidden = true;

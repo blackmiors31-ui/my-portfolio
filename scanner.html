@@ -61,6 +61,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <button class='hbtn' data-eye data-target='calib'><b>◎</b>Calib</button>
 <button class='hbtn' data-eye data-target='fs'><b>⛶</b>Full</button>
 <button class='hbtn' data-eye data-target='settings'><b>⚙</b>Set</button>
+<button class='hbtn' data-eye data-target='admin'><b>★</b>Admin</button>
 </div>
 </div>
 <div class='row'>
@@ -133,8 +134,8 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <input id='aEmail' type='email' placeholder='Admin email' autocomplete='username' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
 <div style='height:8px'></div>
 <input id='aPw' type='password' placeholder='Password' autocomplete='current-password' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
-<label class='note'><input type='checkbox' id='aShowPw'> Show password</label>
-<div class='row'><button id='aSignin' class='primary'>Sign in</button></div>
+<label class='note'><input type='checkbox' id='aShowPw' data-eye> Show password</label>
+<div class='row'><button id='aSignin' class='primary' data-eye>Sign in</button></div>
 <p class='note'>Only admin accounts can see or change scanner settings.</p>
 </div>
 <div id='aPanel' hidden>
@@ -144,10 +145,10 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Head sensitivity</span><input id='aHeadSens' type='number' min='0.5' max='2' step='0.1'></div>
 <div class='stat'><span>Eye dwell time (ms)</span><input id='aDwell' type='number' min='400' max='2500' step='100'></div>
 <div class='stat'><span>Cursor smoothing</span><input id='aSmooth' type='number' min='0.1' max='0.6' step='0.05'></div>
-<div class='stat'><span>Eye control allowed</span><input id='aEye' type='checkbox'></div>
-<div class='stat'><span>Blink to click allowed</span><input id='aBlink' type='checkbox'></div>
-<div class='stat'><span>Liveness check required</span><input id='aLive' type='checkbox'></div>
-<div class='row'><button id='aSave' class='primary'>Save settings</button><button id='aSignout'>Sign out</button></div>
+<div class='stat'><span>Eye control allowed</span><input id='aEye' type='checkbox' data-eye></div>
+<div class='stat'><span>Blink to click allowed</span><input id='aBlink' type='checkbox' data-eye></div>
+<div class='stat'><span>Liveness check required</span><input id='aLive' type='checkbox' data-eye></div>
+<div class='row'><button id='aSave' class='primary' data-eye>Save settings</button><button id='aSignout' data-eye>Sign out</button></div>
 <p id='aMsg' class='note'></p>
 </div>
 </section>
@@ -547,6 +548,7 @@ handBar.addEventListener('click',e=>{
   const b=e.target.closest('[data-target]'); if(!b) return;
   const t=b.dataset.target;
   if(t==='settings'){ document.querySelector('.grid2').scrollIntoView({behavior:'smooth'}); return; }
+  if(t==='admin'){ document.getElementById('adminCard').scrollIntoView({behavior:'smooth'}); return; }
   $(t).click();
 });
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;

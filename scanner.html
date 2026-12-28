@@ -5,10 +5,12 @@
 <meta name='viewport' content='width=device-width, initial-scale=1.0'>
 <title>Face Scanner · MIOR</title>
 <style>
-:root{--bg:#0b1f3a;--panel:#12305a;--line:#1d4478;--accent:#1877f2;--hi:#8cc4ff;--text:#ffffff;--red:#e41e3f}
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--accent:#2f81f7;--hi:#79c0ff;--text:#ffffff;--red:#e41e3f;--muted:#9fb8d6}
+body.blue{--bg:#0b1f3a;--panel:#12305a;--line:#1d4478;--accent:#1877f2;--hi:#8cc4ff}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#15365f,var(--bg) 65%);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
 header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line)}
+header .right{display:flex;align-items:center;gap:14px}
 h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--hi)}
 #status{font-size:13px;color:var(--hi)}
 #err{display:none;background:rgba(228,30,63,.15);color:#ffb3c0;border:1px solid var(--red);border-radius:12px;margin:12px 16px 0;padding:12px;font:13px/1.5 monospace;white-space:pre-wrap;word-break:break-word;max-width:1200px}
@@ -33,13 +35,13 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 .stat{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
 .stat span:last-child{color:var(--hi);text-align:right}
 .stat input[type=range]{width:55%}
-.note{font-size:12px;color:#9fb8d6;line-height:1.5;margin:10px 0 0}
-#cursor{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--hi);border-radius:50%;pointer-events:none;display:none;z-index:999;background:rgba(24,119,242,0)}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+#cursor{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--hi);border-radius:50%;pointer-events:none;display:none;z-index:999;background:rgba(47,129,247,0)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:30px;display:none;z-index:1000;font-size:14px}
 </style>
 </head>
 <body>
-<header><h1>FACE SCANNER</h1><span id='status'>Standby</span></header>
+<header><h1>FACE SCANNER</h1><div class='right'><button id='mode' data-eye>Blue mode</button><span id='status'>Standby</span></div></header>
 <div id='err'></div>
 <main class='grid'>
 <section class='card'>
@@ -111,7 +113,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 const VER='0.10.14';
 const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VER;
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history';
+const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history', MODE_KEY='mode';
 const $=id=>document.getElementById(id);
 const video=$('video'),cv=$('overlay'),ctx=cv.getContext('2d');
 const head=$('head3d'),hctx=head.getContext('2d');
@@ -143,6 +145,17 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function box(f){let minX=1,maxX=0,minY=1,maxY=0;for(const p of f){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}return{minX,maxX,minY,maxY};}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function corners(x1,y1,x2,y2){const p=14,L=22,l=x1-p,t=y1-p,r=x2+p,b=y2+p;ctx.beginPath();[[l,t+L,l,t,l+L,t],[r-L,t,r,t,r,t+L],[r,b-L,r,b,r-L,b],[l+L,b,l,b,l,b-L]].forEach(s=>{ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.lineTo(s[4],s[5]);});ctx.stroke();}
+
+function applyMode(){
+  let on=false; try{on=localStorage.getItem(MODE_KEY)==='blue';}catch(e){}
+  document.body.classList.toggle('blue',on);
+  $('mode').textContent=on?'Dark mode':'Blue mode';
+}
+$('mode').onclick=()=>{
+  const on=!document.body.classList.contains('blue');
+  try{localStorage.setItem(MODE_KEY,on?'blue':'');}catch(e){}
+  applyMode();
+};
 
 function applySettingsUI(){
   $('res').value=S.res; $('bright').value=S.bright; $('conf').value=S.conf; $('speed').value=S.speed; $('headSens').value=S.headSens;
@@ -249,9 +262,9 @@ function moveCursor(gx,gy,dt,now,blink){
   if(target!==dwellEl){dwellEl=target;dwellMs=0;}
   if(target){
     dwellMs+=dt;
-    cursor.style.background='rgba(24,119,242,'+Math.min(1,dwellMs/1000).toFixed(2)+')';
+    cursor.style.background='rgba(47,129,247,'+Math.min(1,dwellMs/1000).toFixed(2)+')';
     if(dwellMs>=1000){dwellMs=0;activate(target);}
-  } else cursor.style.background='rgba(24,119,242,0)';
+  } else cursor.style.background='rgba(47,129,247,0)';
   if(blink&&target&&$('blinkClick').checked&&now-lastBlink>800){lastBlink=now;activate(target);}
 }
 
@@ -405,7 +418,7 @@ function drawHead(yaw,pitch,roll,isIdle){
   for(const dth of [-0.4,0.4]){
     const e=surf(0.2,Math.PI/2+dth);
     if(e.z<0) continue;
-    hctx.strokeStyle=isIdle?'rgba(24,119,242,0.35)':'rgba(24,119,242,0.95)';
+    hctx.strokeStyle=isIdle?'rgba(47,129,247,0.35)':'rgba(47,129,247,0.95)';
     hctx.fillStyle=hctx.strokeStyle;
     hctx.beginPath();hctx.arc(e.x,e.y,7,0,Math.PI*2);hctx.stroke();
     hctx.beginPath();hctx.arc(e.x,e.y,2,0,Math.PI*2);hctx.fill();
@@ -438,6 +451,7 @@ $('expCsv').onclick=()=>{
 };
 $('clearHist').onclick=()=>{ if(confirm('Clear all scan history saved on this device?')){ saveHist([]); renderHist(); toast('History cleared'); } };
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&stream) stop('Paused: the page was hidden.'); });
+applyMode();
 applySettingsUI();
 renderHist();
 idle();

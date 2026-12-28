@@ -117,6 +117,8 @@ const VER='0.10.14';
 const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VER;
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history', MODE_KEY='mior-scanner-mode';
+const SB_URL='https://iktmuihsxjmdqzuijoqg.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y';
 const $=id=>document.getElementById(id);
 const video=$('video'),cv=$('overlay'),ctx=cv.getContext('2d');
 cv.width=640;cv.height=480;
@@ -162,6 +164,8 @@ $('mode').onclick=()=>{
 };
 
 function applySettingsUI(){
+  $('eyeCtl').disabled = S.eyeAllowed===false; if(S.eyeAllowed===false) $('eyeCtl').checked=false;
+  $('blinkClick').disabled = S.blinkAllowed===false; if(S.blinkAllowed===false) $('blinkClick').checked=false;
   $('res').value=S.res; $('bright').value=S.bright; $('conf').value=S.conf; $('speed').value=S.speed; $('headSens').value=S.headSens;
   $('dwell').value=S.dwell; $('smooth').value=S.smooth;
   $('showMesh').checked=S.showMesh; $('showPoints').checked=S.showPoints; $('showIris').checked=S.showIris; $('showBrackets').checked=S.showBrackets;
@@ -462,6 +466,15 @@ function drawHead(yaw,pitch,roll,isIdle){
   hctx.fillStyle='rgba(140,196,255,0.12)';hctx.fillRect(0,sweep,W,2);
 }
 
+async function loadRemoteDefaults(){
+  if(localStorage.getItem(SET_KEY)) return;
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/scanner_settings?key=eq.scanner-defaults&select=value',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}});
+    if(!r.ok) return;
+    const rows=await r.json();
+    if(rows[0]&&rows[0].value){ S=Object.assign({},DEF,rows[0].value); applySettingsUI(); }
+  }catch(e){}
+}
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{
@@ -489,6 +502,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden&&stream) s
 applyMode();
 applySettingsUI();
 renderHist();
+loadRemoteDefaults();
 idle();
 </script>
 </body>

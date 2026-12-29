@@ -215,7 +215,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Face sign-up</span><select id='aFaceSignup' data-eye><option value='off'>Off</option><option value='optional'>Optional</option><option value='required'>Required</option></select></div>
 <div class='stat'><span>Recognition vendor</span><select id='aVendor' data-eye><option value='none'>Not chosen yet</option><option value='aws'>AWS Rekognition</option><option value='azure'>Azure Face</option><option value='facepp'>Face++</option></select></div>
 <div class='stat'><span>Face sign-in for app accounts</span><input type='checkbox' id='aAppLogin' data-eye></div>
-<div class='row'><button id='aSave' class='primary' data-eye>Save settings</button><button id='aSignout' data-eye>Sign out</button><button id='aForget' data-eye>Forget AVIVA's memories</button></div>
+<div class='row'><button id='aSave' class='primary' data-eye>Save settings</button><button id='aSignout' data-eye>Sign out</button><button id='aForget' data-eye>Forget AVIVA's memories</button><button id='aReport' data-eye>Make report</button><button id='aShare' data-eye>Share report</button><pre id='report' class='note' style='white-space:pre-wrap;width:100%'></pre></div>
 <p id='aMsg' class='note'></p>
 </div>
 </section>
@@ -1248,6 +1248,48 @@ $a('aForget').onclick=async()=>{
   if(!confirm('Delete everything AVIVA remembers about you?')) return;
   const { error } = await sb.from('memories').delete().eq('user_id', user.id);
   am(error ? 'Could not forget: ' + error.message : 'AVIVA has forgotten your memories.', !!error);
+};
+$a('aReport').onclick=async()=>{
+  if(!user){ am('Sign in as admin first.', true); return; }
+  const since=new Date(Date.now()-30*86400000).toISOString();
+  const [logs, mem, admins, calls, settings] = await Promise.all([
+    sb.from('ai_logs').select('id', { count:'exact', head:true }).gte('created_at', since),
+    sb.from('memories').select('id', { count:'exact', head:true }).eq('user_id', user.id),
+    sb.from('admins').select('user_id', { count:'exact', head:true }),
+    sb.from('call_requests').select('status'),
+    sb.from('scanner_settings').select('value').eq('key', 'scanner-defaults').maybeSingle()
+  ]);
+  const byStatus = {};
+  (calls.data || []).forEach(function(r){ byStatus[r.status] = (byStatus[r.status] || 0) + 1; });
+  const callText = Object.keys(byStatus).length ? Object.keys(byStatus).map(function(k){ return k + ' ' + byStatus[k]; }).join(', ') : 'none';
+  const v = (settings.data && settings.data.value) || {};
+  const lines = [
+    'AVIVA REPORT - ' + new Date().toLocaleString(),
+    '',
+    'Server (mior-face-admin): reachable',
+    'Admins: ' + (admins.count ?? '?'),
+    'AI requests, last 30 days: ' + (logs.count ?? '?'),
+    'AI brain: ' + (v.brainOn === false ? 'OFF' : 'ON') + ', logs kept ' + (v.retentionDays || 30) + ' days',
+    'Your saved memories: ' + (mem.count ?? '?'),
+    'Your call requests: ' + callText,
+    '',
+    'Phase status:',
+    '1 Core foundation: partly done (dashboard sign-in still to fix)',
+    '2 Online AI brain: built, needs your test',
+    '3 Voice intelligence: built, needs phone test',
+    '4 Memory: built, needs your test',
+    '5 Camera and vision: face and hand tracking built',
+    '6 Gesture intelligence: gestures and pinch built',
+    '7 to 10: not started'
+  ];
+  window._report = lines.join('\n');
+  $a('report').textContent = window._report;
+};
+$a('aShare').onclick=function(){
+  const t = window._report || '';
+  if(!t){ am('Make the report first.', true); return; }
+  if(navigator.share){ navigator.share({ title:'AVIVA report', text:t }).catch(function(){}); }
+  else { navigator.clipboard.writeText(t).then(function(){ am('Report copied.'); }); }
 };
 $a('aSignout').onclick=async()=>{ await sb.auth.signOut(); show(); };
 $a('aSave').onclick=async()=>{

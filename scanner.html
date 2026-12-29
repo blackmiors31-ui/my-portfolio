@@ -41,10 +41,11 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 [hidden]{display:none!important}
 #handBar{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;z-index:5;padding:0 8px}
 #handBar[hidden]{display:none!important}
-.hbtn{width:64px;height:64px;border-radius:50%;background:rgba(18,48,90,.9);border:2px solid var(--hi);color:var(--hi);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font:600 11px system-ui,sans-serif;cursor:pointer}
-.hbtn b{font-size:20px;line-height:1}
+.hbtn{width:46px;height:46px;border-radius:50%;background:rgba(18,48,90,.9);border:2px solid var(--hi);color:var(--hi);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font:600 11px system-ui,sans-serif;cursor:pointer}
+.hbtn b{font-size:15px;line-height:1}
 .hbtn:disabled{opacity:.35}
 .kbk{padding:8px 0;border-radius:8px;border:1px solid var(--hi);background:var(--panel);color:var(--hi);font:inherit;font-size:14px;cursor:pointer}
+#handBar.collapsed .hbtn:not(#barToggle){display:none}
 </style>
 </head>
 <body>
@@ -56,6 +57,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <video id='video' playsinline muted></video>
 <canvas id='overlay' class='ov'></canvas>
 <div id='handBar' hidden data-drag>
+<button class='hbtn' id='barToggle' data-eye>▾</button>
 <button class='hbtn' data-eye data-target='start'><b>▶</b>Start</button>
 <button class='hbtn' data-eye data-target='stop'><b>■</b>Stop</button>
 <button class='hbtn' data-eye data-target='liveBtn'><b>✓</b>Live</button>
@@ -105,7 +107,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </main>
 <div class='grid2'>
 <section class='card'>
-<h2 class='sec'>SETTINGS</h2>
+<h2 class='sec'>⚙ SETTINGS</h2>
 <div class='stat'><span>Camera resolution</span><select id='res'><option value='640x480'>640 × 480</option><option value='1280x720'>1280 × 720</option><option value='1920x1080'>1920 × 1080</option></select></div>
 <div class='stat'><span>Brightness</span><input type='range' id='bright' min='50' max='150' step='5' value='100'></div>
 <div class='stat'><span>Detection confidence</span><input type='range' id='conf' min='0.3' max='0.9' step='0.05' value='0.5'></div>
@@ -121,7 +123,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <p class='note'>Confidence changes reload the face model the next time you start. Settings are saved on this device.</p>
 </section>
 <section class='card'>
-<h2 class='sec'>SCAN HISTORY</h2>
+<h2 class='sec'>⏱ SCAN HISTORY</h2>
 <p class='note'>Stored only on this device: start time, duration, face count, blinks and liveness result. No face images or landmarks are saved.</p>
 <div id='hist'></div>
 <div class='row'>
@@ -133,7 +135,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </div>
 <div class='grid2'>
 <section class='card' data-drag>
-<h2 class='sec'>SCANNER ACCOUNT</h2>
+<h2 class='sec'>☺ SCANNER ACCOUNT</h2>
 <div id='accAuth'>
 <input id='accEmail' type='email' placeholder='Email' autocomplete='username' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
 <div style='height:8px'></div>
@@ -148,7 +150,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </div>
 <div class='grid2'>
 <section class='card' id='adminCard' data-drag>
-<h2 class='sec'>ADMIN</h2>
+<h2 class='sec'>★ ADMIN</h2>
 <div id='aLogin'>
 <input id='aEmail' type='email' placeholder='Admin email' autocomplete='username' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
 <div style='height:8px'></div>
@@ -177,7 +179,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </div>
 <div class='grid2'>
 <section class='card' data-drag>
-<h2 class='sec'>FACE DATA AND CONSENT</h2>
+<h2 class='sec'>🔒 FACE DATA AND CONSENT</h2>
 <p class='note' id='faceStatus'>Face sign-up status: checking.</p>
 <div class='row'><button id='enrollBtn' data-eye>Set up face sign-in</button><button id='deleteFaceBtn' data-eye>Delete my face data</button></div>
 <p class='note'>Contact for questions and deletion requests: Miors Lm Violet Jere. Face data is stored only after you agree. Deleting removes your consent and scan data saved on this device.</p>
@@ -193,7 +195,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </div>
 <div class='grid2'>
 <section class='card' data-drag>
-<h2 class='sec'>KEYBOARD</h2>
+<h2 class='sec'>⌨ KEYBOARD</h2>
 <input id='kbText' type='text' placeholder='Type with your finger or eyes' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
 <div id='kbKeys' style='display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:8px'></div>
 <div class='row'><button class='kbk' data-eye data-kb=' '>Space</button><button class='kbk' data-eye data-kb='BACK'>Delete</button><button class='kbk' data-eye data-kb='CLEAR'>Clear</button></div>
@@ -757,6 +759,7 @@ document.addEventListener('click',function(e){
   else t.value+=k;
 });
 (function(){ const s=handStats(); $('handStat').textContent='clicks '+(s.clicks||0)+' · gestures '+(s.gestures||0)+' · moves '+(s.moves||0); })();
+$('barToggle').onclick=function(){ handBar.classList.toggle('collapsed'); $('barToggle').textContent=handBar.classList.contains('collapsed')?'▴':'▾'; };
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

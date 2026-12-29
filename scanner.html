@@ -783,11 +783,11 @@ function measureHand(lm,now){
   const w=P(lm[0]), t=P(lm[12]), mc=P(lm[9]);
   const lenPx=Math.hypot(t[0]-w[0],t[1]-w[1]);
   if(lenPx<5) return;
-  const cm=handCm(), cmPerPx=cm/lenPx, r=lenPx*0.75;
+  const cm=handCm(), cmPerPx=cm/lenPx, r=lenPx*0.2;
   ctx.save();
   ctx.strokeStyle='rgba(140,196,255,0.9)'; ctx.lineWidth=2;
   ctx.beginPath(); ctx.arc(mc[0],mc[1],r,0,Math.PI*2); ctx.stroke();
-  for(let deg=0; deg<360; deg+=5){
+  for(let deg=0; deg<360; deg+=30){
     const a=deg*Math.PI/180, L=(deg%30===0)?12:6;
     ctx.beginPath();
     ctx.moveTo(mc[0]+Math.cos(a)*r, mc[1]+Math.sin(a)*r);
@@ -811,9 +811,9 @@ function measureHand(lm,now){
   if(meas.x!==null && now>meas.t){ const dpx=Math.hypot(mc[0]-meas.x, mc[1]-meas.y); speed=dpx*cmPerPx/((now-meas.t)/1000); }
   meas={x:mc[0],y:mc[1],t:now};
   const lines=['Hand '+cm.toFixed(1)+' cm','Angle '+handAng.toFixed(0)+'°','Spread '+spread.toFixed(0)+'°','Move '+speed.toFixed(1)+' cm/s'];
-  ctx.fillStyle='rgba(18,48,90,0.85)'; ctx.fillRect(mc[0]+r+22, mc[1]-40, 150, 58);
-  ctx.fillStyle='#ffffff'; ctx.font='12px monospace';
-  lines.forEach(function(s,i){ ctx.fillText(s, mc[0]+r+28, mc[1]-24+i*13); });
+  ctx.fillStyle='rgba(18,48,90,0.85)'; ctx.fillRect(mc[0]+r+6, mc[1]-30, 112, 48);
+  ctx.fillStyle='#ffffff'; ctx.font='10px monospace';
+  lines.forEach(function(s,i){ ctx.fillText(s, mc[0]+r+11, mc[1]-19+i*11); });
   ctx.restore();
 }
 $('handCmIn').value=handCm();

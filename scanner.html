@@ -613,9 +613,14 @@ function handleFinger(hr,now){
     cursor.style.background='rgba(47,129,247,'+Math.min(1,fingerDwell/S.dwell).toFixed(2)+')';
     if(fingerDwell>=S.dwell){fingerDwell=0; if(!target.hasAttribute('data-pinch')) activate(target);}
   } else cursor.style.background='rgba(47,129,247,0)';
-  if(d(tip,thumb)<0.06 && target && now-lastPinch>800){ lastPinch=now; activate(target); }
-  dragFinger(dt,fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);
-  scrollFinger(fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);
+  var pinchNow=d(tip,thumb)<0.05;
+  var fastMove=fingerPrev ? Math.hypot(fingerCur.x-fingerPrev.x, fingerCur.y-fingerPrev.y)>45 : false;
+  fingerPrev={x:fingerCur.x,y:fingerCur.y};
+  if(!pinchNow || fastMove){ pinchStart=0; } else if(!pinchStart){ pinchStart=now; }
+  var stablePinch=!!pinchStart && (now-pinchStart)>=350;
+  if(stablePinch && target && now-lastPinch>800){ lastPinch=now; activate(target); }
+  dragFinger(dt,fingerCur.x,fingerCur.y,stablePinch,target);
+  scrollFinger(fingerCur.x,fingerCur.y,stablePinch,target);
   edgeScroll(fingerCur.x,fingerCur.y,target,dt);
   gestureTick(lm,now); twoHandClick(hands,now,target);
 }
@@ -631,7 +636,7 @@ handBar.addEventListener('click',e=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null;
 let voicePaused=false;
-function speak(t){ try{
+function speak(t){ if(userSpeaking){ pendingSpeech.push(t); return; } try{
   if(rec){ voicePaused=true; try{rec.stop();}catch(e){} }
   const u=new SpeechSynthesisUtterance(t); u.lang='en-US';
   const done=()=>{ voicePaused=false; if(rec){ try{rec.start();}catch(e){} } };
@@ -643,6 +648,8 @@ function toggleVoice(){
   if(rec){ const r=rec; rec=null; r.stop(); $('voiceBtn').textContent='Voice: off'; speak('Voice off'); return; }
   rec=new SR(); rec.continuous=true; rec.interimResults=false; rec.lang='en-US';
   rec.onresult=ev=>{ const t=ev.results[ev.results.length-1][0].transcript.toLowerCase().trim(); handleVoice(t); };
+  rec.onspeechstart=function(){ userSpeaking=true; };
+  rec.onspeechend=function(){ userSpeaking=false; var q=pendingSpeech.splice(0); q.forEach(function(x,i){ setTimeout(function(){ speak(x); }, 500*i+400); }); };
   rec.onend=()=>{ if(rec&&!voicePaused){ try{rec.start();}catch(e){} } };
   rec.onerror=ev=>{ if(ev.error!=='no-speech') toast('Voice: '+ev.error); };
   try{ rec.start(); }catch(e){ toast('Voice could not start'); rec=null; return; }
@@ -698,7 +705,7 @@ $('vSimple').onclick=function(){ setMode('simple'); speak('Simple mode'); };
 $('vSmart').onclick=function(){ setMode('smart'); speak('Smart mode'); };
 paintMode();
 setInterval(function(){
-  if(!rec || voicePaused || speechSynthesis.speaking) return;
+  if(!rec || voicePaused || userSpeaking || speechSynthesis.speaking) return;
   if(Date.now()-lastVoiceAt < 90000) return;
   lastVoiceAt=Date.now();
   var scanning=$('start').disabled;
@@ -805,6 +812,8 @@ function gestureTick(lm,now){
   handCount('gestures');
 }
 let lastTwoPinch=0;
+let pinchStart=0, fingerPrev=null;
+let userSpeaking=false, pendingSpeech=[];
 function twoHandClick(hands,now,target){
   if(hands.length<2 || !target) return;
   const h2=hands[1];

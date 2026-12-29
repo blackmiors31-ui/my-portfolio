@@ -687,7 +687,7 @@ let voiceMode=localStorage.getItem('mior-voice-mode')||'simple';
 function paintMode(){ $('vSimple').style.background=voiceMode==='simple'?'#1877f2':'transparent'; $('vSmart').style.background=voiceMode==='smart'?'#1877f2':'transparent'; }
 function memory(){ try{ return JSON.parse(sessionStorage.getItem('mior-voice-memory'))||[]; }catch(e){ return []; } }
 function remember(heard,did){ const m=memory(); m.push({heard:heard,did:did}); try{ sessionStorage.setItem('mior-voice-memory',JSON.stringify(m.slice(-8))); }catch(e){} }
-let lastVoiceAt=Date.now();
+let lastVoiceAt=0;
 function handleVoice(t){ lastVoiceAt=Date.now();
   if(voiceMode==='smart'){ callBrain(t); return; }
   if(/what did i (just )?say|repeat that/.test(t)){ const m=memory(); const last=m[m.length-1]; speak(last?'You said: '+last.heard:'Nothing yet.'); return; }
@@ -706,7 +706,7 @@ $('vSmart').onclick=function(){ setMode('smart'); speak('Smart mode'); };
 paintMode();
 setInterval(function(){
   if(!rec || voicePaused || userSpeaking || speechSynthesis.speaking) return;
-  if(Date.now()-lastVoiceAt < 90000) return;
+  if(!lastVoiceAt || Date.now()-lastVoiceAt < 120000) return;
   lastVoiceAt=Date.now();
   var scanning=$('start').disabled;
   speak(scanning ? 'Your scan is running. Want me to calibrate, or stop it?' : 'The scan is stopped. Should I start it for you?');
@@ -902,18 +902,18 @@ $('invis').checked=localStorage.getItem('mior-invisible')==='on';
 function applyInvisible(){ cv.style.opacity=$('invis').checked?'0':'1'; }
 applyInvisible();
 $('invis').onchange=function(){ try{ localStorage.setItem('mior-invisible',$('invis').checked?'on':'off'); }catch(e){} applyInvisible(); };
-let snapStream=null, snapCtx=null, snapAn=null, snapBuf=null, snapRaf=null, snapLast=0, snapQuiet=true;
+let snapStream=null, snapCtx=null, snapAn=null, snapBuf=null, snapRaf=null, snapLast=0, snapQuiet=true, snapPrev=0;
 function snapTick(){
   snapRaf=requestAnimationFrame(snapTick);
   snapAn.getFloatTimeDomainData(snapBuf);
   let peak=0;
   for(let i=0;i<snapBuf.length;i++){ const v=Math.abs(snapBuf[i]); if(v>peak) peak=v; }
   const now=performance.now();
-  if(peak>0.35 && snapQuiet && now-snapLast>1500){
-    snapLast=now; snapQuiet=false;
+  if(peak>0.35 && snapPrev<=0.35 && now-snapLast>1200){
+    snapLast=now;
     if(!$('start').disabled) $('start').click(); else $('stop').click();
   }
-  if(peak<0.08) snapQuiet=true;
+  snapPrev=peak;
 }
 function startSnap(){
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){

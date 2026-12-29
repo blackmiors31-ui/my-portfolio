@@ -644,7 +644,7 @@ function toggleVoice(){
   rec.onend=()=>{ if(rec&&!voicePaused){ try{rec.start();}catch(e){} } };
   rec.onerror=ev=>{ if(ev.error!=='no-speech') toast('Voice: '+ev.error); };
   try{ rec.start(); }catch(e){ toast('Voice could not start'); rec=null; return; }
-  $('voiceBtn').textContent='Voice: on'; speak('Voice on. What would you like to do?');
+  $('voiceBtn').textContent='Voice: on'; speak('Voice on. You can say start, stop, calibrate, settings, or history. Switch to Smart mode to ask me anything.');
 }
 function fingerSet(on){ $('fingerCtl').checked=on; $('fingerCtl').dispatchEvent(new Event('change')); }
 function handleSimple(t){
@@ -678,14 +678,15 @@ let voiceMode=localStorage.getItem('mior-voice-mode')||'simple';
 function paintMode(){ $('vSimple').style.background=voiceMode==='simple'?'#1877f2':'transparent'; $('vSmart').style.background=voiceMode==='smart'?'#1877f2':'transparent'; }
 function memory(){ try{ return JSON.parse(sessionStorage.getItem('mior-voice-memory'))||[]; }catch(e){ return []; } }
 function remember(heard,did){ const m=memory(); m.push({heard:heard,did:did}); try{ sessionStorage.setItem('mior-voice-memory',JSON.stringify(m.slice(-8))); }catch(e){} }
-function handleVoice(t){
+let lastVoiceAt=Date.now();
+function handleVoice(t){ lastVoiceAt=Date.now();
   if(voiceMode==='smart'){ callBrain(t); return; }
   if(/what did i (just )?say|repeat that/.test(t)){ const m=memory(); const last=m[m.length-1]; speak(last?'You said: '+last.heard:'Nothing yet.'); return; }
   handleSimple(t);
 }
 function callBrain(t){
   setStatus('Thinking...');
-  fetch(SB_URL+'/functions/v1/voice-brain',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({text:t,history:memory()})})
+  fetch(SB_URL+'/functions/v1/voice-brain',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({text:t+' (Reply in a friendly, conversational way, in one or two sentences, and ask one short follow-up question if it helps.)',history:memory()})})
     .then(function(r){ if(!r.ok) throw new Error('not ready'); return r.json(); })
     .then(function(j){ if(j.action && ACTIONS[j.action]) ACTIONS[j.action](); setStatus('Smart: '+(j.reply||'done')); remember(t,j.action||'reply'); speak(j.reply||'Done.'); })
     .catch(function(){ setStatus('Smart mode is not ready. Using simple mode.'); speak('Smart mode is not ready yet. I will use simple mode for now.'); handleSimple(t); });
@@ -694,6 +695,13 @@ function setMode(m){ voiceMode=m; try{ localStorage.setItem('mior-voice-mode',m)
 $('vSimple').onclick=function(){ setMode('simple'); speak('Simple mode'); };
 $('vSmart').onclick=function(){ setMode('smart'); speak('Smart mode'); };
 paintMode();
+setInterval(function(){
+  if(!rec || voicePaused || speechSynthesis.speaking) return;
+  if(Date.now()-lastVoiceAt < 90000) return;
+  lastVoiceAt=Date.now();
+  var scanning=$('start').disabled;
+  speak(scanning ? 'Your scan is running. Want me to calibrate, or stop it?' : 'The scan is stopped. Should I start it for you?');
+}, 30000);
 $('voiceBtn').onclick=toggleVoice;
 const FACE_CONSENT_KEY='mior-face-consent';
 function faceSignupMode(){ return (S.faceSignup)||'optional'; }

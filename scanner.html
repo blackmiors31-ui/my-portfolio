@@ -76,6 +76,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <label class='opt'>Faces <select id='maxFaces'><option value='1'>1</option><option value='2' selected>2</option></select></label>
 <label class='opt'><input type='checkbox' id='eyeCtl'> Eye control</label>
 <label class='opt'><input type='checkbox' id='blinkClick'> Blink to click</label>
+<label class='opt'><input type='checkbox' id='gestCtl'> Hand gestures</label>
 <label class='opt'><input type='checkbox' id='fingerCtl'> Finger control</label>
 <button id='voiceBtn' data-eye>Voice: off</button>
 <label class='opt'>Gain <input type='range' id='gain' min='2' max='8' step='0.5' value='4'></label>
@@ -729,7 +730,8 @@ let gest={name:null,since:0,lastAct:0};
 function gestureTick(lm,now){
   const n=gestureName(lm);
   if(n!==gest.name){ gest.name=n; gest.since=now; return; }
-  if(!n || now-gest.since<1000 || now-gest.lastAct<2500) return;
+  if(!$('gestCtl').checked) return;
+  if(!n || now-gest.since<2000 || now-gest.lastAct<3000) return;
   gest.lastAct=now;
   if(n==='thumbs'){ $('start').click(); toast('Gesture: start'); }
   else if(n==='open'){ $('stop').click(); toast('Gesture: stop'); }

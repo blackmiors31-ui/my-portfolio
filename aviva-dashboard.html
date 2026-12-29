@@ -28,9 +28,10 @@ a{color:var(--hi)}
 </style>
 </head>
 <body>
+<div id='err' style='display:none;background:rgba(228,30,63,.15);color:#ffb3c0;border:1px solid #e41e3f;border-radius:12px;margin:12px 16px;padding:12px;font:13px monospace;white-space:pre-wrap'></div>
 <header><h1>AVIVA DASHBOARD</h1><span id='who' class='note'></span></header>
 <main>
-<section id='signin' class='card' hidden>
+<section id='signin' class='card'>
 <h2>ADMIN SIGN IN</h2>
 <input id='email' type='email' placeholder='Admin email' autocomplete='username'>
 <div style='height:8px'></div>
@@ -97,6 +98,10 @@ a{color:var(--hi)}
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const sb = createClient('https://iktmuihsxjmdqzuijoqg.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y');
 const $ = id => document.getElementById(id);
+function showErr(t){ const b=document.getElementById('err'); b.style.display='block'; b.textContent=t; }
+window.addEventListener('error', function(ev){ showErr('Page error: '+(ev.message||ev.error)); });
+window.addEventListener('unhandledrejection', function(ev){ showErr('Load error: '+((ev.reason&&ev.reason.message)||ev.reason)); });
+showErr('Loading AVIVA...');
 const KEY = 'scanner-defaults';
 let user = null;
 function say(id, t, bad){ $(id).textContent = t; $(id).className = bad ? 'note bad' : 'note'; }

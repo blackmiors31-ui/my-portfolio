@@ -91,7 +91,7 @@ function loop(){
   if(x===null){ cursorEl.style.display='none'; dwellEl=null; dwellMs=0; if(drag.mode==='eye') grabEnd(); scrollPrev=null; return; }
   x=clamp(x,0,innerWidth); y=clamp(y,0,innerHeight);
   if(!cur) cur={x:x,y:y};
-  cur.x+=(x-cur.x)*0.75; cur.y+=(y-cur.y)*0.75;
+  cur.x+=(x-cur.x)*0.92; cur.y+=(y-cur.y)*0.92;
   cursorEl.style.display='block'; cursorEl.style.left=cur.x+'px'; cursorEl.style.top=cur.y+'px';
   if(drag.el){
     grabMove(cur.x,cur.y);

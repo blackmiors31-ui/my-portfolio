@@ -95,7 +95,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <p class='note'>Eye control: after Calibrate, move your eyes to aim the cursor and hold it on a button to press it. Detection and tracking only. Nothing is recorded, stored or uploaded, and this page does not identify anyone. The liveness prompts are a usability check, not anti-spoofing.</p>
 </section>
 <aside class='card'>
-<canvas id='head3d' width='400' height='260'></canvas>
+<canvas id='head3d' width='400' height='380'></canvas>
 <p class='note'>Stylised head driven by estimated pose. It is not a reconstruction of your face.</p>
 <div class='stat'><span>Faces detected</span><span id='faces'>0</span></div>
 <div class='stat'><span>Presence</span><span id='presence'>–</span></div>
@@ -227,6 +227,7 @@ const VER='0.10.14';
 const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VER;
 const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const HAND_MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const POSE_MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const SET_KEY='mior-scan-settings', HIST_KEY='mior-scan-history', MODE_KEY='mior-scanner-mode';
 const SB_URL='https://iktmuihsxjmdqzuijoqg.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y';
@@ -247,6 +248,7 @@ let S=Object.assign({},DEF,safeParse(localStorage.getItem(SET_KEY)));
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(S));}catch(e){}}
 let landmarker=null,stream=null,raf=null,lastTs=-1,ASPECT=4/3,lastDraw=0;
 let handLm=null,fingerCur=null,fingerEl=null,fingerDwell=0,lastPinch=0,lastFT=0;
+let poseLm=null, lastPose=null, poseTick=0;
 let presentSince=null,blinks=0,eyeClosed=false,baseline=null,idleOn=false,gazeBase=null,lastBlink=0;
 let smooth={yaw:0,pitch:0,roll:0};
 let cur={x:innerWidth/2,y:innerHeight/2},dwellEl=null,dwellMs=0;
@@ -301,6 +303,7 @@ async function loadModel(){
   const m=await import(BASE+'/vision_bundle.mjs');
   const files=await m.FilesetResolver.forVisionTasks(BASE+'/wasm');
   landmarker=await m.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:Number($('maxFaces').value),minFaceDetectionConfidence:S.conf,minFacePresenceConfidence:S.conf,minTrackingConfidence:S.conf});
+  try{ poseLm=await m.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:POSE_MODEL},runningMode:'VIDEO',numPoses:1}); }catch(e){ poseLm=null; }
   try{ handLm=await m.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HAND_MODEL},runningMode:'VIDEO',numHands:2}); $('fingerMsg').textContent='Ready'; }catch(e){ handLm=null; $('fingerMsg').textContent='Hand model failed: '+(e&&e.message?e.message:e); }
 }
 
@@ -330,6 +333,7 @@ function loop(){
   if(now<=lastTs) return;
   lastTs=now;
   const tm=localStorage.getItem('mior-track-mode')||'both';
+  if(poseLm && tm!=='hand' && (++poseTick%3===0)){ const pr=poseLm.detectForVideo(video,now); lastPose=(pr.landmarks&&pr.landmarks[0])||null; }
   if(tm!=='hand') draw(landmarker.detectForVideo(video,now)); else ctx.clearRect(0,0,cv.width,cv.height);
   if(handLm&&$('fingerCtl').checked&&tm!=='face'){ handleFinger(handLm.detectForVideo(video,now),now); }
 }
@@ -537,6 +541,7 @@ function draw(res){
   if(live.on) updateLive(dt,now);
   setStatus(live.on?'Liveness check':'Tracking');
   drawFace3D(f,smooth.yaw,smooth.pitch,smooth.roll);
+  if(lastPose) drawNeck3D(lastPose,f,smooth.yaw,smooth.pitch,smooth.roll);
 }
 
 function idle(){
@@ -962,7 +967,31 @@ function drawFace3D(f,yaw,pitch,roll){
     const q=P[i]; hctx.beginPath(); hctx.arc(q.x,q.y,5,0,Math.PI*2); hctx.stroke();
   }
   hctx.fillStyle='#8cc4ff'; hctx.font='10px monospace';
-  hctx.fillText('LIVE 3D FACE (neck is not in face data)', 8, H-8);
+  hctx.fillText('LIVE 3D FACE + NECK', 8, H-8);
+}
+function drawNeck3D(pose,f,yaw,pitch,roll){
+  const W=head.width,H=head.height;
+  const s=Math.min(W,H)*0.9;
+  const cy=Math.cos(yaw*Math.PI/180), sy=Math.sin(yaw*Math.PI/180);
+  const cp=Math.cos(pitch*Math.PI/180), sp=Math.sin(pitch*Math.PI/180);
+  const cr=Math.cos(roll*Math.PI/180), sr=Math.sin(roll*Math.PI/180);
+  function T(p){
+    const X=-(p.x-0.5)*ASPECT, Y=-(p.y-0.5), Z=-(p.z||0)*ASPECT*2;
+    const x1=X*cr-Y*sr, y1=X*sr+Y*cr, z1=Z;
+    const y2=y1*cp-z1*sp, z2=y1*sp+z1*cp;
+    const x3=x1*cy+z2*sy, z3=-x1*sy+z2*cy;
+    const k=1+z3*0.6;
+    return {x:W/2+x3*s*k, y:H/2+y2*s*k};
+  }
+  const jawL=T(f[172]), jawR=T(f[397]), shL=T(pose[11]), shR=T(pose[12]);
+  hctx.strokeStyle='rgba(0,229,255,0.75)'; hctx.lineWidth=1.5;
+  hctx.beginPath();
+  hctx.moveTo(jawL.x,jawL.y); hctx.lineTo(shL.x,shL.y);
+  hctx.moveTo(jawR.x,jawR.y); hctx.lineTo(shR.x,shR.y);
+  hctx.moveTo(shL.x,shL.y); hctx.lineTo(shR.x,shR.y);
+  hctx.stroke();
+  hctx.fillStyle='rgba(0,229,255,0.7)';
+  [shL,shR].forEach(function(q){ hctx.beginPath(); hctx.arc(q.x,q.y,3,0,Math.PI*2); hctx.fill(); });
 }
 $('start').onclick=start;
 $('stop').onclick=()=>stop();

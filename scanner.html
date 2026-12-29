@@ -599,7 +599,7 @@ function handleFinger(hr,now){
   const r=$('stage').getBoundingClientRect();
   const px=r.left+(1-tip.x)*r.width, py=r.top+tip.y*r.height;
   if(!fingerCur) fingerCur={x:px,y:py};
-  fingerCur.x+=(px-fingerCur.x)*0.75; fingerCur.y+=(py-fingerCur.y)*0.75;
+  fingerCur.x+=(px-fingerCur.x)*0.92; fingerCur.y+=(py-fingerCur.y)*0.92;
   cursor.style.display='block'; cursor.style.left=fingerCur.x+'px'; cursor.style.top=fingerCur.y+'px';
   const el=document.elementFromPoint(fingerCur.x,fingerCur.y);
   const target=el&&el.closest?el.closest('[data-eye]'):null;

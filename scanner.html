@@ -55,7 +55,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 </style>
 </head>
 <body>
-<header><h1>FACE SCANNER</h1><div class='right'><button id='mode' data-eye>Blue mode</button><span id='status'>Standby</span></div></header>
+<header><h1>FACE SCANNER</h1><div class='right'><button id='mode' data-eye>Blue mode</button><span id='micDot' style='font-size:13px;color:#9fb8d6'>Mic off</span> <span id='status'>Standby</span></div></header>
 <div id='err'></div>
 <div class='grid2'>
 <section class='card' data-drag>
@@ -157,6 +157,10 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Show corner brackets</span><input type='checkbox' id='showBrackets' checked></div>
 <div class='stat'><span>Scroll speed</span><input type='range' id='scrollSpd' min='0.5' max='4' step='0.5' value='2'></div>
 <div class='stat'><span>Invisible tracking (hide overlay, keep control)</span><input type='checkbox' id='invis'></div>
+<div class='stat'><span>AVIVA voice speed</span><input type='range' id='vRate' min='0.7' max='1.3' step='0.1' value='1'></div>
+<div class='stat'><span>AVIVA voice</span><select id='vVoice' style='max-width:60%'></select></div>
+<div class='stat'><span>Let me interrupt AVIVA</span><input type='checkbox' id='vInterrupt'></div>
+<div class='stat'><span>Read on-screen messages aloud</span><input type='checkbox' id='vRead'></div>
 <div class='stat'><span>Tracking mode</span><select id='trackMode'><option value='both'>Both (face and hand)</option><option value='hand'>Hand only</option><option value='face'>Face only</option></select></div>
 <div class='row'><button id='resetSet'>Reset to defaults</button></div>
 <p class='note'>Confidence changes reload the face model the next time you start. Settings are saved on this device.</p>
@@ -671,7 +675,7 @@ let rec=null;
 let voicePaused=false;
 function speak(t){ if(userSpeaking){ pendingSpeech.push(t); return; } lastSpoken=(t||'').toLowerCase(); spokenUntil=Date.now()+Math.min(20000,(t||'').length*70)+2500; try{
   if(rec){ voicePaused=true; try{rec.stop();}catch(e){} }
-  const u=new SpeechSynthesisUtterance(t); u.lang='en-US';
+  const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=parseFloat(localStorage.getItem('mior-voice-rate'))||1; { const vn=localStorage.getItem('mior-voice-name'); if(vn){ const vv=speechSynthesis.getVoices().find(function(x){ return x.name===vn; }); if(vv) u.voice=vv; } }
   const done=()=>{ voicePaused=false; if(rec){ try{rec.start();}catch(e){} } };
   u.onend=done; u.onerror=done;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -681,7 +685,7 @@ function toggleVoice(){
   if(rec){ const r=rec; rec=null; r.stop(); $('voiceBtn').textContent='Voice: off'; speak('Voice off'); return; }
   rec=new SR(); rec.continuous=true; rec.interimResults=false; rec.lang='en-US';
   rec.onresult=ev=>{ const t=ev.results[ev.results.length-1][0].transcript.toLowerCase().trim(); handleVoice(t); };
-  rec.onspeechstart=function(){ userSpeaking=true; };
+  rec.onspeechstart=function(){ userSpeaking=true; if(localStorage.getItem('mior-voice-interrupt')==='on'){ speechSynthesis.cancel(); pendingSpeech=[]; } };
   rec.onspeechend=function(){ userSpeaking=false; var q=pendingSpeech.splice(0); q.forEach(function(x,i){ setTimeout(function(){ speak(x); }, 500*i+400); }); };
   rec.onend=()=>{ if(rec&&!voicePaused){ try{rec.start();}catch(e){} } };
   rec.onerror=ev=>{ if(ev.error!=='no-speech') toast('Voice: '+ev.error); };
@@ -1162,6 +1166,28 @@ function drawNeckProc(f,yaw,pitch,roll){
   }
   hctx.shadowBlur=0;
 }
+function updateMic(){
+  const el=$('micDot'); if(!el) return;
+  if(!rec){ el.textContent='Mic off'; el.style.color='#9fb8d6'; return; }
+  if(speechSynthesis.speaking){ el.textContent='AVIVA speaking'; el.style.color='#ffd166'; return; }
+  el.textContent='Listening'; el.style.color='#7ff0b0';
+}
+setInterval(updateMic, 500);
+$('vRate').value=localStorage.getItem('mior-voice-rate')||1;
+$('vRate').oninput=function(){ try{ localStorage.setItem('mior-voice-rate', $('vRate').value); }catch(e){} };
+$('vInterrupt').checked=localStorage.getItem('mior-voice-interrupt')==='on';
+$('vInterrupt').onchange=function(){ try{ localStorage.setItem('mior-voice-interrupt', $('vInterrupt').checked?'on':'off'); }catch(e){} };
+$('vRead').checked=localStorage.getItem('mior-voice-read')==='on';
+$('vRead').onchange=function(){ try{ localStorage.setItem('mior-voice-read', $('vRead').checked?'on':'off'); }catch(e){} };
+function fillVoices(){
+  const vs=speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); });
+  const sel=$('vVoice'); sel.textContent='';
+  vs.forEach(function(v){ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); });
+  const saved=localStorage.getItem('mior-voice-name');
+  if(saved && vs.some(function(v){ return v.name===saved; })) sel.value=saved;
+}
+speechSynthesis.onvoiceschanged=fillVoices; fillVoices();
+$('vVoice').onchange=function(){ try{ localStorage.setItem('mior-voice-name', $('vVoice').value); }catch(e){} };
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{
@@ -1241,7 +1267,7 @@ $c('accSignin').onclick=async()=>{
 $c('accSignout').onclick=async()=>{ await sb.auth.signOut(); accMsg('Signed out.'); showAcc(); };
 showAcc();
 const $k = id => document.getElementById(id);
-function callMsg(t,bad){ $k('callMsg').textContent=t; $k('callMsg').style.color=bad?'#ffb3c0':''; }
+function callMsg(t,bad){ if(localStorage.getItem('mior-voice-read')==='on' && t) speak(t); $k('callMsg').textContent=t; $k('callMsg').style.color=bad?'#ffb3c0':''; }
 function rowEl(text, buttons){
   const r=document.createElement('div'); r.className='stat';
   const s=document.createElement('span'); s.textContent=text; r.appendChild(s);

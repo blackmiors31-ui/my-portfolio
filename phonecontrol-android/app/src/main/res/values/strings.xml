@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Phone Control</string>
+    <string name="service_desc">Lets Phone Control tap, scroll, go back and go home for you. It cannot read your screen text.</string>
+</resources>

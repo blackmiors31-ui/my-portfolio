@@ -125,6 +125,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Show landmark points</span><input type='checkbox' id='showPoints'></div>
 <div class='stat'><span>Show iris rings</span><input type='checkbox' id='showIris' checked></div>
 <div class='stat'><span>Show corner brackets</span><input type='checkbox' id='showBrackets' checked></div>
+<div class='stat'><span>Scroll speed</span><input type='range' id='scrollSpd' min='0.5' max='4' step='0.5' value='2'></div>
 <div class='stat'><span>Tracking mode</span><select id='trackMode'><option value='both'>Both (face and hand)</option><option value='hand'>Hand only</option><option value='face'>Face only</option></select></div>
 <div class='row'><button id='resetSet'>Reset to defaults</button></div>
 <p class='note'>Confidence changes reload the face model the next time you start. Settings are saved on this device.</p>
@@ -611,6 +612,7 @@ function handleFinger(hr,now){
   if(d(tip,thumb)<0.06 && target && now-lastPinch>800){ lastPinch=now; activate(target); }
   dragFinger(dt,fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);
   scrollFinger(fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);
+  edgeScroll(fingerCur.x,fingerCur.y,target,dt);
   gestureTick(lm,now); twoHandClick(hands,now,target);
 }
 const handBar=$('handBar');
@@ -829,9 +831,19 @@ $('trackMode').onchange=function(){ try{ localStorage.setItem('mior-track-mode',
 let scrollPrev=null;
 function scrollFinger(x,y,pinching,target){
   if(!pinching || target || drag.el || dragTargetAt(x,y)){ scrollPrev=null; return; }
-  if(scrollPrev) window.scrollBy(0,(scrollPrev.y-y)*2);
+  var g=parseFloat(localStorage.getItem('mior-scroll-gain'))||2;
+  if(scrollPrev) window.scrollBy(0,(scrollPrev.y-y)*g);
   scrollPrev={x:x,y:y};
 }
+let edgeMs=0;
+function edgeScroll(x,y,target,dt){
+  const zone=y<innerHeight*0.12?-1:(y>innerHeight*0.88?1:0);
+  if(target || !zone){ edgeMs=0; return; }
+  edgeMs+=dt;
+  if(edgeMs>=800){ edgeMs=0; window.scrollBy(0,zone*300); }
+}
+$('scrollSpd').value=localStorage.getItem('mior-scroll-gain')||2;
+$('scrollSpd').oninput=function(){ try{ localStorage.setItem('mior-scroll-gain', String($('scrollSpd').value)); }catch(e){} };
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

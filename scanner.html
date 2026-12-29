@@ -565,6 +565,7 @@ function handleFinger(hr,now){
   const dt=Math.min(100,now-(lastFT||now)); lastFT=now;
   if(!hands.length){ $('fingerMsg').textContent='No hand in view'; fingerCur=null; fingerEl=null; fingerDwell=0; if(!$('eyeCtl').checked) hideCursor(); return; }
   $('fingerMsg').textContent='Tracking hand'; const lm=hands[0], tip=lm[8], thumb=lm[4];
+  drawHand(lm);
   const r=$('stage').getBoundingClientRect();
   const px=r.left+(1-tip.x)*r.width, py=r.top+tip.y*r.height;
   if(!fingerCur) fingerCur={x:px,y:py};
@@ -679,6 +680,27 @@ function dragEye(dt,x,y,blink,target){
   if(!el){ drag.hold=0; return; }
   drag.hold+=dt;
   if(drag.hold>=1000){ grabStart(el,x,y,'eye'); drag.hold=0; }
+}
+const HAND_LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+const FINGER_COLOUR=['#ffd166','#8cc4ff','#06d6a0','#ef476f','#ff9f1c'];
+function fingerOf(i){ if(i===0) return -1; if(i<=4) return 0; if(i<=8) return 1; if(i<=12) return 2; if(i<=16) return 3; return 4; }
+function drawHand(lm){
+  const W=cv.width,H=cv.height;
+  const P=p=>[(1-p.x)*W,p.y*H];
+  ctx.lineWidth=3;
+  for(const [a,b] of HAND_LINKS){
+    const f=fingerOf(b); const pa=P(lm[a]), pb=P(lm[b]);
+    ctx.strokeStyle=f<0?'#ffffff':FINGER_COLOUR[f];
+    ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]); ctx.stroke();
+  }
+  for(let i=0;i<lm.length;i++){
+    const f=fingerOf(i); const q=P(lm[i]);
+    const tip=(i===4||i===8||i===12||i===16||i===20);
+    ctx.beginPath(); ctx.arc(q[0],q[1],tip?7:4,0,Math.PI*2);
+    ctx.fillStyle=f<0?'#ffffff':FINGER_COLOUR[f]; ctx.fill();
+    if(tip){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.5; ctx.stroke(); }
+  }
+  ctx.lineWidth=1;
 }
 $('start').onclick=start;
 $('stop').onclick=()=>stop();

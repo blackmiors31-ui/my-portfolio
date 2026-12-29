@@ -237,6 +237,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <p id='callMsg' class='note'></p>
 </div>
 <p class='note'>Calls start only when the other person accepts. Nothing is recorded.</p>
+<p class='note'>To see tracking: start a call with an accepted friend. Your face dots show on the small preview only.</p>
 </section>
 </div>
 <div id='cursor'></div>
@@ -902,7 +903,7 @@ function measureHand(lm,now){
 }
 $('handCmIn').value=handCm();
 $('handCmIn').onchange=function(){ try{ localStorage.setItem('mior-hand-cm', String($('handCmIn').value)); }catch(e){} };
-document.querySelectorAll('.grid2 .card').forEach(function(c){ if(!c.querySelector('#accPw')) c.classList.add('min'); });
+document.querySelectorAll('.grid2 .card').forEach(function(c){ if(!c.querySelector('#accPw') && !c.querySelector('#callBody')) c.classList.add('min'); });
 document.querySelectorAll('h2.sec').forEach(function(hh){ hh.setAttribute('data-eye','1'); });
 document.addEventListener('click',function(e){ const hh=e.target.closest('h2.sec'); if(!hh) return; const card=hh.parentElement; if(card) card.classList.toggle('min'); });
 $('trackMode').value=localStorage.getItem('mior-track-mode')||'both';
@@ -1322,7 +1323,7 @@ async function endVideo(){
   callMsg('Video ended. Signals were deleted.');
 }
 $k('hangUp').onclick=function(){ endVideo(); };
-let trackOn=localStorage.getItem('mior-call-track')==='on', trackLm=null, trackRaf=null;
+let trackOn=localStorage.getItem('mior-call-track')!=='off', trackLm=null, trackRaf=null;
 function paintTrack(){ $k('optTrack').textContent='🧠 Tracking: '+(trackOn?'on':'off'); }
 async function trackStart(){
   if(trackLm || !call) return;

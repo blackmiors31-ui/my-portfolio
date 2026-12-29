@@ -240,7 +240,7 @@ const REYE=[362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398,362]
 const LIPS=[61,146,91,181,84,17,314,405,321,375,291,308,324,318,402,317,14,87,178,88,95,61];
 const LBROW=[70,63,105,66,107,55,65,52,53,46];
 const RBROW=[300,293,334,296,336,285,295,282,283,276];
-const DEF={res:'1280x720',bright:100,conf:0.5,speed:1,headSens:1,dwell:1000,smooth:0.3,showMesh:true,showPoints:false,showIris:true,showBrackets:true};
+const DEF={res:'640x480',bright:100,conf:0.5,speed:1,headSens:1,dwell:1000,smooth:0.7,showMesh:true,showPoints:false,showIris:true,showBrackets:true};
 function safeParse(s){try{return JSON.parse(s)||{};}catch(e){return {};}}
 let S=Object.assign({},DEF,safeParse(localStorage.getItem(SET_KEY)));
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(S));}catch(e){}}

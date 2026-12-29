@@ -8,6 +8,7 @@ function setOn(v){try{localStorage.setItem(KEY,v?'on':'off');}catch(e){}}
 var built=false, panel, status, cursorEl, preview, voiceBtn, stream=null, face=null, hand=null, raf=null, cur=null, gb=null, dwellEl=null, dwellMs=0, lastBlink=0, eyeClosed=false, lastT=0, lastFrame=0, lastPinch=0, scrollPrev=null, pinchHold=0, eyeHold=0;
 var drag={el:null,sx:0,sy:0,tx:0,ty:0,mode:null};
 var rec=null, voicePaused=false, voiceOn=false;
+var edgeMs=0;
 function init(){
   if(built) return; built=true;
   var box=document.getElementById('camCtl');
@@ -28,6 +29,8 @@ function build(){
   panel.appendChild(btn('Start', function(){ startCam(); }));
   panel.appendChild(btn('Stop', function(){ stopCam(); }));
   panel.appendChild(voiceBtn);
+  panel.appendChild(btn('Scroll up', function(){ window.scrollBy(0,-400); }));
+  panel.appendChild(btn('Scroll down', function(){ window.scrollBy(0,400); }));
   document.body.appendChild(cursorEl); document.body.appendChild(preview); document.body.appendChild(panel);
 }
 function setStatus(t){ if(status) status.textContent=t; }
@@ -109,8 +112,9 @@ function loop(){
     else { eyeHold+=dt; if(eyeHold>=1000){ eyeHold=0; grabStart(dragEl,cur.x,cur.y,'eye'); } }
   } else {
     dwellMs=0; cursorEl.style.background='rgba(47,129,247,0)'; pinchHold=0; eyeHold=0;
-    if(hl && pinch){ if(scrollPrev!==null) window.scrollBy(0,(scrollPrev-y)*2); scrollPrev=y; }
-    else scrollPrev=null;
+    var gain=parseFloat(localStorage.getItem('mior-scroll-gain'))||2;
+    if(hl && pinch){ if(scrollPrev!==null) window.scrollBy(0,(scrollPrev-y)*gain); scrollPrev=y; }
+    else { scrollPrev=null; var zone=cur.y<innerHeight*0.12?-1:(cur.y>innerHeight*0.88?1:0); if(zone){ edgeMs+=dt; if(edgeMs>=800){ edgeMs=0; window.scrollBy(0,zone*300); } } else edgeMs=0; }
   }
   if(hl && pinch && target && now-lastPinch>800){ lastPinch=now; press(target); }
   if(blink && !hl && target && now-lastBlink>800){ lastBlink=now; press(target); }

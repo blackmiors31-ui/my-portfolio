@@ -754,6 +754,7 @@ function quizAnswer(t){
 function echoOf(t){ const a=(t||'').toLowerCase().split(/\W+/).filter(Boolean); if(!a.length || !lastSpoken) return false; const b=new Set(lastSpoken.split(/\W+/)); const hit=a.filter(function(w){ return b.has(w); }).length; return hit/a.length > 0.6; }
 function handleVoice(t){ if(Date.now()<spokenUntil || speechSynthesis.speaking || echoOf(t)) return; lastVoiceAt=Date.now();
   if(quiz){ if(/stop quiz|stop game|quit/.test(t)){ quiz=null; speak('Quiz stopped. Let me know if you want to play again.'); return; } quizAnswer(t); return; }
+  if(/read (the )?screen|read this|what is on (the )?screen/.test(t)){ readScreen(); return; }
   if(/\bplay\b|\bgame\b|\bquiz\b/.test(t)){ startQuiz(); return; }
   if(voiceMode==='smart'){ callBrain(t); return; }
   if(/what did i (just )?say|repeat that/.test(t)){ const m=memory(); const last=m[m.length-1]; speak(last?'You said: '+last.heard:'Nothing yet.'); return; }
@@ -762,7 +763,7 @@ function handleVoice(t){ if(Date.now()<spokenUntil || speechSynthesis.speaking |
 function authTok(){ try{ const s=JSON.parse(localStorage.getItem('sb-iktmuihsxjmdqzuijoqg-auth-token')); return (s&&s.access_token)||SB_KEY; }catch(e){ return SB_KEY; } }
 function callBrain(t){
   setStatus('Thinking...');
-  fetch(SB_URL+'/functions/v1/aviva-brain',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+authTok()},body:JSON.stringify({text:t+' (Reply in a friendly, conversational way, in one or two sentences, and ask one short follow-up question if it helps.)',history:memory()})})
+  fetch(SB_URL+'/functions/v1/aviva-brain',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+authTok()},body:JSON.stringify({text:t+' (Reply in a friendly, conversational way, in one or two sentences, and ask one short follow-up question if it helps.)',history:memory(), context:{scanning:!$('start').disabled, time:new Date().toLocaleTimeString(), mode:voiceMode}})})
     .then(function(r){ if(!r.ok) throw new Error('not ready'); return r.json(); })
     .then(function(j){ if(j.action && ACTIONS[j.action]) ACTIONS[j.action](); setStatus('Smart: '+(j.reply||'done')+(j.remembered?' (remembered)':'')); remember(t,j.action||'reply'); speak(j.reply||'Done.'); })
     .catch(function(){ setStatus('Smart mode is not ready. Using simple mode.'); speak('Smart mode is not ready yet. I will use simple mode for now.'); handleSimple(t); });
@@ -1191,6 +1192,11 @@ function fillVoices(){
 }
 speechSynthesis.onvoiceschanged=fillVoices; fillVoices();
 $('vVoice').onchange=function(){ try{ localStorage.setItem('mior-voice-name', $('vVoice').value); }catch(e){} };
+function readScreen(){
+  const heads = Array.from(document.querySelectorAll('h2.sec')).map(function(h){ return h.textContent.replace(/[^A-Za-z ]/g,'').trim(); }).filter(Boolean).slice(0,8);
+  const status = $('status') ? $('status').textContent : '';
+  speak('On the screen: ' + heads.join(', ') + '. Status: ' + status + '.');
+}
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

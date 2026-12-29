@@ -44,6 +44,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 .hbtn{width:64px;height:64px;border-radius:50%;background:rgba(18,48,90,.9);border:2px solid var(--hi);color:var(--hi);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font:600 11px system-ui,sans-serif;cursor:pointer}
 .hbtn b{font-size:20px;line-height:1}
 .hbtn:disabled{opacity:.35}
+.kbk{padding:8px 0;border-radius:8px;border:1px solid var(--hi);background:var(--panel);color:var(--hi);font:inherit;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -98,6 +99,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Gaze</span><span id='gaze'>–</span></div>
 <div class='stat'><span>Liveness</span><span id='liveMsg'>Not started</span></div>
 <div class='stat'><span>Finger</span><span id='fingerMsg'>Starting</span></div>
+<div class='stat'><span>Hand actions (this device)</span><span id='handStat'>clicks 0 · gestures 0 · moves 0</span></div>
 </aside>
 </main>
 <div class='grid2'>
@@ -188,6 +190,14 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='row'><button id='consentOk' class='primary' data-eye disabled>Agree</button><button id='consentNo' data-eye>Not now</button></div>
 </div>
 </div>
+<div class='grid2'>
+<section class='card' data-drag>
+<h2 class='sec'>KEYBOARD</h2>
+<input id='kbText' type='text' placeholder='Type with your finger or eyes' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
+<div id='kbKeys' style='display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:8px'></div>
+<div class='row'><button class='kbk' data-eye data-kb=' '>Space</button><button class='kbk' data-eye data-kb='BACK'>Delete</button><button class='kbk' data-eye data-kb='CLEAR'>Clear</button></div>
+</section>
+</div>
 <div id='cursor'></div>
 <div id='toast'></div>
 <script type='module'>
@@ -269,7 +279,7 @@ async function loadModel(){
   const m=await import(BASE+'/vision_bundle.mjs');
   const files=await m.FilesetResolver.forVisionTasks(BASE+'/wasm');
   landmarker=await m.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:Number($('maxFaces').value),minFaceDetectionConfidence:S.conf,minFacePresenceConfidence:S.conf,minTrackingConfidence:S.conf});
-  try{ handLm=await m.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HAND_MODEL},runningMode:'VIDEO',numHands:1}); $('fingerMsg').textContent='Ready'; }catch(e){ handLm=null; $('fingerMsg').textContent='Hand model failed: '+(e&&e.message?e.message:e); }
+  try{ handLm=await m.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HAND_MODEL},runningMode:'VIDEO',numHands:2}); $('fingerMsg').textContent='Ready'; }catch(e){ handLm=null; $('fingerMsg').textContent='Hand model failed: '+(e&&e.message?e.message:e); }
 }
 
 async function start(){
@@ -565,7 +575,7 @@ function handleFinger(hr,now){
   const dt=Math.min(100,now-(lastFT||now)); lastFT=now;
   if(!hands.length){ $('fingerMsg').textContent='No hand in view'; fingerCur=null; fingerEl=null; fingerDwell=0; if(!$('eyeCtl').checked) hideCursor(); return; }
   $('fingerMsg').textContent='Tracking hand'; const lm=hands[0], tip=lm[8], thumb=lm[4];
-  drawHand(lm);
+  hands.forEach(function(hh){ drawHand(hh); ringTips(hh); });
   const r=$('stage').getBoundingClientRect();
   const px=r.left+(1-tip.x)*r.width, py=r.top+tip.y*r.height;
   if(!fingerCur) fingerCur={x:px,y:py};
@@ -581,6 +591,7 @@ function handleFinger(hr,now){
   } else cursor.style.background='rgba(47,129,247,0)';
   if(d(tip,thumb)<0.06 && target && now-lastPinch>800){ lastPinch=now; activate(target); }
   dragFinger(dt,fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);
+  gestureTick(lm,now); twoHandClick(hands,now,target);
 }
 const handBar=$('handBar');
 $('fingerCtl').addEventListener('change',()=>{ handBar.hidden=!$('fingerCtl').checked; });
@@ -661,7 +672,7 @@ $('deleteFaceBtn').onclick=()=>{
 renderFaceStatus();
 let drag={el:null,startX:0,startY:0,tx:0,ty:0,hold:0,mode:null};
 function dragTargetAt(x,y){ const e=document.elementFromPoint(x,y); return e&&e.closest?e.closest('[data-drag]'):null; }
-function grabStart(el,x,y,mode){ drag.el=el; drag.startX=x; drag.startY=y; drag.tx=parseFloat(el.dataset.tx||0); drag.ty=parseFloat(el.dataset.ty||0); drag.mode=mode; el.style.outline='2px dashed #8cc4ff'; }
+function grabStart(el,x,y,mode){ drag.el=el; drag.startX=x; drag.startY=y; drag.tx=parseFloat(el.dataset.tx||0); drag.ty=parseFloat(el.dataset.ty||0); drag.mode=mode; el.style.outline='2px dashed #8cc4ff'; toast('Moving: '+(el.querySelector('h2')?el.querySelector('h2').textContent:'item')); handCount('moves'); }
 function grabMove(x,y){ if(!drag.el) return; const tx=drag.tx+(x-drag.startX), ty=drag.ty+(y-drag.startY); drag.el.dataset.tx=tx; drag.el.dataset.ty=ty; drag.el.style.transform='translate('+tx+'px,'+ty+'px)'; }
 function grabEnd(){ if(drag.el) drag.el.style.outline=''; drag.el=null; drag.hold=0; drag.mode=null; }
 function dragFinger(dt,x,y,pinching,target){
@@ -702,6 +713,48 @@ function drawHand(lm){
   }
   ctx.lineWidth=1;
 }
+function ringTips(lm){ const W=cv.width,H=cv.height; ctx.lineWidth=2; for(const i of [4,8,12,16,20]){ const q=[(1-lm[i].x)*W,lm[i].y*H]; ctx.beginPath(); ctx.arc(q[0],q[1],14,0,Math.PI*2); ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.stroke(); } ctx.lineWidth=1; }
+function handStats(){ try{ return JSON.parse(localStorage.getItem('mior-hand-stats'))||{clicks:0,gestures:0,moves:0}; }catch(e){ return {clicks:0,gestures:0,moves:0}; } }
+function handCount(k){ const s=handStats(); s[k]=(s[k]||0)+1; try{ localStorage.setItem('mior-hand-stats',JSON.stringify(s)); }catch(e){} const el=document.getElementById('handStat'); if(el) el.textContent='clicks '+(s.clicks||0)+' · gestures '+(s.gestures||0)+' · moves '+(s.moves||0); }
+function fingerUp(lm,t,p){ return lm[t].y < lm[p].y; }
+function gestureName(lm){
+  const up=[fingerUp(lm,8,6),fingerUp(lm,12,10),fingerUp(lm,16,14),fingerUp(lm,20,18)];
+  const allUp=up.every(Boolean), allDown=up.every(function(v){return !v;});
+  if(allDown && lm[4].y < lm[2].y - 0.04) return 'thumbs';
+  if(allUp) return 'open';
+  if(allDown) return 'fist';
+  return null;
+}
+let gest={name:null,since:0,lastAct:0};
+function gestureTick(lm,now){
+  const n=gestureName(lm);
+  if(n!==gest.name){ gest.name=n; gest.since=now; return; }
+  if(!n || now-gest.since<1000 || now-gest.lastAct<2500) return;
+  gest.lastAct=now;
+  if(n==='thumbs'){ $('start').click(); toast('Gesture: start'); }
+  else if(n==='open'){ $('stop').click(); toast('Gesture: stop'); }
+  else if(n==='fist'){ $('fs').click(); toast('Gesture: full screen'); }
+  handCount('gestures');
+}
+let lastTwoPinch=0;
+function twoHandClick(hands,now,target){
+  if(hands.length<2 || !target) return;
+  const h2=hands[1];
+  if(!h2 || !h2[4] || !h2[8]) return;
+  if(d(h2[4],h2[8])<0.06 && now-lastTwoPinch>800){ lastTwoPinch=now; activate(target); handCount('clicks'); }
+}
+const kbKeys=$('kbKeys');
+['qwertyuiop','asdfghjkl','zxcvbnm.,?'].forEach(function(row){
+  for(const ch of row){ const b=document.createElement('button'); b.className='kbk'; b.setAttribute('data-eye','1'); b.setAttribute('data-kb',ch); b.textContent=ch; kbKeys.appendChild(b); }
+});
+document.addEventListener('click',function(e){
+  const b=e.target.closest('[data-kb]'); if(!b) return;
+  const k=b.getAttribute('data-kb'), t=$('kbText');
+  if(k==='BACK') t.value=t.value.slice(0,-1);
+  else if(k==='CLEAR') t.value='';
+  else t.value+=k;
+});
+(function(){ const s=handStats(); $('handStat').textContent='clicks '+(s.clicks||0)+' · gestures '+(s.gestures||0)+' · moves '+(s.moves||0); })();
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

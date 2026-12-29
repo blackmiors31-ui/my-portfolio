@@ -722,8 +722,35 @@ function memory(){ try{ return JSON.parse(sessionStorage.getItem('mior-voice-mem
 function remember(heard,did){ const m=memory(); m.push({heard:heard,did:did}); try{ sessionStorage.setItem('mior-voice-memory',JSON.stringify(m.slice(-8))); }catch(e){} }
 let lastVoiceAt=0;
 let lastSpoken='', spokenUntil=0;
+const QUIZ=[
+  {q:'What colour is the sky on a clear day?', a:['blue']},
+  {q:'How many legs does a spider have?', a:['eight','8']},
+  {q:'What is two plus three?', a:['five','5']},
+  {q:'What do cows drink?', a:['water']},
+  {q:'Which planet do we live on?', a:['earth']},
+  {q:'How many days are in a week?', a:['seven','7']},
+  {q:'What is the opposite of hot?', a:['cold']},
+  {q:'What do bees make?', a:['honey']}
+];
+let quiz=null;
+function startQuiz(){ quiz={i:0,score:0,order:QUIZ.slice().sort(function(){ return Math.random()-0.5; })}; speak('Let us play a quiz. Say stop quiz any time.'); setTimeout(askQuiz, 1800); }
+function askQuiz(){
+  if(!quiz) return;
+  if(quiz.i>=quiz.order.length){ speak('That was fun. You got '+quiz.score+' out of '+quiz.order.length+'. Say play again for another round.'); quiz=null; return; }
+  speak('Question '+(quiz.i+1)+'. '+quiz.order[quiz.i].q);
+}
+function quizAnswer(t){
+  const item=quiz.order[quiz.i];
+  const ok=item.a.some(function(x){ return t.indexOf(x)>=0; });
+  if(ok){ quiz.score++; speak('Correct, well done.'); }
+  else { speak('Not quite. The answer is '+item.a[0]+'.'); }
+  quiz.i++;
+  setTimeout(askQuiz, 1800);
+}
 function echoOf(t){ const a=(t||'').toLowerCase().split(/\W+/).filter(Boolean); if(!a.length || !lastSpoken) return false; const b=new Set(lastSpoken.split(/\W+/)); const hit=a.filter(function(w){ return b.has(w); }).length; return hit/a.length > 0.6; }
 function handleVoice(t){ if(Date.now()<spokenUntil || speechSynthesis.speaking || echoOf(t)) return; lastVoiceAt=Date.now();
+  if(quiz){ if(/stop quiz|stop game|quit/.test(t)){ quiz=null; speak('Quiz stopped. Let me know if you want to play again.'); return; } quizAnswer(t); return; }
+  if(/\bplay\b|\bgame\b|\bquiz\b/.test(t)){ startQuiz(); return; }
   if(voiceMode==='smart'){ callBrain(t); return; }
   if(/what did i (just )?say|repeat that/.test(t)){ const m=memory(); const last=m[m.length-1]; speak(last?'You said: '+last.heard:'Nothing yet.'); return; }
   handleSimple(t);

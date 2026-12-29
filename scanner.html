@@ -988,7 +988,8 @@ function drawNeck3D(pose,f,yaw,pitch,roll){
     const k=1+z3*0.6;
     return {x:W/2+x3*s*k, y:H/2+y2*s*k};
   }
-  if(!pose[11]||!pose[12]||(pose[11].visibility||0)<0.5||(pose[12].visibility||0)<0.5) return;
+  const inR=function(p){ return p.x>0.02 && p.x<0.98 && p.y>0.02 && p.y<1.0; };
+  if(!pose[11]||!pose[12]||!inR(pose[11])||!inR(pose[12])||(pose[11].visibility||0)<0.6||(pose[12].visibility||0)<0.6||Math.abs(pose[11].x-pose[12].x)>0.7) return;
   const jawL=T(f[172]), jawR=T(f[397]), shL=T(pose[11]), shR=T(pose[12]);
   hctx.strokeStyle='rgba(0,229,255,0.75)'; hctx.lineWidth=1.5;
   hctx.beginPath();

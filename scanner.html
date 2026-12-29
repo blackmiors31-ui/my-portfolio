@@ -228,6 +228,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Your share code</span><span id='myCode'>…</span></div>
 <div class='stat'><span>Friend's share code</span><input id='friendCode' type='text' maxlength='12' style='width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
 <div class='row'><button id='sendReq' class='primary' data-eye>Send request</button></div>
+<div class='row'><button id='optRelay' data-eye>⇄ Relay: auto</button><button id='optMic' data-eye>🎙 Mic: on</button><button id='optCam' data-eye>📷 Camera: on</button></div>
 <div id='vidWrap' hidden style='position:relative;margin-bottom:10px'><video id='remoteVid' autoplay playsinline style='width:100%;border-radius:12px;background:#000;min-height:200px'></video><video id='localVid' autoplay playsinline muted style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;background:#000;border:1px solid #8cc4ff'></video><div class='row'><button id='hangUp' data-eye>End video</button></div></div>
 <p class='note'>Incoming requests</p>
 <div id='incoming'></div>
@@ -1250,7 +1251,15 @@ $k('sendReq').onclick=async function(){
   $k('friendCode').value=''; callMsg('Request sent. Waiting for your friend to accept.'); refreshCalls();
 };
 let call=null;
-const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+function cfgRTC(){
+  return {
+    iceServers:[
+      {urls:'stun:stun.l.google.com:19302'},
+      {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443'], username:'openrelayproject', credential:'openrelayproject'}
+    ],
+    iceTransportPolicy: localStorage.getItem('mior-call-relay')==='forced' ? 'relay' : 'all'
+  };
+}
 async function videoStart(rid, role, other){
   if(call){ callMsg('A video call is already open.',true); return; }
   const {data:u}=await sb.auth.getUser();
@@ -1258,7 +1267,10 @@ async function videoStart(rid, role, other){
   let stream;
   try{ stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true}); }
   catch(e){ callMsg('Camera or microphone not allowed: '+e.message,true); return; }
-  const pc=new RTCPeerConnection(RTC_CFG);
+  const pc=new RTCPeerConnection(cfgRTC());
+  const micOn=localStorage.getItem('mior-mic')!=='off', camOn=localStorage.getItem('mior-cam')!=='off';
+  stream.getAudioTracks().forEach(function(t){ t.enabled=micOn; });
+  stream.getVideoTracks().forEach(function(t){ t.enabled=camOn; });
   stream.getTracks().forEach(function(t){ pc.addTrack(t,stream); });
   call={rid:rid,role:role,other:other,me:me,pc:pc,stream:stream,seen:0,pending:[],timer:null};
   $k('localVid').srcObject=stream; $k('vidWrap').hidden=false;
@@ -1309,6 +1321,29 @@ async function endVideo(){
   callMsg('Video ended. Signals were deleted.');
 }
 $k('hangUp').onclick=function(){ endVideo(); };
+function paintOpts(){
+  $k('optRelay').textContent='⇄ Relay: '+(localStorage.getItem('mior-call-relay')==='forced'?'forced':'auto');
+  $k('optMic').textContent='🎙 Mic: '+(localStorage.getItem('mior-mic')==='off'?'off':'on');
+  $k('optCam').textContent='📷 Camera: '+(localStorage.getItem('mior-cam')==='off'?'off':'on');
+}
+$k('optRelay').onclick=function(){
+  const forced=localStorage.getItem('mior-call-relay')==='forced';
+  localStorage.setItem('mior-call-relay', forced?'auto':'forced'); paintOpts();
+  callMsg('Relay set to '+(forced?'auto':'forced')+'. It applies to the next call.');
+};
+$k('optMic').onclick=function(){
+  const on=localStorage.getItem('mior-mic')!=='off';
+  localStorage.setItem('mior-mic', on?'off':'on');
+  if(call) call.stream.getAudioTracks().forEach(function(t){ t.enabled=!on; });
+  paintOpts();
+};
+$k('optCam').onclick=function(){
+  const on=localStorage.getItem('mior-cam')!=='off';
+  localStorage.setItem('mior-cam', on?'off':'on');
+  if(call) call.stream.getVideoTracks().forEach(function(t){ t.enabled=!on; });
+  paintOpts();
+};
+paintOpts();
 setInterval(function(){ refreshCalls(); }, 5000);
 refreshCalls();
 sb.auth.onAuthStateChange(()=>{ show(); showAcc(); });

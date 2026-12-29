@@ -59,7 +59,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div id='handBar' hidden data-drag>
 <button class='hbtn' id='barToggle' data-eye>▾</button>
 <button class='hbtn' data-eye data-target='start'><b>▶</b>Start</button>
-<button class='hbtn' data-eye data-target='stop'><b>■</b>Stop</button>
+<button class='hbtn' data-eye data-pinch data-target='stop'><b>■</b>Stop</button>
 <button class='hbtn' data-eye data-target='liveBtn'><b>✓</b>Live</button>
 <button class='hbtn' data-eye data-target='calib'><b>◎</b>Calib</button>
 <button class='hbtn' data-eye data-target='fs'><b>⛶</b>Full</button>
@@ -370,7 +370,7 @@ function moveCursor(gx,gy,dt,now,blink){
   if(target){
     dwellMs+=dt;
     cursor.style.background='rgba(47,129,247,'+Math.min(1,dwellMs/S.dwell).toFixed(2)+')';
-    if(dwellMs>=S.dwell){dwellMs=0;activate(target);}
+    if(dwellMs>=S.dwell){dwellMs=0; if(!target.hasAttribute('data-pinch')) activate(target);}
   } else cursor.style.background='rgba(47,129,247,0)';
   if(blink&&target&&$('blinkClick').checked&&now-lastBlink>800){lastBlink=now;activate(target);}
   dragEye(dt,cur.x,cur.y,blink,target);
@@ -590,7 +590,7 @@ function handleFinger(hr,now){
   if(target){
     fingerDwell+=dt;
     cursor.style.background='rgba(47,129,247,'+Math.min(1,fingerDwell/S.dwell).toFixed(2)+')';
-    if(fingerDwell>=S.dwell){fingerDwell=0;activate(target);}
+    if(fingerDwell>=S.dwell){fingerDwell=0; if(!target.hasAttribute('data-pinch')) activate(target);}
   } else cursor.style.background='rgba(47,129,247,0)';
   if(d(tip,thumb)<0.06 && target && now-lastPinch>800){ lastPinch=now; activate(target); }
   dragFinger(dt,fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);

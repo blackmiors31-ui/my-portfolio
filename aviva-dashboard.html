@@ -135,7 +135,14 @@ function fill(v){
 async function show(){
   document.getElementById('err').style.display='none';
   const { data } = await sb.auth.getSession();
-  if(!data.session){ $('signin').hidden = true; $('panel').hidden = true; $('who').textContent = ''; return; }
+  if(!data.session){
+    const { data: pub } = await sb.from('scanner_settings').select('value').eq('key', KEY).maybeSingle();
+    fill(pub ? pub.value : null);
+    $('panel').hidden = false; $('saveBtn').hidden = true; $('signoutBtn').hidden = true;
+    $('logs').textContent = 'Sign in as admin on the scanner page to see the AI logs.';
+    $('who').textContent = 'Read-only';
+    return;
+  }
   user = data.session.user;
   const { data: adm, error: aerr } = await sb.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
   if(aerr){ $('signin').hidden = true; $('panel').hidden = true; say('msgIn', 'Admin check failed: ' + aerr.message, true); return; }
@@ -146,7 +153,7 @@ async function show(){
   if(error) say('msg', 'Could not load settings: ' + error.message, true);
   fill(row ? row.value : null);
   loadLogs();
-  $('signin').hidden = true; $('panel').hidden = false;
+  $('signin').hidden = true; $('panel').hidden = false; $('saveBtn').hidden = false; $('signoutBtn').hidden = false;
   $('who').textContent = user.email;
 }
 async function loadLogs(){

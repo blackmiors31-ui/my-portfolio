@@ -95,7 +95,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <p class='note'>Eye control: after Calibrate, move your eyes to aim the cursor and hold it on a button to press it. Detection and tracking only. Nothing is recorded, stored or uploaded, and this page does not identify anyone. The liveness prompts are a usability check, not anti-spoofing.</p>
 </section>
 <aside class='card'>
-<canvas id='head3d' width='400' height='380'></canvas>
+<canvas id='head3d' width='480' height='460'></canvas>
 <p class='note'>Stylised head driven by estimated pose. It is not a reconstruction of your face.</p>
 <div class='stat'><span>Faces detected</span><span id='faces'>0</span></div>
 <div class='stat'><span>Presence</span><span id='presence'>–</span></div>
@@ -542,6 +542,7 @@ function draw(res){
   setStatus(live.on?'Liveness check':'Tracking');
   drawFace3D(f,smooth.yaw,smooth.pitch,smooth.roll);
   if(lastPose) drawNeck3D(lastPose,f,smooth.yaw,smooth.pitch,smooth.roll);
+  drawHUD3D();
 }
 
 function idle(){
@@ -957,10 +958,10 @@ function drawFace3D(f,yaw,pitch,roll){
   hctx.fillStyle='rgba(0,229,255,0.45)';
   for(const q of P){ hctx.fillRect(q.x,q.y,1.2,1.2); }
   if(!meshEdges) buildMesh(f);
-  hctx.strokeStyle='rgba(0,229,255,0.35)'; hctx.lineWidth=0.8; hctx.beginPath();
+  hctx.strokeStyle='rgba(0,229,255,0.6)'; hctx.lineWidth=0.9; hctx.shadowColor='#00e5ff'; hctx.shadowBlur=6; hctx.beginPath();
   for(const [a,b] of meshEdges){ hctx.moveTo(P[a].x,P[a].y); hctx.lineTo(P[b].x,P[b].y); }
   hctx.stroke();
-  hctx.strokeStyle='#00e5ff'; hctx.lineWidth=1.3;
+  hctx.shadowBlur=0; hctx.strokeStyle='#00e5ff'; hctx.lineWidth=1.3;
   for(const path of [OVAL,LEYE,REYE,LIPS,LBROW,RBROW]){
     hctx.beginPath();
     path.forEach(function(i,k){ const q=P[i]; if(k) hctx.lineTo(q.x,q.y); else hctx.moveTo(q.x,q.y); });
@@ -971,7 +972,7 @@ function drawFace3D(f,yaw,pitch,roll){
     const q=P[i]; hctx.beginPath(); hctx.arc(q.x,q.y,5,0,Math.PI*2); hctx.stroke();
   }
   hctx.fillStyle='#8cc4ff'; hctx.font='10px monospace';
-  hctx.fillText('LIVE 3D FACE + NECK', 8, H-8);
+  
 }
 function drawNeck3D(pose,f,yaw,pitch,roll){
   const W=head.width,H=head.height;
@@ -987,6 +988,7 @@ function drawNeck3D(pose,f,yaw,pitch,roll){
     const k=1+z3*0.6;
     return {x:W/2+x3*s*k, y:H/2+y2*s*k};
   }
+  if(!pose[11]||!pose[12]||(pose[11].visibility||0)<0.5||(pose[12].visibility||0)<0.5) return;
   const jawL=T(f[172]), jawR=T(f[397]), shL=T(pose[11]), shR=T(pose[12]);
   hctx.strokeStyle='rgba(0,229,255,0.75)'; hctx.lineWidth=1.5;
   hctx.beginPath();
@@ -1004,11 +1006,33 @@ function buildMesh(f){
     const dl=[];
     for(let j=0;j<f.length;j++){ if(j!==i) dl.push([Math.hypot((f[i].x-f[j].x)*ASPECT,f[i].y-f[j].y), j]); }
     dl.sort(function(a,b){ return a[0]-b[0]; });
-    for(let k=0;k<3;k++){
+    for(let k=0;k<5;k++){
       const j=dl[k][1], key=Math.min(i,j)*1000+Math.max(i,j);
       if(!seen.has(key)){ seen.add(key); meshEdges.push([i,j]); }
     }
   }
+}
+function drawHUD3D(){
+  const W=head.width,H=head.height;
+  hctx.save();
+  hctx.shadowColor='#00e5ff'; hctx.shadowBlur=8;
+  hctx.textAlign='left'; hctx.fillStyle='#8cc4ff'; hctx.font='bold 13px system-ui,sans-serif';
+  hctx.fillText('LOGIN VIA FACE · PREVIEW', 12, 22);
+  hctx.textAlign='center'; hctx.font='12px system-ui,sans-serif';
+  const cur=live.on?live.list[live.i]:null;
+  const pos={LEFT:[W*0.14,H*0.5],RIGHT:[W*0.86,H*0.5],UP:[W*0.5,H*0.14],DOWN:[W*0.5,H*0.84]};
+  ['LEFT','RIGHT','UP','DOWN'].forEach(function(k){
+    const active=(k===cur);
+    hctx.fillStyle=active?'#ffffff':'rgba(140,196,255,0.5)';
+    hctx.fillText((active?'> ':'')+'LOOK '+k+(active?' <':''), pos[k][0], pos[k][1]);
+  });
+  hctx.strokeStyle='rgba(140,196,255,0.8)'; hctx.lineWidth=1;
+  hctx.strokeRect(W*0.16, H-52, W*0.68, 40);
+  hctx.fillStyle='#8cc4ff'; hctx.font='bold 12px system-ui,sans-serif';
+  hctx.fillText('LIVENESS & ALIGNMENT CHECK', W/2, H-34);
+  hctx.font='10px system-ui,sans-serif';
+  hctx.fillText('Usability preview, not identity verification', W/2, H-20);
+  hctx.restore();
 }
 $('start').onclick=start;
 $('stop').onclick=()=>stop();

@@ -1168,6 +1168,7 @@ function drawNeckProc(f,yaw,pitch,roll){
 }
 function updateMic(){
   const el=$('micDot'); if(!el) return;
+  if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){ el.textContent='Use Chrome for voice'; el.style.color='#ffd166'; return; }
   if(!rec){ el.textContent='Mic off'; el.style.color='#9fb8d6'; return; }
   if(speechSynthesis.speaking){ el.textContent='AVIVA speaking'; el.style.color='#ffd166'; return; }
   el.textContent='Listening'; el.style.color='#7ff0b0';
@@ -1185,6 +1186,7 @@ function fillVoices(){
   vs.forEach(function(v){ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); });
   const saved=localStorage.getItem('mior-voice-name');
   if(saved && vs.some(function(v){ return v.name===saved; })) sel.value=saved;
+  if(!vs.length){ const o=document.createElement('option'); o.textContent='No English voice on this phone'; sel.appendChild(o); }
 }
 speechSynthesis.onvoiceschanged=fillVoices; fillVoices();
 $('vVoice').onchange=function(){ try{ localStorage.setItem('mior-voice-name', $('vVoice').value); }catch(e){} };

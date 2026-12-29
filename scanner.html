@@ -63,7 +63,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div id='callAuth' hidden><p class='note'>Sign in to your scanner account to send and accept calls.</p></div>
 <div id='callBody' hidden>
 <div class='stat'><span>Your share code</span><span id='myCode'>…</span></div>
-<div class='row'><button id='shareCode' data-eye>Share my code</button><button id='waCode' data-eye>WhatsApp</button><button id='smsCode' data-eye>SMS</button><button id='copyLink' data-eye>Copy invite link</button></div>
+<div class='row'><button id='shareCode' data-eye>Share my code</button><button id='waCode' data-eye>WhatsApp</button><button id='smsCode' data-eye>SMS</button><button id='copyLink' data-eye>Copy invite link</button><button id='askCode' data-eye>Ask for their code</button><button id='askWa' data-eye>Ask on WhatsApp</button></div>
 <div class='stat'><span>Friend's share code</span><input id='friendCode' type='text' maxlength='12' style='width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
 <div class='row'><button id='sendReq' class='primary' data-eye>Send request</button></div>
 <div class='row'><button id='optRelay' data-eye>⇄ Relay: auto</button><button id='optMic' data-eye>🎙 Mic: on</button><button id='optCam' data-eye>📷 Camera: on</button><button id='optTrack' data-eye>🧠 Tracking: off</button></div>
@@ -1429,6 +1429,17 @@ $k('fSave').onclick=function(){
 renderFriends();
 const addParam=new URLSearchParams(location.search).get('add');
 if(addParam){ setTimeout(function(){ $k('friendCode').value=addParam; callMsg('Your friend\'s code is filled in. Press Send request.'); }, 1500); }
+function askText(){
+  const my=$k('myCode').textContent.trim();
+  return 'Hi! Please send me your scanner share code so we can connect on the scanner. My code is '+my+' - https://blackmiors31-ui.github.io/my-portfolio/scanner.html';
+}
+$k('askCode').onclick=function(){
+  if(!haveCode()) return;
+  const text=askText();
+  if(navigator.share){ navigator.share({title:'Please send your code', text:text}).catch(function(){}); }
+  else { navigator.clipboard.writeText(text).then(function(){ callMsg('Copied. Paste it to your friend.'); }).catch(function(){ callMsg('Could not copy. Share manually.',true); }); }
+};
+$k('askWa').onclick=function(){ if(!haveCode()) return; window.open('https://wa.me/?text='+encodeURIComponent(askText()),'_blank'); };
 setInterval(function(){ refreshCalls(); }, 5000);
 refreshCalls();
 sb.auth.onAuthStateChange(()=>{ show(); showAcc(); });

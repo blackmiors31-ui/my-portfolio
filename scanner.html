@@ -97,6 +97,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Blinks</span><span id='blinks'>0</span></div>
 <div class='stat'><span>Gaze</span><span id='gaze'>–</span></div>
 <div class='stat'><span>Liveness</span><span id='liveMsg'>Not started</span></div>
+<div class='stat'><span>Finger</span><span id='fingerMsg'>Starting</span></div>
 </aside>
 </main>
 <div class='grid2'>
@@ -268,7 +269,7 @@ async function loadModel(){
   const m=await import(BASE+'/vision_bundle.mjs');
   const files=await m.FilesetResolver.forVisionTasks(BASE+'/wasm');
   landmarker=await m.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',numFaces:Number($('maxFaces').value),minFaceDetectionConfidence:S.conf,minFacePresenceConfidence:S.conf,minTrackingConfidence:S.conf});
-  try{ handLm=await m.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HAND_MODEL},runningMode:'VIDEO',numHands:1}); }catch(e){ handLm=null; }
+  try{ handLm=await m.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HAND_MODEL},runningMode:'VIDEO',numHands:1}); $('fingerMsg').textContent='Ready'; }catch(e){ handLm=null; $('fingerMsg').textContent='Hand model failed: '+(e&&e.message?e.message:e); }
 }
 
 async function start(){
@@ -562,8 +563,8 @@ async function loadRemoteDefaults(){
 function handleFinger(hr,now){
   const hands=(hr&&hr.landmarks)||[];
   const dt=Math.min(100,now-(lastFT||now)); lastFT=now;
-  if(!hands.length){ fingerCur=null; fingerEl=null; fingerDwell=0; if(!$('eyeCtl').checked) hideCursor(); return; }
-  const lm=hands[0], tip=lm[8], thumb=lm[4];
+  if(!hands.length){ $('fingerMsg').textContent='No hand in view'; fingerCur=null; fingerEl=null; fingerDwell=0; if(!$('eyeCtl').checked) hideCursor(); return; }
+  $('fingerMsg').textContent='Tracking hand'; const lm=hands[0], tip=lm[8], thumb=lm[4];
   const r=$('stage').getBoundingClientRect();
   const px=r.left+(1-tip.x)*r.width, py=r.top+tip.y*r.height;
   if(!fingerCur) fingerCur={x:px,y:py};

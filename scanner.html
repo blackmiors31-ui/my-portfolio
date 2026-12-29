@@ -46,6 +46,12 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 .hbtn:disabled{opacity:.35}
 .kbk{padding:8px 0;border-radius:8px;border:1px solid var(--hi);background:var(--panel);color:var(--hi);font:inherit;font-size:14px;cursor:pointer}
 #handBar.collapsed .hbtn:not(#barToggle){display:none}
+.card{transition:all .2s ease}
+.card .sec{cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin:0}
+.card .sec::after{content:'▾';font-size:12px;opacity:.7;margin-left:10px}
+.card.min{display:inline-block;padding:7px 12px;min-width:0;max-width:100%;border-radius:12px;margin:0 6px 6px 0;vertical-align:top}
+.card.min > :not(.sec){display:none}
+.card.min .sec::after{content:'▸'}
 </style>
 </head>
 <body>
@@ -199,6 +205,13 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <input id='kbText' type='text' placeholder='Type with your finger or eyes' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
 <div id='kbKeys' style='display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:8px'></div>
 <div class='row'><button class='kbk' data-eye data-kb=' '>Space</button><button class='kbk' data-eye data-kb='BACK'>Delete</button><button class='kbk' data-eye data-kb='CLEAR'>Clear</button></div>
+</section>
+</div>
+<div class='grid2'>
+<section class='card' data-drag>
+<h2 class='sec'>📏 HAND MEASURE</h2>
+<div class='stat'><span>Your hand length, wrist to middle fingertip (cm)</span><input id='handCmIn' type='number' min='10' max='30' step='0.5' style='width:90px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
+<p class='note'>Measure from the base of your palm to the tip of your middle finger with a ruler. The circle and centimetre marks around your hand use this number, so the measurements are only as accurate as it is.</p>
 </section>
 </div>
 <div id='cursor'></div>
@@ -579,6 +592,7 @@ function handleFinger(hr,now){
   if(!hands.length){ $('fingerMsg').textContent='No hand in view'; fingerCur=null; fingerEl=null; fingerDwell=0; if(!$('eyeCtl').checked) hideCursor(); return; }
   $('fingerMsg').textContent='Tracking hand'; const lm=hands[0], tip=lm[8], thumb=lm[4];
   hands.forEach(function(hh){ drawHand(hh); ringTips(hh); });
+  measureHand(hands[0], now);
   const r=$('stage').getBoundingClientRect();
   const px=r.left+(1-tip.x)*r.width, py=r.top+tip.y*r.height;
   if(!fingerCur) fingerCur={x:px,y:py};
@@ -760,6 +774,53 @@ document.addEventListener('click',function(e){
 });
 (function(){ const s=handStats(); $('handStat').textContent='clicks '+(s.clicks||0)+' · gestures '+(s.gestures||0)+' · moves '+(s.moves||0); })();
 $('barToggle').onclick=function(){ handBar.classList.toggle('collapsed'); $('barToggle').textContent=handBar.classList.contains('collapsed')?'▴':'▾'; };
+let meas={x:null,y:null,t:0};
+function handCm(){ const v=parseFloat(localStorage.getItem('mior-hand-cm')); return v>0?v:18; }
+function measureHand(lm,now){
+  if(!lm || !lm[12]) return;
+  const W=cv.width,H=cv.height;
+  const P=function(p){ return [(1-p.x)*W,p.y*H]; };
+  const w=P(lm[0]), t=P(lm[12]), mc=P(lm[9]);
+  const lenPx=Math.hypot(t[0]-w[0],t[1]-w[1]);
+  if(lenPx<5) return;
+  const cm=handCm(), cmPerPx=cm/lenPx, r=lenPx*0.75;
+  ctx.save();
+  ctx.strokeStyle='rgba(140,196,255,0.9)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(mc[0],mc[1],r,0,Math.PI*2); ctx.stroke();
+  for(let deg=0; deg<360; deg+=5){
+    const a=deg*Math.PI/180, L=(deg%30===0)?12:6;
+    ctx.beginPath();
+    ctx.moveTo(mc[0]+Math.cos(a)*r, mc[1]+Math.sin(a)*r);
+    ctx.lineTo(mc[0]+Math.cos(a)*(r+L), mc[1]+Math.sin(a)*(r+L));
+    ctx.strokeStyle='rgba(140,196,255,0.7)'; ctx.lineWidth=1; ctx.stroke();
+    if(deg%90===0){ ctx.fillStyle='#8cc4ff'; ctx.font='10px monospace'; ctx.fillText(deg+'°', mc[0]+Math.cos(a)*(r+20)-8, mc[1]+Math.sin(a)*(r+20)+3); }
+  }
+  const ux=(t[0]-w[0])/lenPx, uy=(t[1]-w[1])/lenPx, nx=-uy, ny=ux;
+  for(let k=0;k<=Math.floor(cm);k++){
+    const dd=k/cmPerPx, bx=w[0]+ux*dd, by=w[1]+uy*dd, L=(k%5===0)?10:5;
+    ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+nx*L, by+ny*L);
+    ctx.strokeStyle='#ffd166'; ctx.lineWidth=1; ctx.stroke();
+    if(k%5===0 && k>0){ ctx.fillStyle='#ffd166'; ctx.font='10px monospace'; ctx.fillText(k+'cm', bx+nx*14, by+ny*14); }
+  }
+  const dxm=-(lm[12].x-lm[0].x), dy=lm[12].y-lm[0].y;
+  const handAng=Math.atan2(dxm,-dy)*180/Math.PI;
+  const v1=[lm[5].x-lm[0].x, lm[5].y-lm[0].y], v2=[lm[17].x-lm[0].x, lm[17].y-lm[0].y];
+  const m1=Math.hypot(v1[0],v1[1]), m2=Math.hypot(v2[0],v2[1]);
+  const spread=(m1&&m2)?Math.acos(clamp((v1[0]*v2[0]+v1[1]*v2[1])/(m1*m2),-1,1))*180/Math.PI:0;
+  let speed=0;
+  if(meas.x!==null && now>meas.t){ const dpx=Math.hypot(mc[0]-meas.x, mc[1]-meas.y); speed=dpx*cmPerPx/((now-meas.t)/1000); }
+  meas={x:mc[0],y:mc[1],t:now};
+  const lines=['Hand '+cm.toFixed(1)+' cm','Angle '+handAng.toFixed(0)+'°','Spread '+spread.toFixed(0)+'°','Move '+speed.toFixed(1)+' cm/s'];
+  ctx.fillStyle='rgba(18,48,90,0.85)'; ctx.fillRect(mc[0]+r+22, mc[1]-40, 150, 58);
+  ctx.fillStyle='#ffffff'; ctx.font='12px monospace';
+  lines.forEach(function(s,i){ ctx.fillText(s, mc[0]+r+28, mc[1]-24+i*13); });
+  ctx.restore();
+}
+$('handCmIn').value=handCm();
+$('handCmIn').onchange=function(){ try{ localStorage.setItem('mior-hand-cm', String($('handCmIn').value)); }catch(e){} };
+document.querySelectorAll('.grid2 .card').forEach(function(c){ c.classList.add('min'); });
+document.querySelectorAll('h2.sec').forEach(function(hh){ hh.setAttribute('data-eye','1'); });
+document.addEventListener('click',function(e){ const hh=e.target.closest('h2.sec'); if(!hh) return; const card=hh.parentElement; if(card) card.classList.toggle('min'); });
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

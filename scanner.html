@@ -536,7 +536,7 @@ function draw(res){
   if(hasGaze&&$('eyeCtl').checked) moveCursor(gx,gy,dt,now,blinkNow);
   if(live.on) updateLive(dt,now);
   setStatus(live.on?'Liveness check':'Tracking');
-  drawHead(smooth.yaw,smooth.pitch,smooth.roll,false);
+  drawFace3D(f,smooth.yaw,smooth.pitch,smooth.roll);
 }
 
 function idle(){
@@ -934,6 +934,36 @@ $('snapCtl').onchange=function(){
   try{ localStorage.setItem('mior-snap', $('snapCtl').checked?'on':'off'); }catch(e){}
   if($('snapCtl').checked) startSnap(); else stopSnap();
 };
+function drawFace3D(f,yaw,pitch,roll){
+  const W=head.width,H=head.height;
+  hctx.clearRect(0,0,W,H);
+  const s=Math.min(W,H)*0.9;
+  const cy=Math.cos(yaw*Math.PI/180), sy=Math.sin(yaw*Math.PI/180);
+  const cp=Math.cos(pitch*Math.PI/180), sp=Math.sin(pitch*Math.PI/180);
+  const cr=Math.cos(roll*Math.PI/180), sr=Math.sin(roll*Math.PI/180);
+  const P=f.map(function(p){
+    const X=-(p.x-0.5)*ASPECT, Y=-(p.y-0.5), Z=-p.z*ASPECT*2;
+    const x1=X*cr-Y*sr, y1=X*sr+Y*cr, z1=Z;
+    const y2=y1*cp-z1*sp, z2=y1*sp+z1*cp;
+    const x3=x1*cy+z2*sy, z3=-x1*sy+z2*cy;
+    const k=1+z3*0.6;
+    return {x:W/2+x3*s*k, y:H/2+y2*s*k, z:z3};
+  });
+  hctx.fillStyle='rgba(0,229,255,0.45)';
+  for(const q of P){ hctx.fillRect(q.x,q.y,1.2,1.2); }
+  hctx.strokeStyle='#00e5ff'; hctx.lineWidth=1.3;
+  for(const path of [OVAL,LEYE,REYE,LIPS,LBROW,RBROW]){
+    hctx.beginPath();
+    path.forEach(function(i,k){ const q=P[i]; if(k) hctx.lineTo(q.x,q.y); else hctx.moveTo(q.x,q.y); });
+    hctx.stroke();
+  }
+  hctx.strokeStyle='#ffe066'; hctx.lineWidth=1.5;
+  for(const i of [1,33,263,468,473]){
+    const q=P[i]; hctx.beginPath(); hctx.arc(q.x,q.y,5,0,Math.PI*2); hctx.stroke();
+  }
+  hctx.fillStyle='#8cc4ff'; hctx.font='10px monospace';
+  hctx.fillText('LIVE 3D FACE (neck is not in face data)', 8, H-8);
+}
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

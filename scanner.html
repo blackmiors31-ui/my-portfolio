@@ -1220,6 +1220,7 @@ function rowEl(text, buttons){
   buttons.forEach(function(x){ const bt=document.createElement('button'); bt.textContent=x.label; bt.setAttribute('data-eye','1'); bt.style.marginLeft='6px'; bt.onclick=x.fn; b.appendChild(bt); });
   r.appendChild(b); return r;
 }
+let autoCallIds=new Set(), autoJoinIds=new Set();
 async function refreshCalls(){
   const {data:sess}=await sb.auth.getSession();
   $k('callAuth').hidden=!!sess.session; $k('callBody').hidden=!sess.session;
@@ -1242,10 +1243,15 @@ async function refreshCalls(){
       out.appendChild(rowEl('To a friend: '+r.status, (r.status==='accepted'?[{label:'Video', fn:function(){ videoStart(r.id,'caller',r.to_user); }}]:[]).concat([{label:'End', fn:function(){ setStatus2(r.id,'ended'); }}])));
     }
   });
+  rows.forEach(function(r){
+    if(r.status==='accepted' && r.from_user===me && autoCallIds.has(r.id) && !call){ autoCallIds.delete(r.id); videoStart(r.id,'caller',r.to_user); }
+    if(r.status==='accepted' && r.to_user===me && autoJoinIds.has(r.id) && !call){ autoJoinIds.delete(r.id); videoStart(r.id,'callee',r.from_user); }
+  });
   if(!inc.childNodes.length){ const p=document.createElement('p'); p.className='note'; p.textContent='No incoming requests.'; inc.appendChild(p); }
   if(!out.childNodes.length){ const p=document.createElement('p'); p.className='note'; p.textContent='No active requests.'; out.appendChild(p); }
 }
 async function setStatus2(id,status){
+  if(status==='accepted') autoJoinIds.add(id);
   if(call && call.rid===id && status==='ended') endVideo();
   const {error}=await sb.from('call_requests').update({status:status,updated_at:new Date().toISOString()}).eq('id',id);
   callMsg(error?'Could not update: '+error.message:'Updated: '+status, !!error);
@@ -1404,6 +1410,15 @@ $k('copyLink').onclick=function(){
   const link='https://blackmiors31-ui.github.io/my-portfolio/scanner.html?add='+$k('myCode').textContent.trim();
   navigator.clipboard.writeText(link).then(function(){ callMsg('Invite link copied. Paste it anywhere.'); }).catch(function(){ callMsg('Could not copy. Share manually.',true); });
 };
+async function callFriend(f){
+  if(!f.code){ callMsg('Save their code first.',true); return; }
+  if(call){ callMsg('A call is already open.',true); return; }
+  const {data,error}=await sb.rpc('send_call_request',{p_code:f.code});
+  if(error){ callMsg('Could not call: '+error.message,true); return; }
+  autoCallIds.add(data);
+  callMsg('Calling '+f.name+'. The video starts as soon as they accept.');
+  refreshCalls();
+}
 function loadFriends(){ try{ return JSON.parse(localStorage.getItem('mior-friends'))||[]; }catch(e){ return []; } }
 function saveFriends(l){ try{ localStorage.setItem('mior-friends', JSON.stringify(l)); }catch(e){} }
 function renderFriends(){
@@ -1412,6 +1427,7 @@ function renderFriends(){
   if(!l.length){ const p=document.createElement('p'); p.className='note'; p.textContent='No friends saved yet.'; box.appendChild(p); return; }
   l.forEach(function(f,i){
     box.appendChild(rowEl(f.name+' · '+f.phone+(f.code?' · code saved':' · no code'), [
+      {label:'Call', fn:function(){ callFriend(f); }},
       {label:'Send request', fn:function(){ if(!f.code){ callMsg('Save their code first.',true); return; } $k('friendCode').value=f.code; $k('sendReq').click(); }},
       {label:'WhatsApp', fn:function(){ const num=f.phone.replace(/[^0-9]/g,''); window.open('https://wa.me/'+num+'?text='+encodeURIComponent(codeText()),'_blank'); }},
       {label:'SMS', fn:function(){ location.href='sms:'+f.phone+'?body='+encodeURIComponent(codeText()); }},

@@ -220,6 +220,23 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <p class='note'>Measure from the base of your palm to the tip of your middle finger with a ruler. The circle and centimetre marks around your hand use this number, so the measurements are only as accurate as it is.</p>
 </section>
 </div>
+<div class='grid2'>
+<section class='card' data-drag>
+<h2 class='sec'>📞 CALLS</h2>
+<div id='callAuth' hidden><p class='note'>Sign in to your scanner account to send and accept calls.</p></div>
+<div id='callBody' hidden>
+<div class='stat'><span>Your share code</span><span id='myCode'>…</span></div>
+<div class='stat'><span>Friend's share code</span><input id='friendCode' type='text' maxlength='12' style='width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
+<div class='row'><button id='sendReq' class='primary' data-eye>Send request</button></div>
+<p class='note'>Incoming requests</p>
+<div id='incoming'></div>
+<p class='note'>Your requests</p>
+<div id='outgoing'></div>
+<p id='callMsg' class='note'></p>
+</div>
+<p class='note'>Calls start only when the other person accepts. Nothing is recorded.</p>
+</section>
+</div>
 <div id='cursor'></div>
 <div id='toast'></div>
 <script type='module'>
@@ -1184,6 +1201,53 @@ $c('accSignin').onclick=async()=>{
 };
 $c('accSignout').onclick=async()=>{ await sb.auth.signOut(); accMsg('Signed out.'); showAcc(); };
 showAcc();
+const $k = id => document.getElementById(id);
+function callMsg(t,bad){ $k('callMsg').textContent=t; $k('callMsg').style.color=bad?'#ffb3c0':''; }
+function rowEl(text, buttons){
+  const r=document.createElement('div'); r.className='stat';
+  const s=document.createElement('span'); s.textContent=text; r.appendChild(s);
+  const b=document.createElement('span');
+  buttons.forEach(function(x){ const bt=document.createElement('button'); bt.textContent=x.label; bt.setAttribute('data-eye','1'); bt.style.marginLeft='6px'; bt.onclick=x.fn; b.appendChild(bt); });
+  r.appendChild(b); return r;
+}
+async function refreshCalls(){
+  const {data:sess}=await sb.auth.getSession();
+  $k('callAuth').hidden=!!sess.session; $k('callBody').hidden=!sess.session;
+  if(!sess.session) return;
+  const me=sess.session.user.id;
+  const {data:code,error:ce}=await sb.rpc('my_share_code');
+  if(!ce) $k('myCode').textContent=code;
+  const {data:rows,error}=await sb.from('call_requests').select('*').order('created_at',{ascending:false}).limit(30);
+  if(error){ callMsg('Could not load requests: '+error.message,true); return; }
+  const inc=$k('incoming'), out=$k('outgoing'); inc.textContent=''; out.textContent='';
+  rows.forEach(function(r){
+    if(r.to_user===me && r.status==='pending'){
+      inc.appendChild(rowEl('Request from a friend', [
+        {label:'Accept', fn:function(){ setStatus2(r.id,'accepted'); }},
+        {label:'Decline', fn:function(){ setStatus2(r.id,'declined'); }}
+      ]));
+    }
+    if(r.from_user===me && (r.status==='pending'||r.status==='accepted')){
+      out.appendChild(rowEl('To a friend: '+r.status, [{label:'End', fn:function(){ setStatus2(r.id,'ended'); }}]));
+    }
+  });
+  if(!inc.childNodes.length){ const p=document.createElement('p'); p.className='note'; p.textContent='No incoming requests.'; inc.appendChild(p); }
+  if(!out.childNodes.length){ const p=document.createElement('p'); p.className='note'; p.textContent='No active requests.'; out.appendChild(p); }
+}
+async function setStatus2(id,status){
+  const {error}=await sb.from('call_requests').update({status:status,updated_at:new Date().toISOString()}).eq('id',id);
+  callMsg(error?'Could not update: '+error.message:'Updated: '+status, !!error);
+  refreshCalls();
+}
+$k('sendReq').onclick=async function(){
+  const code=$k('friendCode').value.trim();
+  if(!code){ callMsg('Type your friend\'s share code first.',true); return; }
+  const {error}=await sb.rpc('send_call_request',{p_code:code});
+  if(error){ callMsg('Request not sent: '+error.message,true); return; }
+  $k('friendCode').value=''; callMsg('Request sent. Waiting for your friend to accept.'); refreshCalls();
+};
+setInterval(function(){ refreshCalls(); }, 5000);
+refreshCalls();
 sb.auth.onAuthStateChange(()=>{ show(); showAcc(); });
 show();
 </script>

@@ -12,14 +12,14 @@ Deno.serve(async (req: Request) => {
   const body0 = await req.json().catch(() => ({}));
   const text = String(body0.text || '').slice(0, 500);
   const history = Array.isArray(body0.history) ? body0.history.slice(-8) : [];
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.0-flash';
+  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
   const system = 'You control a phone scanner page by voice. Reply ONLY with JSON: {"reply": "short spoken answer under 30 words", "action": null or one of start, stop, liveness, calibrate, fullscreen, finger_on, finger_off, eye_on, eye_off, settings, history, colour}. Use an action only when the user clearly asks for it.';
   const prompt = system + '\nRecent turns: ' + JSON.stringify(history) + '\nUser said: ' + text;
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
   });
-  if (!r.ok) return new Response(JSON.stringify({ error: 'model error' }), { status: 502, headers: { ...CORS, 'Content-Type': 'application/json' } });
+  if (!r.ok) { const detail = (await r.text()).slice(0, 300); return new Response(JSON.stringify({ error: 'model error', status: r.status, detail: detail }), { status: 502, headers: { ...CORS, 'Content-Type': 'application/json' } }); }
   const j = await r.json();
   const raw = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts[0].text) || '{}';
   let out;

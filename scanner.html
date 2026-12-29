@@ -284,7 +284,9 @@ async function start(){
     if(!landmarker) await loadModel();
     session={start:new Date().toISOString(),maxFaces:0,blinks0:blinks,live:'none'};
     $('stop').disabled=false; $('liveBtn').disabled=false; $('calib').disabled=false;
-    setStatus('Scanning'); lastTs=-1; lastDraw=0; loop();
+    setStatus('Scanning'); lastTs=-1; lastDraw=0;
+    $('fingerCtl').checked=true; $('fingerCtl').dispatchEvent(new Event('change'));
+    loop();
   }catch(e){ showErr('Could not start: '+(e&&e.message?e.message:e)); stop('Error'); }
 }
 

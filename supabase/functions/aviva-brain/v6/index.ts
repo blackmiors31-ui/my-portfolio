@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
     'Set remember only when the owner clearly asks you to remember something.'
   ].join(' ');
   const screenText = body.context ? 'Current screen state: ' + JSON.stringify(body.context) + '. ' : '';
-  const memoryText = screenText + (memories.length ? '' : '') + (memories.length ? 'What you remember about the owner: ' + JSON.stringify(memories) + '. ' : '';
+  const memoryText = screenText + (memories.length ? '' : '') + (memories.length ? 'What you remember about the owner: ' + JSON.stringify(memories) + '. ' : '');
   const prompt = system + '\n' + memoryText + 'Recent turns: ' + JSON.stringify(history) + '\nUser said: ' + text;
 
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key, {

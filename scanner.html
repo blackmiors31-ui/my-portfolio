@@ -57,6 +57,33 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <body>
 <header><h1>FACE SCANNER</h1><div class='right'><button id='mode' data-eye>Blue mode</button><span id='status'>Standby</span></div></header>
 <div id='err'></div>
+<div class='grid2'>
+<section class='card' data-drag>
+<h2 class='sec'>📞 CALLS</h2>
+<div id='callAuth' hidden><p class='note'>Sign in to your scanner account to send and accept calls.</p></div>
+<div id='callBody' hidden>
+<div class='stat'><span>Your share code</span><span id='myCode'>…</span></div>
+<div class='row'><button id='shareCode' data-eye>Share my code</button><button id='waCode' data-eye>WhatsApp</button><button id='smsCode' data-eye>SMS</button><button id='copyLink' data-eye>Copy invite link</button></div>
+<div class='stat'><span>Friend's share code</span><input id='friendCode' type='text' maxlength='12' style='width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
+<div class='row'><button id='sendReq' class='primary' data-eye>Send request</button></div>
+<div class='row'><button id='optRelay' data-eye>⇄ Relay: auto</button><button id='optMic' data-eye>🎙 Mic: on</button><button id='optCam' data-eye>📷 Camera: on</button><button id='optTrack' data-eye>🧠 Tracking: off</button></div>
+<div id='vidWrap' hidden style='position:relative;margin-bottom:10px'><video id='remoteVid' autoplay playsinline style='width:100%;border-radius:12px;background:#000;min-height:200px'></video><video id='localVid' autoplay playsinline muted style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;background:#000;border:1px solid #8cc4ff'></video><canvas id='localOv' style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;pointer-events:none'></canvas><div class='row'><button id='hangUp' data-eye>End video</button></div></div>
+<p class='note'>Friends (saved on this device only)</p>
+<div class='stat'><span>Name</span><input id='fName' type='text' style='width:150px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
+<div class='stat'><span>Phone (with country code)</span><input id='fPhone' type='tel' style='width:150px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
+<div class='stat'><span>Their code</span><input id='fCode' type='text' maxlength='12' style='width:150px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
+<div class='row'><button id='fSave' class='primary' data-eye>Save friend</button></div>
+<div id='friendList'></div>
+<p class='note'>Incoming requests</p>
+<div id='incoming'></div>
+<p class='note'>Your requests</p>
+<div id='outgoing'></div>
+<p id='callMsg' class='note'></p>
+</div>
+<p class='note'>Calls start only when the other person accepts. Nothing is recorded.</p>
+<p class='note'>To see tracking: start a call with an accepted friend. Your face dots show on the small preview only.</p>
+</section>
+</div>
 <main class='grid'>
 <section class='card'>
 <div class='stage' id='stage'>
@@ -218,27 +245,6 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <h2 class='sec'>📏 HAND MEASURE</h2>
 <div class='stat'><span>Your hand length, wrist to middle fingertip (cm)</span><input id='handCmIn' type='number' min='10' max='30' step='0.5' style='width:90px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
 <p class='note'>Measure from the base of your palm to the tip of your middle finger with a ruler. The circle and centimetre marks around your hand use this number, so the measurements are only as accurate as it is.</p>
-</section>
-</div>
-<div class='grid2'>
-<section class='card' data-drag>
-<h2 class='sec'>📞 CALLS</h2>
-<div id='callAuth' hidden><p class='note'>Sign in to your scanner account to send and accept calls.</p></div>
-<div id='callBody' hidden>
-<div class='stat'><span>Your share code</span><span id='myCode'>…</span></div>
-<div class='row'><button id='shareCode' data-eye>Share my code</button><button id='waCode' data-eye>WhatsApp</button><button id='smsCode' data-eye>SMS</button></div>
-<div class='stat'><span>Friend's share code</span><input id='friendCode' type='text' maxlength='12' style='width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
-<div class='row'><button id='sendReq' class='primary' data-eye>Send request</button></div>
-<div class='row'><button id='optRelay' data-eye>⇄ Relay: auto</button><button id='optMic' data-eye>🎙 Mic: on</button><button id='optCam' data-eye>📷 Camera: on</button><button id='optTrack' data-eye>🧠 Tracking: off</button></div>
-<div id='vidWrap' hidden style='position:relative;margin-bottom:10px'><video id='remoteVid' autoplay playsinline style='width:100%;border-radius:12px;background:#000;min-height:200px'></video><video id='localVid' autoplay playsinline muted style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;background:#000;border:1px solid #8cc4ff'></video><canvas id='localOv' style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;pointer-events:none'></canvas><div class='row'><button id='hangUp' data-eye>End video</button></div></div>
-<p class='note'>Incoming requests</p>
-<div id='incoming'></div>
-<p class='note'>Your requests</p>
-<div id='outgoing'></div>
-<p id='callMsg' class='note'></p>
-</div>
-<p class='note'>Calls start only when the other person accepts. Nothing is recorded.</p>
-<p class='note'>To see tracking: start a call with an accepted friend. Your face dots show on the small preview only.</p>
 </section>
 </div>
 <div id='cursor'></div>
@@ -1382,7 +1388,7 @@ $k('optCam').onclick=function(){
 paintOpts();
 function codeText(){
   const code=$k('myCode').textContent.trim();
-  return 'Add me on the scanner. My code: '+code+' - https://blackmiors31-ui.github.io/my-portfolio/scanner.html';
+  return 'Add me on the scanner. My code: '+code+' - https://blackmiors31-ui.github.io/my-portfolio/scanner.html?add='+code;
 }
 function haveCode(){ const t=$k('myCode').textContent.trim(); if(!t || t==='…'){ callMsg('Your code is not loaded yet. Wait a moment.',true); return false; } return true; }
 $k('shareCode').onclick=function(){
@@ -1393,6 +1399,36 @@ $k('shareCode').onclick=function(){
 };
 $k('waCode').onclick=function(){ if(!haveCode()) return; window.open('https://wa.me/?text='+encodeURIComponent(codeText()),'_blank'); };
 $k('smsCode').onclick=function(){ if(!haveCode()) return; location.href='sms:?body='+encodeURIComponent(codeText()); };
+$k('copyLink').onclick=function(){
+  if(!haveCode()) return;
+  const link='https://blackmiors31-ui.github.io/my-portfolio/scanner.html?add='+$k('myCode').textContent.trim();
+  navigator.clipboard.writeText(link).then(function(){ callMsg('Invite link copied. Paste it anywhere.'); }).catch(function(){ callMsg('Could not copy. Share manually.',true); });
+};
+function loadFriends(){ try{ return JSON.parse(localStorage.getItem('mior-friends'))||[]; }catch(e){ return []; } }
+function saveFriends(l){ try{ localStorage.setItem('mior-friends', JSON.stringify(l)); }catch(e){} }
+function renderFriends(){
+  const box=$k('friendList'); box.textContent='';
+  const l=loadFriends();
+  if(!l.length){ const p=document.createElement('p'); p.className='note'; p.textContent='No friends saved yet.'; box.appendChild(p); return; }
+  l.forEach(function(f,i){
+    box.appendChild(rowEl(f.name+' · '+f.phone+(f.code?' · code saved':' · no code'), [
+      {label:'Send request', fn:function(){ if(!f.code){ callMsg('Save their code first.',true); return; } $k('friendCode').value=f.code; $k('sendReq').click(); }},
+      {label:'WhatsApp', fn:function(){ const num=f.phone.replace(/[^0-9]/g,''); window.open('https://wa.me/'+num+'?text='+encodeURIComponent(codeText()),'_blank'); }},
+      {label:'SMS', fn:function(){ location.href='sms:'+f.phone+'?body='+encodeURIComponent(codeText()); }},
+      {label:'Remove', fn:function(){ const nl=loadFriends(); nl.splice(i,1); saveFriends(nl); renderFriends(); }}
+    ]));
+  });
+}
+$k('fSave').onclick=function(){
+  const name=$k('fName').value.trim(), phone=$k('fPhone').value.trim(), code=$k('fCode').value.trim();
+  if(!name || !phone){ callMsg('Type a name and phone number.',true); return; }
+  const l=loadFriends(); l.push({name:name,phone:phone,code:code}); saveFriends(l);
+  $k('fName').value=''; $k('fPhone').value=''; $k('fCode').value='';
+  renderFriends(); callMsg('Friend saved on this device.');
+};
+renderFriends();
+const addParam=new URLSearchParams(location.search).get('add');
+if(addParam){ setTimeout(function(){ $k('friendCode').value=addParam; callMsg('Your friend\'s code is filled in. Press Send request.'); }, 1500); }
 setInterval(function(){ refreshCalls(); }, 5000);
 refreshCalls();
 sb.auth.onAuthStateChange(()=>{ show(); showAcc(); });

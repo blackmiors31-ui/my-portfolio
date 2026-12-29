@@ -85,6 +85,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <label class='opt'><input type='checkbox' id='eyeCtl'> Eye control</label>
 <label class='opt'><input type='checkbox' id='blinkClick'> Blink to click</label>
 <label class='opt'><input type='checkbox' id='gestCtl'> Hand gestures</label>
+<label class='opt'><input type='checkbox' id='snapCtl'> Snap to start/stop</label>
 <label class='opt'><input type='checkbox' id='fingerCtl'> Finger control</label>
 <button id='voiceBtn' data-eye>Voice: off</button>
 <button id='shareBtn' data-eye>Share</button>
@@ -892,6 +893,38 @@ $('invis').checked=localStorage.getItem('mior-invisible')==='on';
 function applyInvisible(){ cv.style.opacity=$('invis').checked?'0':'1'; }
 applyInvisible();
 $('invis').onchange=function(){ try{ localStorage.setItem('mior-invisible',$('invis').checked?'on':'off'); }catch(e){} applyInvisible(); };
+let snapStream=null, snapCtx=null, snapAn=null, snapBuf=null, snapRaf=null, snapLast=0, snapQuiet=true;
+function snapTick(){
+  snapRaf=requestAnimationFrame(snapTick);
+  snapAn.getFloatTimeDomainData(snapBuf);
+  let peak=0;
+  for(let i=0;i<snapBuf.length;i++){ const v=Math.abs(snapBuf[i]); if(v>peak) peak=v; }
+  const now=performance.now();
+  if(peak>0.35 && snapQuiet && now-snapLast>1500){
+    snapLast=now; snapQuiet=false;
+    if(!$('start').disabled) $('start').click(); else $('stop').click();
+  }
+  if(peak<0.08) snapQuiet=true;
+}
+function startSnap(){
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+    snapStream=s; snapCtx=new (window.AudioContext||window.webkitAudioContext)();
+    snapAn=snapCtx.createAnalyser(); snapAn.fftSize=1024; snapCtx.createMediaStreamSource(s).connect(snapAn);
+    snapBuf=new Float32Array(snapAn.fftSize); snapTick();
+    setStatus('Snap control on: snap your fingers to start or stop');
+  }).catch(function(){ $('snapCtl').checked=false; setStatus('Microphone is needed for snap control'); });
+}
+function stopSnap(){
+  if(snapRaf) cancelAnimationFrame(snapRaf); snapRaf=null;
+  if(snapStream) snapStream.getTracks().forEach(function(t){t.stop();}); snapStream=null;
+  if(snapCtx){ snapCtx.close(); snapCtx=null; }
+}
+$('snapCtl').checked=localStorage.getItem('mior-snap')==='on';
+if($('snapCtl').checked) startSnap();
+$('snapCtl').onchange=function(){
+  try{ localStorage.setItem('mior-snap', $('snapCtl').checked?'on':'off'); }catch(e){}
+  if($('snapCtl').checked) startSnap(); else stopSnap();
+};
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

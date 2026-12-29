@@ -87,6 +87,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <label class='opt'><input type='checkbox' id='gestCtl'> Hand gestures</label>
 <label class='opt'><input type='checkbox' id='fingerCtl'> Finger control</label>
 <button id='voiceBtn' data-eye>Voice: off</button>
+<button id='shareBtn' data-eye>Share</button>
 <button id='vSimple' data-eye>Simple</button><button id='vSmart' data-eye>Smart</button>
 <label class='opt'>Gain <input type='range' id='gain' min='2' max='8' step='0.5' value='4'></label>
 </div>
@@ -702,6 +703,11 @@ setInterval(function(){
   var scanning=$('start').disabled;
   speak(scanning ? 'Your scan is running. Want me to calibrate, or stop it?' : 'The scan is stopped. Should I start it for you?');
 }, 30000);
+$('shareBtn').onclick=function(){
+  var url='https://blackmiors31-ui.github.io/my-portfolio/scanner.html';
+  if(navigator.share){ navigator.share({title:'Face Scanner',text:'Try this hands-free scanner',url:url}).catch(function(){}); }
+  else { window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank'); }
+};
 $('voiceBtn').onclick=toggleVoice;
 const FACE_CONSENT_KEY='mior-face-consent';
 function faceSignupMode(){ return (S.faceSignup)||'optional'; }

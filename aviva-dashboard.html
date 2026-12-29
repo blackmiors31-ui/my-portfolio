@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>AVIVA Dashboard</title>
+<style>
+:root{--bg:#0b1f3a;--panel:#12305a;--line:#1d4478;--accent:#1877f2;--hi:#8cc4ff;--text:#fff;--muted:#9fb8d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--hi)}
+main{max-width:720px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{margin:0 0 12px;font-size:13px;letter-spacing:.2em;color:var(--hi)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.stat{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+input,select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+input[type=text],input[type=email],input[type=password]{width:100%}
+button{background:transparent;color:var(--hi);border:1px solid var(--hi);padding:10px 18px;border-radius:30px;cursor:pointer;font:inherit}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+a{color:var(--hi)}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.ok{color:#7ff0b0}.part{color:#ffd166}.todo{color:var(--muted)}
+#msg{min-height:1.4em;color:var(--hi);font-size:14px}
+#msg.bad{color:#ffb3c0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>AVIVA DASHBOARD</h1><span id='who' class='note'></span></header>
+<main>
+<section id='signin' class='card' hidden>
+<h2>ADMIN SIGN IN</h2>
+<input id='email' type='email' placeholder='Admin email' autocomplete='username'>
+<div style='height:8px'></div>
+<input id='pw' type='password' placeholder='Password' autocomplete='current-password'>
+<label class='note'><input type='checkbox' id='showPw'> Show password</label>
+<div class='row'><button id='signinBtn' class='primary'>Sign in</button></div>
+<p id='msgIn' class='note'></p>
+</section>
+
+<section id='panel' hidden>
+<div class='card'>
+<h2>IDENTITY</h2>
+<div class='stat'><span>Name</span><span>AVIVA</span></div>
+<div class='stat'><span>Type</span><span>Personal AI operating system (in development)</span></div>
+<div class='stat'><span>Admins</span><span id='adminCount'>...</span></div>
+</div>
+
+<div class='card'>
+<h2>SCANNER SETTINGS (shared)</h2>
+<div class='stat'><span>Camera resolution</span><select id='res'><option value='640x480'>640 x 480</option><option value='1280x720'>1280 x 720</option><option value='1920x1080'>1920 x 1080</option></select></div>
+<div class='stat'><span>Detection confidence</span><input id='conf' type='number' min='0.3' max='0.9' step='0.05'></div>
+<div class='stat'><span>Scanner speed</span><input id='speed' type='number' min='0.5' max='3' step='0.5'></div>
+<div class='stat'><span>Head sensitivity</span><input id='headSens' type='number' min='0.5' max='2' step='0.1'></div>
+<div class='stat'><span>Eye dwell time (ms)</span><input id='dwell' type='number' min='400' max='2500' step='100'></div>
+<div class='stat'><span>Cursor smoothing</span><input id='smooth' type='number' min='0.1' max='0.9' step='0.05'></div>
+<div class='stat'><span>Eye control allowed</span><input id='eyeAllowed' type='checkbox'></div>
+<div class='stat'><span>Blink to click allowed</span><input id='blinkAllowed' type='checkbox'></div>
+<div class='stat'><span>Liveness check required</span><input id='liveRequired' type='checkbox'></div>
+<div class='stat'><span>Face sign-up</span><select id='faceSignup'><option value='off'>Off</option><option value='optional'>Optional</option><option value='required'>Required</option></select></div>
+<div class='stat'><span>Recognition vendor</span><select id='vendor'><option value='none'>Not chosen yet</option><option value='aws'>AWS Rekognition</option><option value='azure'>Azure Face</option><option value='facepp'>Face++</option></select></div>
+<div class='stat'><span>Face sign-in for app accounts</span><input id='appLogin' type='checkbox'></div>
+<div class='row'><button id='saveBtn' class='primary'>Save settings</button><button id='signoutBtn'>Sign out</button></div>
+<p id='msg' class='note'></p>
+</div>
+
+<div class='card'>
+<h2>SYSTEM</h2>
+<div class='row'>
+<a href='scanner.html'>Scanner</a>
+<a href='index.html'>App dashboard</a>
+<a href='android-plan.html'>Android plan</a>
+</div>
+<p class='note'>Server: Supabase project mior-face-admin. Website: GitHub Pages.</p>
+</div>
+
+<div class='card'>
+<h2>PHASE CHECKLIST (from the AVIVA spec)</h2>
+<div class='stat'><span>1. Core foundation</span><span class='part'>Partly done</span></div>
+<div class='stat'><span>2. Online AI brain</span><span class='part'>Smart voice mode built, needs review</span></div>
+<div class='stat'><span>3. Voice intelligence</span><span class='part'>Voice commands built, not full conversation</span></div>
+<div class='stat'><span>4. Memory</span><span class='todo'>Not started</span></div>
+<div class='stat'><span>5. Camera and vision</span><span class='part'>Face and hand tracking built</span></div>
+<div class='stat'><span>6. Gesture intelligence</span><span class='part'>Gestures and pinch built</span></div>
+<div class='stat'><span>7. Brain module integration</span><span class='todo'>Not started</span></div>
+<div class='stat'><span>8. Robot and hardware</span><span class='todo'>Not started</span></div>
+<div class='stat'><span>9. Advanced intelligence</span><span class='todo'>Not started</span></div>
+<div class='stat'><span>10. Final testing and release</span><span class='todo'>Not started</span></div>
+<p class='note'>Only features tested on real devices count as complete.</p>
+</div>
+</section>
+</main>
+
+<script type='module'>
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const sb = createClient('https://iktmuihsxjmdqzuijoqg.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y');
+const $ = id => document.getElementById(id);
+const KEY = 'scanner-defaults';
+let user = null;
+function say(id, t, bad){ $(id).textContent = t; $(id).className = bad ? 'note bad' : 'note'; }
+function fill(v){
+  v = v || {};
+  $('res').value = v.res || '1280x720';
+  $('conf').value = v.conf ?? 0.5;
+  $('speed').value = v.speed ?? 1;
+  $('headSens').value = v.headSens ?? 1;
+  $('dwell').value = v.dwell ?? 1000;
+  $('smooth').value = v.smooth ?? 0.3;
+  $('eyeAllowed').checked = v.eyeAllowed !== false;
+  $('blinkAllowed').checked = v.blinkAllowed !== false;
+  $('liveRequired').checked = !!v.liveRequired;
+  $('faceSignup').value = v.faceSignup || 'optional';
+  $('vendor').value = v.vendor || 'none';
+  $('appLogin').checked = !!v.appLogin;
+}
+async function show(){
+  const { data } = await sb.auth.getSession();
+  if(!data.session){ $('signin').hidden = false; $('panel').hidden = true; $('who').textContent = ''; return; }
+  user = data.session.user;
+  const { data: adm, error: aerr } = await sb.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
+  if(aerr){ $('signin').hidden = true; $('panel').hidden = true; say('msgIn', 'Admin check failed: ' + aerr.message, true); return; }
+  if(!adm){ await sb.auth.signOut(); $('signin').hidden = false; $('panel').hidden = true; say('msgIn', 'This account is not an admin.', true); return; }
+  const { data: rows } = await sb.from('admins').select('user_id');
+  $('adminCount').textContent = rows ? rows.length : '?';
+  const { data: row, error } = await sb.from('scanner_settings').select('value').eq('key', KEY).maybeSingle();
+  if(error) say('msg', 'Could not load settings: ' + error.message, true);
+  fill(row ? row.value : null);
+  $('signin').hidden = true; $('panel').hidden = false;
+  $('who').textContent = user.email;
+}
+$('showPw').onchange = () => { $('pw').type = $('showPw').checked ? 'text' : 'password'; };
+$('signinBtn').onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
+  if(error){ say('msgIn', 'Sign-in failed: ' + error.message, true); return; }
+  $('pw').value = '';
+  show();
+};
+$('signoutBtn').onclick = async () => { await sb.auth.signOut(); show(); };
+$('saveBtn').onclick = async () => {
+  const value = {
+    res: $('res').value, conf: Number($('conf').value), speed: Number($('speed').value),
+    headSens: Number($('headSens').value), dwell: Number($('dwell').value), smooth: Number($('smooth').value),
+    eyeAllowed: $('eyeAllowed').checked, blinkAllowed: $('blinkAllowed').checked, liveRequired: $('liveRequired').checked,
+    faceSignup: $('faceSignup').value, vendor: $('vendor').value, appLogin: $('appLogin').checked
+  };
+  const { error } = await sb.from('scanner_settings').upsert({ key: KEY, value: value, updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+  say('msg', error ? 'Save failed: ' + error.message : 'Settings saved.', !!error);
+};
+sb.auth.onAuthStateChange(() => show());
+show();
+</script>
+</body>
+</html>

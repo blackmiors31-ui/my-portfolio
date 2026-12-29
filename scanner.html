@@ -228,6 +228,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Your share code</span><span id='myCode'>…</span></div>
 <div class='stat'><span>Friend's share code</span><input id='friendCode' type='text' maxlength='12' style='width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
 <div class='row'><button id='sendReq' class='primary' data-eye>Send request</button></div>
+<div id='vidWrap' hidden style='position:relative;margin-bottom:10px'><video id='remoteVid' autoplay playsinline style='width:100%;border-radius:12px;background:#000;min-height:200px'></video><video id='localVid' autoplay playsinline muted style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;background:#000;border:1px solid #8cc4ff'></video><div class='row'><button id='hangUp' data-eye>End video</button></div></div>
 <p class='note'>Incoming requests</p>
 <div id='incoming'></div>
 <p class='note'>Your requests</p>
@@ -1227,14 +1228,16 @@ async function refreshCalls(){
         {label:'Decline', fn:function(){ setStatus2(r.id,'declined'); }}
       ]));
     }
+    if(r.to_user===me && r.status==='accepted'){ inc.appendChild(rowEl('Accepted call', [{label:'Join video', fn:function(){ videoStart(r.id,'callee',r.from_user); }},{label:'End', fn:function(){ setStatus2(r.id,'ended'); }}])); }
     if(r.from_user===me && (r.status==='pending'||r.status==='accepted')){
-      out.appendChild(rowEl('To a friend: '+r.status, [{label:'End', fn:function(){ setStatus2(r.id,'ended'); }}]));
+      out.appendChild(rowEl('To a friend: '+r.status, (r.status==='accepted'?[{label:'Video', fn:function(){ videoStart(r.id,'caller',r.to_user); }}]:[]).concat([{label:'End', fn:function(){ setStatus2(r.id,'ended'); }}])));
     }
   });
   if(!inc.childNodes.length){ const p=document.createElement('p'); p.className='note'; p.textContent='No incoming requests.'; inc.appendChild(p); }
   if(!out.childNodes.length){ const p=document.createElement('p'); p.className='note'; p.textContent='No active requests.'; out.appendChild(p); }
 }
 async function setStatus2(id,status){
+  if(call && call.rid===id && status==='ended') endVideo();
   const {error}=await sb.from('call_requests').update({status:status,updated_at:new Date().toISOString()}).eq('id',id);
   callMsg(error?'Could not update: '+error.message:'Updated: '+status, !!error);
   refreshCalls();
@@ -1246,6 +1249,66 @@ $k('sendReq').onclick=async function(){
   if(error){ callMsg('Request not sent: '+error.message,true); return; }
   $k('friendCode').value=''; callMsg('Request sent. Waiting for your friend to accept.'); refreshCalls();
 };
+let call=null;
+const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+async function videoStart(rid, role, other){
+  if(call){ callMsg('A video call is already open.',true); return; }
+  const {data:u}=await sb.auth.getUser();
+  const me=u.user.id;
+  let stream;
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true}); }
+  catch(e){ callMsg('Camera or microphone not allowed: '+e.message,true); return; }
+  const pc=new RTCPeerConnection(RTC_CFG);
+  stream.getTracks().forEach(function(t){ pc.addTrack(t,stream); });
+  call={rid:rid,role:role,other:other,me:me,pc:pc,stream:stream,seen:0,pending:[],timer:null};
+  $k('localVid').srcObject=stream; $k('vidWrap').hidden=false;
+  pc.ontrack=function(ev){ $k('remoteVid').srcObject=ev.streams[0]; };
+  pc.onicecandidate=function(ev){ if(ev.candidate) sendSignal('ice', ev.candidate.toJSON()); };
+  pc.onconnectionstatechange=function(){ if(pc.connectionState==='failed') callMsg('Could not connect. Your network may need a relay server.',true); };
+  call.timer=setInterval(pollSignals,1000);
+  if(role==='caller'){ const offer=await pc.createOffer(); await pc.setLocalDescription(offer); await sendSignal('offer', offer); }
+  callMsg(role==='caller'?'Video started. Waiting for your friend to join.':'Joining the video call...');
+}
+async function sendSignal(kind,payload){
+  if(!call) return;
+  const {error}=await sb.from('call_signals').insert({request_id:call.rid,from_user:call.me,to_user:call.other,kind:kind,payload:payload});
+  if(error) callMsg('Signal failed: '+error.message,true);
+}
+async function applyRemote(desc){
+  await call.pc.setRemoteDescription(desc);
+  for(const cand of call.pending){ try{ await call.pc.addIceCandidate(cand); }catch(e){} }
+  call.pending=[];
+}
+async function pollSignals(){
+  if(!call) return;
+  const {data,error}=await sb.from('call_signals').select('*').eq('request_id',call.rid).eq('to_user',call.me).gt('id',call.seen).order('id');
+  if(error||!data) return;
+  for(const s of data){
+    call.seen=s.id;
+    try{
+      if(s.kind==='offer' && call.role==='callee'){
+        await applyRemote(s.payload);
+        const ans=await call.pc.createAnswer(); await call.pc.setLocalDescription(ans); await sendSignal('answer', ans);
+        callMsg('Connected. Video is starting.');
+      } else if(s.kind==='answer' && call.role==='caller'){
+        await applyRemote(s.payload); callMsg('Connected. Video is starting.');
+      } else if(s.kind==='ice'){
+        if(call.pc.remoteDescription) await call.pc.addIceCandidate(s.payload); else call.pending.push(s.payload);
+      }
+    }catch(e){ callMsg('Call error: '+e.message,true); }
+  }
+}
+async function endVideo(){
+  if(!call) return;
+  const cur=call; call=null;
+  clearInterval(cur.timer);
+  try{ cur.pc.close(); }catch(e){}
+  cur.stream.getTracks().forEach(function(t){ t.stop(); });
+  $k('remoteVid').srcObject=null; $k('localVid').srcObject=null; $k('vidWrap').hidden=true;
+  try{ await sb.from('call_signals').delete().eq('request_id',cur.rid); }catch(e){}
+  callMsg('Video ended. Signals were deleted.');
+}
+$k('hangUp').onclick=function(){ endVideo(); };
 setInterval(function(){ refreshCalls(); }, 5000);
 refreshCalls();
 sb.auth.onAuthStateChange(()=>{ show(); showAcc(); });

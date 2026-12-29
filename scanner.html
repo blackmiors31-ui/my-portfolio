@@ -867,7 +867,7 @@ function measureHand(lm,now){
 }
 $('handCmIn').value=handCm();
 $('handCmIn').onchange=function(){ try{ localStorage.setItem('mior-hand-cm', String($('handCmIn').value)); }catch(e){} };
-document.querySelectorAll('.grid2 .card').forEach(function(c){ c.classList.add('min'); });
+document.querySelectorAll('.grid2 .card').forEach(function(c){ if(!c.querySelector('#accPw')) c.classList.add('min'); });
 document.querySelectorAll('h2.sec').forEach(function(hh){ hh.setAttribute('data-eye','1'); });
 document.addEventListener('click',function(e){ const hh=e.target.closest('h2.sec'); if(!hh) return; const card=hh.parentElement; if(card) card.classList.toggle('min'); });
 $('trackMode').value=localStorage.getItem('mior-track-mode')||'both';

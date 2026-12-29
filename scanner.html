@@ -125,6 +125,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Show landmark points</span><input type='checkbox' id='showPoints'></div>
 <div class='stat'><span>Show iris rings</span><input type='checkbox' id='showIris' checked></div>
 <div class='stat'><span>Show corner brackets</span><input type='checkbox' id='showBrackets' checked></div>
+<div class='stat'><span>Tracking mode</span><select id='trackMode'><option value='both'>Both (face and hand)</option><option value='hand'>Hand only</option><option value='face'>Face only</option></select></div>
 <div class='row'><button id='resetSet'>Reset to defaults</button></div>
 <p class='note'>Confidence changes reload the face model the next time you start. Settings are saved on this device.</p>
 </section>
@@ -323,8 +324,9 @@ function loop(){
   const now=performance.now();
   if(now<=lastTs) return;
   lastTs=now;
-  draw(landmarker.detectForVideo(video,now));
-  if(handLm&&$('fingerCtl').checked){ handleFinger(handLm.detectForVideo(video,now),now); }
+  const tm=localStorage.getItem('mior-track-mode')||'both';
+  if(tm!=='hand') draw(landmarker.detectForVideo(video,now)); else ctx.clearRect(0,0,cv.width,cv.height);
+  if(handLm&&$('fingerCtl').checked&&tm!=='face'){ handleFinger(handLm.detectForVideo(video,now),now); }
 }
 
 function loadHist(){try{return JSON.parse(localStorage.getItem(HIST_KEY))||[];}catch(e){return [];}}
@@ -453,9 +455,9 @@ function draw(res){
   const P=p=>[(1-p.x)*W,p.y*H];
   const f=faces[0];
   faces.forEach((g,fi)=>{
-    const col=fi?'rgba(140,196,255,0.45)':'rgba(140,196,255,0.9)';
+    const col=fi?'rgba(0,229,255,0.6)':'#00e5ff';
     if(S.showMesh&&g.length>=478){
-      ctx.strokeStyle=col; ctx.lineWidth=1.2;
+      ctx.strokeStyle=col; ctx.lineWidth=2;
       for(const path of [OVAL,LEYE,REYE,LIPS,LBROW,RBROW]){
         ctx.beginPath();
         path.forEach((idx,k)=>{const q=P(g[idx]);if(k)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);});
@@ -596,7 +598,7 @@ function handleFinger(hr,now){
   const r=$('stage').getBoundingClientRect();
   const px=r.left+(1-tip.x)*r.width, py=r.top+tip.y*r.height;
   if(!fingerCur) fingerCur={x:px,y:py};
-  fingerCur.x+=(px-fingerCur.x)*0.35; fingerCur.y+=(py-fingerCur.y)*0.35;
+  fingerCur.x+=(px-fingerCur.x)*0.75; fingerCur.y+=(py-fingerCur.y)*0.75;
   cursor.style.display='block'; cursor.style.left=fingerCur.x+'px'; cursor.style.top=fingerCur.y+'px';
   const el=document.elementFromPoint(fingerCur.x,fingerCur.y);
   const target=el&&el.closest?el.closest('[data-eye]'):null;
@@ -710,7 +712,7 @@ function dragEye(dt,x,y,blink,target){
   if(drag.hold>=1000){ grabStart(el,x,y,'eye'); drag.hold=0; }
 }
 const HAND_LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
-const FINGER_COLOUR=['#ffd166','#8cc4ff','#06d6a0','#ef476f','#ff9f1c'];
+const FINGER_COLOUR=['#ffe066','#00e5ff','#00ff9c','#ff3b8d','#ff9f1c'];
 function fingerOf(i){ if(i===0) return -1; if(i<=4) return 0; if(i<=8) return 1; if(i<=12) return 2; if(i<=16) return 3; return 4; }
 function drawHand(lm){
   const W=cv.width,H=cv.height;
@@ -811,9 +813,9 @@ function measureHand(lm,now){
   if(meas.x!==null && now>meas.t){ const dpx=Math.hypot(mc[0]-meas.x, mc[1]-meas.y); speed=dpx*cmPerPx/((now-meas.t)/1000); }
   meas={x:mc[0],y:mc[1],t:now};
   const lines=['Hand '+cm.toFixed(1)+' cm','Angle '+handAng.toFixed(0)+'°','Spread '+spread.toFixed(0)+'°','Move '+speed.toFixed(1)+' cm/s'];
-  ctx.fillStyle='rgba(18,48,90,0.85)'; ctx.fillRect(mc[0]+r+6, mc[1]-30, 112, 48);
-  ctx.fillStyle='#ffffff'; ctx.font='10px monospace';
-  lines.forEach(function(s,i){ ctx.fillText(s, mc[0]+r+11, mc[1]-19+i*11); });
+  ctx.fillStyle='rgba(18,48,90,0.85)'; ctx.fillRect(mc[0]+r+5, mc[1]-27, 96, 42);
+  ctx.fillStyle='#ffffff'; ctx.font='9px monospace';
+  lines.forEach(function(s,i){ ctx.fillText(s, mc[0]+r+9, mc[1]-17+i*10); });
   ctx.restore();
 }
 $('handCmIn').value=handCm();
@@ -821,6 +823,8 @@ $('handCmIn').onchange=function(){ try{ localStorage.setItem('mior-hand-cm', Str
 document.querySelectorAll('.grid2 .card').forEach(function(c){ c.classList.add('min'); });
 document.querySelectorAll('h2.sec').forEach(function(hh){ hh.setAttribute('data-eye','1'); });
 document.addEventListener('click',function(e){ const hh=e.target.closest('h2.sec'); if(!hh) return; const card=hh.parentElement; if(card) card.classList.toggle('min'); });
+$('trackMode').value=localStorage.getItem('mior-track-mode')||'both';
+$('trackMode').onchange=function(){ try{ localStorage.setItem('mior-track-mode', $('trackMode').value); }catch(e){} };
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

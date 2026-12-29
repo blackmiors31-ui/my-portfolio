@@ -610,6 +610,7 @@ function handleFinger(hr,now){
   } else cursor.style.background='rgba(47,129,247,0)';
   if(d(tip,thumb)<0.06 && target && now-lastPinch>800){ lastPinch=now; activate(target); }
   dragFinger(dt,fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);
+  scrollFinger(fingerCur.x,fingerCur.y,d(tip,thumb)<0.06,target);
   gestureTick(lm,now); twoHandClick(hands,now,target);
 }
 const handBar=$('handBar');
@@ -825,6 +826,12 @@ document.querySelectorAll('h2.sec').forEach(function(hh){ hh.setAttribute('data-
 document.addEventListener('click',function(e){ const hh=e.target.closest('h2.sec'); if(!hh) return; const card=hh.parentElement; if(card) card.classList.toggle('min'); });
 $('trackMode').value=localStorage.getItem('mior-track-mode')||'both';
 $('trackMode').onchange=function(){ try{ localStorage.setItem('mior-track-mode', $('trackMode').value); }catch(e){} };
+let scrollPrev=null;
+function scrollFinger(x,y,pinching,target){
+  if(!pinching || target || drag.el || dragTargetAt(x,y)){ scrollPrev=null; return; }
+  if(scrollPrev) window.scrollBy(0,(scrollPrev.y-y)*2);
+  scrollPrev={x:x,y:y};
+}
 $('start').onclick=start;
 $('stop').onclick=()=>stop();
 $('liveBtn').onclick=()=>{

@@ -3,6 +3,7 @@ var KEY='mior-cam-control', VER='0.10.14', BASE='https://cdn.jsdelivr.net/npm/@m
 var FACE='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 var HAND='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 var CLICKABLE='button,a,input,select,textarea,label,[role=button],[data-eye]';
+var scrollPrev=null;
 function on(){try{return localStorage.getItem(KEY)==='on';}catch(e){return false;}}
 function setOn(v){try{localStorage.setItem(KEY,v?'on':'off');}catch(e){}}
 var built=false, panel, status, cursorEl, preview, stream=null, face=null, hand=null, raf=null, cur=null, gb=null, dwellEl=null, dwellMs=0, lastBlink=0, eyeClosed=false, lastT=0, scrollMs=0, lastPinch=0, lastFrame=0;
@@ -100,6 +101,7 @@ function loop(){
     if(zone){ scrollMs+=dt; if(scrollMs>=800){scrollMs=0; window.scrollBy(0,zone*300);} } else scrollMs=0;
   }
   if(pinch && target && now-lastPinch>800){lastPinch=now; press(target);}
+  if(hl){ if(pinch && !target){ if(scrollPrev!==null) window.scrollBy(0,(scrollPrev-y)*2); scrollPrev=y; } else scrollPrev=null; }
   if(blink && !hl && target && now-lastBlink>800){lastBlink=now; press(target);}
 }
 document.addEventListener('DOMContentLoaded',init);

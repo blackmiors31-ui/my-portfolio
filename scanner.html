@@ -228,8 +228,8 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Your share code</span><span id='myCode'>…</span></div>
 <div class='stat'><span>Friend's share code</span><input id='friendCode' type='text' maxlength='12' style='width:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px'></div>
 <div class='row'><button id='sendReq' class='primary' data-eye>Send request</button></div>
-<div class='row'><button id='optRelay' data-eye>⇄ Relay: auto</button><button id='optMic' data-eye>🎙 Mic: on</button><button id='optCam' data-eye>📷 Camera: on</button></div>
-<div id='vidWrap' hidden style='position:relative;margin-bottom:10px'><video id='remoteVid' autoplay playsinline style='width:100%;border-radius:12px;background:#000;min-height:200px'></video><video id='localVid' autoplay playsinline muted style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;background:#000;border:1px solid #8cc4ff'></video><div class='row'><button id='hangUp' data-eye>End video</button></div></div>
+<div class='row'><button id='optRelay' data-eye>⇄ Relay: auto</button><button id='optMic' data-eye>🎙 Mic: on</button><button id='optCam' data-eye>📷 Camera: on</button><button id='optTrack' data-eye>🧠 Tracking: off</button></div>
+<div id='vidWrap' hidden style='position:relative;margin-bottom:10px'><video id='remoteVid' autoplay playsinline style='width:100%;border-radius:12px;background:#000;min-height:200px'></video><video id='localVid' autoplay playsinline muted style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;background:#000;border:1px solid #8cc4ff'></video><canvas id='localOv' style='position:absolute;right:8px;bottom:8px;width:34%;border-radius:8px;pointer-events:none'></canvas><div class='row'><button id='hangUp' data-eye>End video</button></div></div>
 <p class='note'>Incoming requests</p>
 <div id='incoming'></div>
 <p class='note'>Your requests</p>
@@ -1279,6 +1279,7 @@ async function videoStart(rid, role, other){
   pc.onconnectionstatechange=function(){ if(pc.connectionState==='failed') callMsg('Could not connect. Your network may need a relay server.',true); };
   call.timer=setInterval(pollSignals,1000);
   if(role==='caller'){ const offer=await pc.createOffer(); await pc.setLocalDescription(offer); await sendSignal('offer', offer); }
+  if(trackOn) trackStart();
   callMsg(role==='caller'?'Video started. Waiting for your friend to join.':'Joining the video call...');
 }
 async function sendSignal(kind,payload){
@@ -1321,6 +1322,39 @@ async function endVideo(){
   callMsg('Video ended. Signals were deleted.');
 }
 $k('hangUp').onclick=function(){ endVideo(); };
+let trackOn=localStorage.getItem('mior-call-track')==='on', trackLm=null, trackRaf=null;
+function paintTrack(){ $k('optTrack').textContent='🧠 Tracking: '+(trackOn?'on':'off'); }
+async function trackStart(){
+  if(trackLm || !call) return;
+  try{
+    const m=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const files=await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    trackLm=await m.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',numFaces:1});
+  }catch(e){ callMsg('Tracking could not load: '+e.message,true); trackOn=false; localStorage.setItem('mior-call-track','off'); paintTrack(); return; }
+  trackLoop();
+}
+function trackLoop(){
+  trackRaf=requestAnimationFrame(trackLoop);
+  if(!trackOn || !call || !trackLm) return;
+  const v=$k('localVid'); if(v.readyState<2) return;
+  const ov=$k('localOv');
+  if(ov.width!==v.videoWidth){ ov.width=v.videoWidth; ov.height=v.videoHeight; }
+  const x=ov.getContext('2d'); x.clearRect(0,0,ov.width,ov.height);
+  const r=trackLm.detectForVideo(v, performance.now());
+  const f=r.faceLandmarks && r.faceLandmarks[0];
+  if(!f) return;
+  x.fillStyle='rgba(0,229,255,0.75)';
+  for(const p of f){ x.fillRect(p.x*ov.width, p.y*ov.height, 1.5, 1.5); }
+}
+$k('optTrack').onclick=function(){
+  trackOn=!trackOn;
+  localStorage.setItem('mior-call-track', trackOn?'on':'off');
+  paintTrack();
+  if(trackOn){ trackStart(); }
+  else { const ov=$k('localOv'); ov.getContext('2d').clearRect(0,0,ov.width,ov.height); }
+  callMsg(trackOn?'Tracking is on. It shows only on your screen.':'Tracking is off.');
+};
+paintTrack();
 function paintOpts(){
   $k('optRelay').textContent='⇄ Relay: '+(localStorage.getItem('mior-call-relay')==='forced'?'forced':'auto');
   $k('optMic').textContent='🎙 Mic: '+(localStorage.getItem('mior-mic')==='off'?'off':'on');

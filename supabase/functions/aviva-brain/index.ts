@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
   const text = String(body.text || '').slice(0, 500);
   const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
   const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.0-flash';
-  const system = 'You are AVIVA, a friendly personal assistant that controls a phone scanner page. Reply ONLY with JSON: {"reply": "short spoken answer, one or two sentences", "action": null or one of start, stop, liveness, calibrate, fullscreen, finger_on, finger_off, eye_on, eye_off, settings, history, colour}. Use an action only when the user clearly asks for it.';
+  const system = 'You are AVIVA, a friendly personal assistant. You can ONLY do these things: start or stop the face scanner, run a liveness check, recalibrate, go full screen, turn finger or eye control on or off, open settings or history, and change the colour mode. You can also chat and explain these features. You must NOT claim to scan fingerprints, check pulse, run medical or biometric tests, unlock devices, open files or send messages. If asked for something you cannot do, say so plainly. Reply ONLY with JSON: {"reply": "short spoken answer, one or two sentences", "action": null or one of start, stop, liveness, calibrate, fullscreen, finger_on, finger_off, eye_on, eye_off, settings, history, colour}. Use an action only when the user clearly asks for it.';
   const prompt = system + '\nRecent turns: ' + JSON.stringify(history) + '\nUser said: ' + text;
 
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key, {
@@ -42,7 +42,8 @@ Deno.serve(async (req: Request) => {
   let out;
   try { out = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) { out = { reply: raw.slice(0, 200), action: null }; }
 
-  await admin.from('ai_logs').insert({ request: text, reply: out.reply || '', action: out.action || null, ok: true });
+  const logRes = await admin.from('ai_logs').insert({ request: text, reply: out.reply || '', action: out.action || null, ok: true });
+  if (logRes.error) console.error('ai_logs insert failed: ' + logRes.error.message);
   const cutoff = new Date(Date.now() - retentionDays * 86400000).toISOString();
   await admin.from('ai_logs').delete().lt('created_at', cutoff);
 

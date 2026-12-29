@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>AVIVA Backend Tests</title>
+<style>
+:root{--bg:#0b1f3a;--panel:#12305a;--line:#1d4478;--accent:#1877f2;--hi:#8cc4ff;--text:#fff;--muted:#9fb8d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{padding:16px 22px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:17px;letter-spacing:.3em;color:var(--hi)}
+main{max-width:720px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{margin:0 0 12px;font-size:13px;letter-spacing:.2em;color:var(--hi)}
+.stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pass{color:#7ff0b0}.fail{color:#ffb3c0}.skip{color:var(--muted)}
+input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+button{background:var(--accent);color:#fff;border:1px solid var(--accent);padding:10px 18px;border-radius:30px;cursor:pointer;font:inherit}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+#err{display:none;background:rgba(228,30,63,.15);color:#ffb3c0;border:1px solid #e41e3f;border-radius:12px;padding:12px;font:13px monospace;white-space:pre-wrap}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id='err'></div>
+<header><h1>AVIVA BACKEND TESTS</h1></header>
+<main>
+<section class='card' id='loginCard'>
+<h2>ADMIN SIGN IN</h2>
+<input id='email' type='email' placeholder='Admin email'>
+<div style='height:8px'></div>
+<input id='pw' type='password' placeholder='Password'>
+<div style='height:10px'></div>
+<button id='signin'>Sign in</button>
+<p id='loginMsg' class='note'></p>
+</section>
+<section class='card' id='testCard' hidden>
+<h2>CHECKS</h2>
+<div id='results'></div>
+<div style='height:12px'></div>
+<button id='run'>Run all checks</button>
+<p class='note'>Each check is a live test against the server. A pass means that part works right now. Checks that need a second account or a phone are marked skip, and must be tested by hand.</p>
+</section>
+</main>
+<script type='module'>
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const SB = 'https://iktmuihsxjmdqzuijoqg.supabase.co';
+const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y';
+const sb = createClient(SB, ANON);
+const $ = id => document.getElementById(id);
+function showErr(t){ const b=$('err'); b.style.display='block'; b.textContent=t; }
+window.addEventListener('error', function(ev){ showErr('Page error: '+(ev.message||ev.error)); });
+window.addEventListener('unhandledrejection', function(ev){ showErr('Load error: '+((ev.reason&&ev.reason.message)||ev.reason)); });
+const TESTS = [
+  ['Server reachable (REST responds)', async () => {
+    const r = await fetch(SB + '/rest/v1/', { headers: { apikey: ANON } });
+    return r.status < 500 ? ['pass', 'HTTP ' + r.status] : ['fail', 'HTTP ' + r.status];
+  }],
+  ['Signed in as an admin', async () => {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return ['fail', 'Not signed in'];
+    const { data: adm } = await sb.from('admins').select('user_id').eq('user_id', data.session.user.id).maybeSingle();
+    return adm ? ['pass', data.session.user.email] : ['fail', 'Not an admin'];
+  }],
+  ['Admin can read shared settings', async () => {
+    const { data, error } = await sb.from('scanner_settings').select('key').eq('key', 'scanner-defaults').maybeSingle();
+    if (error) return ['fail', error.message];
+    return data ? ['pass', 'scanner-defaults row found'] : ['fail', 'row missing'];
+  }],
+  ['Public can read only the scanner defaults row', async () => {
+    const r = await fetch(SB + '/rest/v1/scanner_settings?select=key', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } });
+    if (!r.ok) return ['fail', 'HTTP ' + r.status];
+    const rows = await r.json();
+    const keys = rows.map(x => x.key);
+    const onlyDefaults = keys.every(k => k === 'scanner-defaults');
+    return onlyDefaults ? ['pass', 'visible rows: ' + keys.length] : ['fail', 'public sees other rows: ' + keys.join(', ')];
+  }],
+  ['Public cannot read the admin list', async () => {
+    const r = await fetch(SB + '/rest/v1/admins?select=user_id', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } });
+    if (!r.ok) return ['pass', 'blocked (HTTP ' + r.status + ')'];
+    const rows = await r.json();
+    return rows.length === 0 ? ['pass', 'empty for public'] : ['fail', 'public can see admins'];
+  }],
+  ['Share code function works', async () => {
+    const { data, error } = await sb.rpc('my_share_code');
+    if (error) return ['fail', error.message];
+    return data ? ['pass', 'code issued'] : ['fail', 'no code'];
+  }],
+  ['Call request function is present', async () => {
+    const { error } = await sb.rpc('send_call_request', { p_code: 'NOSUCHCODE' });
+    if (!error) return ['fail', 'accepted an unknown code'];
+    return /no user has that code|sign in first/i.test(error.message) ? ['pass', 'rejects unknown codes'] : ['fail', error.message];
+  }],
+  ['Smart voice brain (edge function) responds', async () => {
+    const r = await fetch(SB + '/functions/v1/voice-brain', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + ANON }, body: JSON.stringify({ text: 'hello', history: [] }) });
+    if (r.status === 503) return ['fail', 'key not set'];
+    if (!r.ok) return ['fail', 'HTTP ' + r.status];
+    const j = await r.json();
+    return j.reply ? ['pass', 'reply received'] : ['fail', 'no reply'];
+  }],
+  ['Scanner page loads', async () => ['skip', 'check by opening scanner.html']],
+  ['Two-phone video call', async () => ['skip', 'needs two phones; test by hand']],
+  ['Camera and microphone on a phone', async () => ['skip', 'needs a phone; test by hand']]
+];
+function paint(list){
+  const box=$('results'); box.textContent='';
+  list.forEach(function(t){
+    const row=document.createElement('div'); row.className='stat';
+    const a=document.createElement('span'); a.textContent=t.name;
+    const b=document.createElement('span'); b.className=t.status; b.textContent=t.status.toUpperCase()+(t.detail?' - '+t.detail:'');
+    row.appendChild(a); row.appendChild(b); box.appendChild(row);
+  });
+}
+async function runAll(){
+  const out=[];
+  for(const [name,fn] of TESTS){
+    try{ const [status,detail]=await fn(); out.push({name:name,status:status,detail:detail}); }
+    catch(e){ out.push({name:name,status:'fail',detail:String(e&&e.message||e)}); }
+    paint(out);
+  }
+  const passed=out.filter(x=>x.status==='pass').length, failed=out.filter(x=>x.status==='fail').length, skipped=out.filter(x=>x.status==='skip').length;
+  const summary=document.createElement('p'); summary.className='note';
+  summary.textContent='Passed '+passed+', failed '+failed+', to test by hand '+skipped+'.';
+  $('results').appendChild(summary);
+}
+$('signin').onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
+  if (error) { $('loginMsg').textContent = 'Sign-in failed: ' + error.message; return; }
+  $('loginCard').hidden = true; $('testCard').hidden = false;
+};
+$('run').onclick = runAll;
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) { $('loginCard').hidden = true; $('testCard').hidden = false; }
+})();
+</script>
+</body>
+</html>

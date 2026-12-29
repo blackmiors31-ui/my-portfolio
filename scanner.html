@@ -728,7 +728,7 @@ function handleVoice(t){ lastVoiceAt=Date.now();
 }
 function callBrain(t){
   setStatus('Thinking...');
-  fetch(SB_URL+'/functions/v1/voice-brain',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({text:t+' (Reply in a friendly, conversational way, in one or two sentences, and ask one short follow-up question if it helps.)',history:memory()})})
+  fetch(SB_URL+'/functions/v1/aviva-brain',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({text:t+' (Reply in a friendly, conversational way, in one or two sentences, and ask one short follow-up question if it helps.)',history:memory()})})
     .then(function(r){ if(!r.ok) throw new Error('not ready'); return r.json(); })
     .then(function(j){ if(j.action && ACTIONS[j.action]) ACTIONS[j.action](); setStatus('Smart: '+(j.reply||'done')); remember(t,j.action||'reply'); speak(j.reply||'Done.'); })
     .catch(function(){ setStatus('Smart mode is not ready. Using simple mode.'); speak('Smart mode is not ready yet. I will use simple mode for now.'); handleSimple(t); });

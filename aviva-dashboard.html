@@ -31,7 +31,7 @@ a{color:var(--hi)}
 <div id='err' style='display:none;background:rgba(228,30,63,.15);color:#ffb3c0;border:1px solid #e41e3f;border-radius:12px;margin:12px 16px;padding:12px;font:13px monospace;white-space:pre-wrap'></div>
 <header><h1>AVIVA DASHBOARD</h1><span id='who' class='note'></span></header>
 <main>
-<section id='signin' class='card'>
+<section id='signin' class='card' hidden>
 <h2>ADMIN SIGN IN</h2>
 <input id='email' type='email' placeholder='Admin email' autocomplete='username'>
 <div style='height:8px'></div>
@@ -42,6 +42,11 @@ a{color:var(--hi)}
 <p id='msgIn' class='note'></p>
 </section>
 
+<section class='card'>
+<h2>ADMIN</h2>
+<p class='note'>Admin sign-in and settings are on the scanner page. Open it and use the ADMIN card.</p>
+<div class='row'><a href='scanner.html'>Open the scanner</a></div>
+</section>
 <section id='panel' hidden>
 <div class='card'>
 <h2>IDENTITY</h2>
@@ -130,11 +135,11 @@ function fill(v){
 async function show(){
   document.getElementById('err').style.display='none';
   const { data } = await sb.auth.getSession();
-  if(!data.session){ $('signin').hidden = false; $('panel').hidden = true; $('who').textContent = ''; return; }
+  if(!data.session){ $('signin').hidden = true; $('panel').hidden = true; $('who').textContent = ''; return; }
   user = data.session.user;
   const { data: adm, error: aerr } = await sb.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
   if(aerr){ $('signin').hidden = true; $('panel').hidden = true; say('msgIn', 'Admin check failed: ' + aerr.message, true); return; }
-  if(!adm){ await sb.auth.signOut(); $('signin').hidden = false; $('panel').hidden = true; say('msgIn', 'This account is not an admin.', true); return; }
+  if(!adm){ await sb.auth.signOut(); $('signin').hidden = true; $('panel').hidden = true; say('msgIn', 'This account is not an admin.', true); return; }
   const { data: rows } = await sb.from('admins').select('user_id');
   $('adminCount').textContent = rows ? rows.length : '?';
   const { data: row, error } = await sb.from('scanner_settings').select('value').eq('key', KEY).maybeSingle();

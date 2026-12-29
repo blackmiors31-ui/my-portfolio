@@ -60,6 +60,8 @@ a{color:var(--hi)}
 <div class='stat'><span>Eye control allowed</span><input id='eyeAllowed' type='checkbox'></div>
 <div class='stat'><span>Blink to click allowed</span><input id='blinkAllowed' type='checkbox'></div>
 <div class='stat'><span>Liveness check required</span><input id='liveRequired' type='checkbox'></div>
+<div class='stat'><span>AI brain on</span><input id='brainOn' type='checkbox'></div>
+<div class='stat'><span>Keep AI logs (days)</span><input id='retention' type='number' min='1' max='365' step='1'></div>
 <div class='stat'><span>Face sign-up</span><select id='faceSignup'><option value='off'>Off</option><option value='optional'>Optional</option><option value='required'>Required</option></select></div>
 <div class='stat'><span>Recognition vendor</span><select id='vendor'><option value='none'>Not chosen yet</option><option value='aws'>AWS Rekognition</option><option value='azure'>Azure Face</option><option value='facepp'>Face++</option></select></div>
 <div class='stat'><span>Face sign-in for app accounts</span><input id='appLogin' type='checkbox'></div>
@@ -67,6 +69,8 @@ a{color:var(--hi)}
 <p id='msg' class='note'></p>
 </div>
 
+<div class='card'>
+<h2>AI LOGS (latest 10)</h2><div id='logs'></div></div>
 <div class='card'>
 <h2>SYSTEM</h2>
 <div class='row'>
@@ -119,6 +123,8 @@ function fill(v){
   $('faceSignup').value = v.faceSignup || 'optional';
   $('vendor').value = v.vendor || 'none';
   $('appLogin').checked = !!v.appLogin;
+  $('brainOn').checked = v.brainOn !== false;
+  $('retention').value = v.retentionDays || 30;
 }
 async function show(){
   const { data } = await sb.auth.getSession();
@@ -132,8 +138,20 @@ async function show(){
   const { data: row, error } = await sb.from('scanner_settings').select('value').eq('key', KEY).maybeSingle();
   if(error) say('msg', 'Could not load settings: ' + error.message, true);
   fill(row ? row.value : null);
+  loadLogs();
   $('signin').hidden = true; $('panel').hidden = false;
   $('who').textContent = user.email;
+}
+async function loadLogs(){
+  const { data, error } = await sb.from('ai_logs').select('created_at,request,reply,action').order('created_at', { ascending: false }).limit(10);
+  const box = $('logs'); box.textContent = '';
+  if(error){ box.textContent = 'Could not load logs: ' + error.message; return; }
+  if(!data || !data.length){ box.textContent = 'No AI requests logged yet.'; return; }
+  data.forEach(function(r){
+    const d = document.createElement('div'); d.className = 'stat'; d.style.display = 'block';
+    d.textContent = new Date(r.created_at).toLocaleString() + ' | ' + r.request + ' -> ' + (r.reply || '') + (r.action ? ' [' + r.action + ']' : '');
+    box.appendChild(d);
+  });
 }
 $('showPw').onchange = () => { $('pw').type = $('showPw').checked ? 'text' : 'password'; };
 $('signinBtn').onclick = async () => {
@@ -148,7 +166,7 @@ $('saveBtn').onclick = async () => {
     res: $('res').value, conf: Number($('conf').value), speed: Number($('speed').value),
     headSens: Number($('headSens').value), dwell: Number($('dwell').value), smooth: Number($('smooth').value),
     eyeAllowed: $('eyeAllowed').checked, blinkAllowed: $('blinkAllowed').checked, liveRequired: $('liveRequired').checked,
-    faceSignup: $('faceSignup').value, vendor: $('vendor').value, appLogin: $('appLogin').checked
+    faceSignup: $('faceSignup').value, vendor: $('vendor').value, appLogin: $('appLogin').checked, brainOn: $('brainOn').checked, retentionDays: Number($('retention').value)
   };
   const { error } = await sb.from('scanner_settings').upsert({ key: KEY, value: value, updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' });
   say('msg', error ? 'Save failed: ' + error.message : 'Settings saved.', !!error);

@@ -947,7 +947,7 @@ function drawFace3D(f,yaw,pitch,roll){
   const cp=Math.cos(pitch*Math.PI/180), sp=Math.sin(pitch*Math.PI/180);
   const cr=Math.cos(roll*Math.PI/180), sr=Math.sin(roll*Math.PI/180);
   const P=f.map(function(p){
-    const X=-(p.x-0.5)*ASPECT, Y=-(p.y-0.5), Z=-p.z*ASPECT*2;
+    const X=-(p.x-0.5)*ASPECT, Y=(p.y-0.5), Z=-p.z*ASPECT*2;
     const x1=X*cr-Y*sr, y1=X*sr+Y*cr, z1=Z;
     const y2=y1*cp-z1*sp, z2=y1*sp+z1*cp;
     const x3=x1*cy+z2*sy, z3=-x1*sy+z2*cy;
@@ -956,6 +956,10 @@ function drawFace3D(f,yaw,pitch,roll){
   });
   hctx.fillStyle='rgba(0,229,255,0.45)';
   for(const q of P){ hctx.fillRect(q.x,q.y,1.2,1.2); }
+  if(!meshEdges) buildMesh(f);
+  hctx.strokeStyle='rgba(0,229,255,0.35)'; hctx.lineWidth=0.8; hctx.beginPath();
+  for(const [a,b] of meshEdges){ hctx.moveTo(P[a].x,P[a].y); hctx.lineTo(P[b].x,P[b].y); }
+  hctx.stroke();
   hctx.strokeStyle='#00e5ff'; hctx.lineWidth=1.3;
   for(const path of [OVAL,LEYE,REYE,LIPS,LBROW,RBROW]){
     hctx.beginPath();
@@ -976,7 +980,7 @@ function drawNeck3D(pose,f,yaw,pitch,roll){
   const cp=Math.cos(pitch*Math.PI/180), sp=Math.sin(pitch*Math.PI/180);
   const cr=Math.cos(roll*Math.PI/180), sr=Math.sin(roll*Math.PI/180);
   function T(p){
-    const X=-(p.x-0.5)*ASPECT, Y=-(p.y-0.5), Z=-(p.z||0)*ASPECT*2;
+    const X=-(p.x-0.5)*ASPECT, Y=(p.y-0.5), Z=-(p.z||0)*ASPECT*2;
     const x1=X*cr-Y*sr, y1=X*sr+Y*cr, z1=Z;
     const y2=y1*cp-z1*sp, z2=y1*sp+z1*cp;
     const x3=x1*cy+z2*sy, z3=-x1*sy+z2*cy;
@@ -992,6 +996,19 @@ function drawNeck3D(pose,f,yaw,pitch,roll){
   hctx.stroke();
   hctx.fillStyle='rgba(0,229,255,0.7)';
   [shL,shR].forEach(function(q){ hctx.beginPath(); hctx.arc(q.x,q.y,3,0,Math.PI*2); hctx.fill(); });
+}
+let meshEdges=null;
+function buildMesh(f){
+  meshEdges=[]; const seen=new Set();
+  for(let i=0;i<f.length;i++){
+    const dl=[];
+    for(let j=0;j<f.length;j++){ if(j!==i) dl.push([Math.hypot((f[i].x-f[j].x)*ASPECT,f[i].y-f[j].y), j]); }
+    dl.sort(function(a,b){ return a[0]-b[0]; });
+    for(let k=0;k<3;k++){
+      const j=dl[k][1], key=Math.min(i,j)*1000+Math.max(i,j);
+      if(!seen.has(key)){ seen.add(key); meshEdges.push([i,j]); }
+    }
+  }
 }
 $('start').onclick=start;
 $('stop').onclick=()=>stop();

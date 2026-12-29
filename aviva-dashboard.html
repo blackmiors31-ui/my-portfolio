@@ -37,7 +37,8 @@ a{color:var(--hi)}
 <div style='height:8px'></div>
 <input id='pw' type='password' placeholder='Password' autocomplete='current-password'>
 <label class='note'><input type='checkbox' id='showPw'> Show password</label>
-<div class='row'><button id='signinBtn' class='primary'>Sign in</button></div>
+<div class='row'><button id='signinBtn' class='primary'>Sign in</button>
+<button id='linkBtn'>Email me a sign-in link</button></div>
 <p id='msgIn' class='note'></p>
 </section>
 
@@ -154,6 +155,12 @@ async function loadLogs(){
     box.appendChild(d);
   });
 }
+$('linkBtn').onclick = async () => {
+  const email = $('email').value.trim();
+  if(!email){ say('msgIn', 'Type your admin email first.', true); return; }
+  const { error } = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: 'https://blackmiors31-ui.github.io/my-portfolio/aviva-dashboard.html' } });
+  say('msgIn', error ? 'Could not send the link: ' + error.message : 'Check your email and tap the sign-in link. Then this page will open signed in.', !!error);
+};
 $('showPw').onchange = () => { $('pw').type = $('showPw').checked ? 'text' : 'password'; };
 $('signinBtn').onclick = async () => {
   const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });

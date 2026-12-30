@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>AVIVA admin</title>
+<style>
+body{margin:0;background:#242526;color:#fff;font-family:Arial,sans-serif;padding:12px;font-size:14px}
+h3{margin:0 0 8px;color:#8cc4ff;font-size:13px;letter-spacing:.15em}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #3a3b3c}
+select,input[type=number]{background:#18191a;color:#fff;border:1px solid #3a3b3c;border-radius:8px;padding:6px}
+button{background:#ff6b81;color:#fff;border:0;border-radius:18px;padding:8px 14px;cursor:pointer}
+.note{font-size:12px;color:#b0b3b8;line-height:1.5;margin:8px 0 0}
+.log{background:#18191a;border-radius:8px;padding:8px;margin:6px 0;font-size:12px;word-break:break-word}
+#msg{min-height:1.4em;color:#8cc4ff;margin-top:8px}
+</style>
+</head>
+<body>
+<h3>AVIVA ADMIN</h3>
+<div id='gate' class='note'>Checking sign-in...</div>
+<div id='panel' hidden>
+<div class='row'><span>AVIVA answers</span><select id='answerMode'><option value='direct'>Direct (recommended)</option><option value='cautious'>Cautious</option></select></div>
+<div class='row'><span>AI brain on</span><input type='checkbox' id='brainOn'></div>
+<div class='row'><span>Keep AI logs (days)</span><input type='number' id='retention' min='1' max='365' step='1'></div>
+<div class='row'><button id='save'>Save AVIVA settings</button><span id='memCount' class='note'></span></div>
+<div class='row'><span>Your memories</span><button id='forget'>Forget my memories</button></div>
+<h3 style='margin-top:14px'>RECENT AI REQUESTS</h3>
+<div id='logs'></div>
+<div id='msg'></div>
+</div>
+<script type='module'>
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const SB = 'https://iktmuihsxjmdqzuijoqg.supabase.co';
+const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdG11aWhzeGptZHF6dWlqb3FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTI1ODIsImV4cCI6MjExMzk4ODU4Mn0.NzICQFeWqyzQO8CfkffxkTgxpkIdMcKyfZ1QCvmKh_Y';
+const sb = createClient(SB, ANON);
+const $ = id => document.getElementById(id);
+const KEY = 'scanner-defaults';
+let user = null;
+function say(t, bad){ $('msg').textContent = t; $('msg').style.color = bad ? '#ffb3c0' : '#8cc4ff'; }
+async function load(){
+  const { data } = await sb.auth.getSession();
+  if(!data.session){ $('gate').textContent = 'Sign in as admin on the scanner page first (open the ADMIN card), then reload this page.'; $('panel').hidden = true; return; }
+  user = data.session.user;
+  const { data: adm } = await sb.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
+  if(!adm){ $('gate').textContent = 'This account is not an admin.'; $('panel').hidden = true; return; }
+  $('gate').textContent = 'Signed in as ' + user.email;
+  $('panel').hidden = false;
+  const { data: row } = await sb.from('scanner_settings').select('value').eq('key', KEY).maybeSingle();
+  const v = (row && row.value) || {};
+  $('answerMode').value = v.answerMode || 'direct';
+  $('brainOn').checked = v.brainOn !== false;
+  $('retention').value = v.retentionDays || 30;
+  const { count } = await sb.from('memories').select('id', { count: 'exact', head: true }).eq('user_id', user.id);
+  $('memCount').textContent = 'Saved: ' + (count ?? '?');
+  const { data: logs } = await sb.from('ai_logs').select('created_at,request,reply,action').order('created_at', { ascending: false }).limit(8);
+  const box = $('logs'); box.textContent = '';
+  (logs || []).forEach(function(l){
+    const d = document.createElement('div'); d.className = 'log';
+    d.textContent = new Date(l.created_at).toLocaleString() + ' | ' + l.request + ' -> ' + (l.reply || '');
+    box.appendChild(d);
+  });
+  if(!(logs || []).length){ box.textContent = 'No requests yet.'; }
+}
+$('save').onclick = async function(){
+  const { data: cur } = await sb.from('scanner_settings').select('value').eq('key', KEY).maybeSingle();
+  const value = Object.assign({}, cur ? cur.value : {}, {
+    answerMode: $('answerMode').value,
+    brainOn: $('brainOn').checked,
+    retentionDays: Number($('retention').value) || 30
+  });
+  const { error } = await sb.from('scanner_settings').upsert({ key: KEY, value: value, updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+  say(error ? 'Save failed: ' + error.message : 'AVIVA settings saved.', !!error);
+};
+$('forget').onclick = async function(){
+  if(!user) return;
+  if(!confirm('Delete everything AVIVA remembers about you?')) return;
+  const { error } = await sb.from('memories').delete().eq('user_id', user.id);
+  say(error ? 'Could not forget: ' + error.message : 'AVIVA has forgotten your memories.', !!error);
+  load();
+};
+load();
+</script>
+</body>
+</html>

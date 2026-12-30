@@ -69,6 +69,10 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <div class='stat'><span>Read AVIVA's replies aloud</span><input type='checkbox' id='readReplies'></div>
 <div class='stat'><span>Greet me when the page opens</span><input type='checkbox' id='greet'></div>
 <div class='stat'><span>Show my live face (this device only)</span><input type='checkbox' id='liveFace'></div>
+<div class='stat'><span>Conversation style</span><select id='style'><option value='friendly'>Friendly</option><option value='calm'>Calm</option><option value='playful'>Playful</option><option value='formal'>Formal</option></select></div>
+<div class='stat'><span>Thinking style</span><select id='thinking'><option value='quick'>Quick and direct</option><option value='thoughtful'>Thoughtful</option></select></div>
+<div class='stat'><span>Voice pitch</span><input type='range' id='pitch' min='0.8' max='1.4' step='0.1'></div>
+<div class='stat'><span>Send a picture or message</span><span><button id='sendPic' type='button'>Share</button><input type='file' id='picFile' accept='image/*' hidden></span></div>
 <div class='stat'><span>English teacher mode</span><input type='checkbox' id='tutor'></div>
 <div class='stat'><span>Notifications</span><input type='checkbox' id='notify'></div>
 <div class='stat'><span>Camera resolution (used by the scanner)</span><select id='camRes'><option value='640x480'>640 x 480</option><option value='1280x720'>1280 x 720</option><option value='1920x1080'>1920 x 1080</option></select></div>
@@ -89,7 +93,7 @@ const $ = id => document.getElementById(id);
 window.addEventListener('error', function(ev){ const b=$('err'); b.style.display='block'; b.textContent='Page error: '+(ev.message||ev.error); });
 window.addEventListener('unhandledrejection', function(ev){ const b=$('err'); b.style.display='block'; b.textContent='Load error: '+((ev.reason&&ev.reason.message)||ev.reason); });
 
-const DEF = { tutor:false, rate:1, voice:'', listenOn:false, keepListen:true, interrupt:false, readReplies:true, greet:false, notify:false, camRes:'1280x720', faceTrack:false, gestures:false };
+const DEF = { tutor:false, style:'friendly', thinking:'quick', pitch:1, rate:1, voice:'', listenOn:false, keepListen:true, interrupt:false, readReplies:true, greet:false, notify:false, camRes:'1280x720', faceTrack:false, gestures:false };
 let S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('aviva-settings') || '{}'));
 function save(){ localStorage.setItem('aviva-settings', JSON.stringify(S)); }
 let history = [];
@@ -111,7 +115,7 @@ function speak(text){
   if(!('speechSynthesis' in window)) return;
   if(rec && S.interrupt === false){ /* wait for the user */ }
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US'; u.rate = Number(S.rate) || 1;
+  u.lang = 'en-US'; u.rate = Number(S.rate) || 1; u.pitch = Number(S.pitch) || 1;
   const v = speechSynthesis.getVoices().find(function(x){ return x.name === S.voice; });
   if(v) u.voice = v;
   speaking = true;
@@ -133,7 +137,7 @@ async function ask(text){
     const r = await fetch(SB + '/functions/v1/aviva-brain', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + tokenOrAnon() },
-      body: JSON.stringify({ text: text, history: history.slice(-8), context: { page: 'aviva', mode: S.tutor ? 'tutor' : 'chat', time: new Date().toLocaleTimeString() } })
+      body: JSON.stringify({ text: text, history: history.slice(-8), context: { page: 'aviva', mode: S.tutor ? 'tutor' : 'chat', style: S.style, thinking: S.thinking, time: new Date().toLocaleTimeString() } })
     });
     const j = await r.json().catch(function(){ return {}; });
     if(!r.ok){ const msg = r.status === 503 ? 'AVIVA\'s brain is off or not set up.' : 'AVIVA could not answer (' + r.status + ').'; busy = false; addMsg('av', msg); status(msg); return; }
@@ -180,12 +184,12 @@ function setListen(on){
 $('micBtn').onclick = function(){ setListen(!S.listenOn); };
 $('listenOn').onchange = function(){ setListen($('listenOn').checked); };
 
-const fields = { tutor:'tutor', rate:'rate', keepListen:'keepListen', interrupt:'interrupt', readReplies:'readReplies', greet:'greet', notify:'notify', camRes:'camRes', faceTrack:'faceTrack', gestures:'gestures' };
+const fields = { style:'style', thinking:'thinking', pitch:'pitch', tutor:'tutor', rate:'rate', keepListen:'keepListen', interrupt:'interrupt', readReplies:'readReplies', greet:'greet', notify:'notify', camRes:'camRes', faceTrack:'faceTrack', gestures:'gestures' };
 Object.keys(fields).forEach(function(k){
   const el = $(fields[k]);
   if(el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k];
   el.addEventListener(el.type === 'range' || el.tagName === 'SELECT' ? 'change' : 'change', function(){
-    S[k] = el.type === 'checkbox' ? el.checked : (k === 'rate' ? Number(el.value) : el.value);
+    S[k] = el.type === 'checkbox' ? el.checked : ((k === 'rate' || k === 'pitch') ? Number(el.value) : el.value);
     save();
   });
 });
@@ -223,6 +227,15 @@ brainState();
 if(S.listenOn) setListen(true);
 updateMic();
 setInterval(updateMic, 600);
+$('sendPic').onclick = function(){ $('picFile').click(); };
+$('picFile').onchange = async function(){
+  const f = $('picFile').files[0];
+  if(!f) return;
+  if(navigator.canShare && navigator.canShare({ files: [f] })){
+    try{ await navigator.share({ title: 'From AVIVA', text: 'Sent from AVIVA', files: [f] }); status('Shared. You choose who receives it.'); }catch(e){ status('Sharing was cancelled.'); }
+  } else { status('This phone cannot share this picture from here.'); }
+  $('picFile').value = '';
+};
 function faceUpdate(){
   const m = $('mouth');
   if(speaking) m.setAttribute('d', 'M65 128 Q100 165 135 128');
@@ -232,7 +245,7 @@ function faceUpdate(){
 }
 setInterval(faceUpdate, 150);
 function applyFaceVisibility(){
-  const hidden = localStorage.getItem('aviva-hideface') === 'on';
+  const hidden = localStorage.getItem('aviva-hideface') !== 'off';
   $('face').style.display = hidden ? 'none' : '';
   $('faceState').style.display = hidden ? 'none' : '';
   $('camC').style.display = hidden ? 'none' : '';
@@ -240,7 +253,7 @@ function applyFaceVisibility(){
   $('hideFace').textContent = hidden ? 'Show face' : 'Hide face';
 }
 $('hideFace').onclick = function(){
-  const hidden = localStorage.getItem('aviva-hideface') === 'on';
+  const hidden = localStorage.getItem('aviva-hideface') !== 'off';
   try{ localStorage.setItem('aviva-hideface', hidden ? 'off' : 'on'); }catch(e){}
   applyFaceVisibility();
 };

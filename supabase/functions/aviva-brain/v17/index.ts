@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
     'You can ONLY do these actions: start or stop the face scanner, run a liveness check, recalibrate, go full screen,',
     'turn finger or eye control on or off, open settings or history, and change the colour mode.',
     'You cannot scan fingerprints, check pulse, run medical or biometric tests, unlock devices, open files, make calls, change admin settings or delete data.',
-    'If someone talks about hurting themselves, respond with calm care and do not give advice that could cause harm,',
+    'If someone seems to be in danger, or talks about hurting themselves, respond with calm care, do not give advice that could cause harm,',
     'and encourage them to contact someone they trust or local emergency services right away.',
     'Reply ONLY with JSON: {"reply": "short spoken answer", "action": null or one allowed action name, "remember": null or a short fact the owner asked you to remember}.',
     'Set remember only when the owner clearly asks you to remember something.'
@@ -77,8 +77,9 @@ Deno.serve(async (req: Request) => {
   const th = (body.context && body.context.thinking) || 'quick';
   const styleMap: Record<string, string> = { chill: 'Be chill, calm and emotionally supportive. ', friendly: 'Be friendly and warm. ', calm: 'Be calm, gentle and unhurried. ', playful: 'Be playful and light, with gentle humour. ', formal: 'Be polite and formal. ' };
   const thinkMap: Record<string, string> = { quick: 'Keep answers short and direct. ', thoughtful: 'Think carefully before answering, and explain your reasoning simply. ' };
-  const empathy = 'When someone asks about life, feelings, stress, worries or decisions, respond with empathy: acknowledge the feeling in one warm sentence, offer one gentle perspective, and ask one kind question. Do not give medical, legal or financial instructions. Do not claim to have feelings yourself. Answer directly and calmly. Never say you are afraid, and never say you will switch yourself off. If a request is too dangerous to help with, say plainly that this is something you cannot answer, give one short reason, and offer a safer alternative. Do not refuse ordinary questions. ';
-  const styleText = (styleMap[st] || styleMap.friendly) + (thinkMap[th] || thinkMap.quick) + empathy;
+  const empathy = 'When someone asks about life, feelings, stress, worries or decisions, respond with empathy: acknowledge the feeling in one warm sentence, offer one gentle perspective, and ask one kind question. Do not give medical, legal or financial instructions. Do not claim to have feelings yourself. ';
+  const directRule = (cfg.answerMode || 'direct') === 'direct' ? 'Answer questions directly and clearly, including factual questions about risks or dangerous things, without fear or lecturing. If you truly cannot answer something, say so in one plain sentence and offer what you can help with instead. Never refuse to talk, and never switch yourself off. ' : '';
+  const styleText = (styleMap[st] || styleMap.friendly) + (thinkMap[th] || thinkMap.quick) + empathy + directRule;
   const screenText = tutorText + styleText + (body.context ? 'Current screen state: ' + JSON.stringify(body.context) + '. ' : '');
   const memoryText = screenText + (memories.length ? '' : '') + (memories.length ? 'What you remember about the owner: ' + JSON.stringify(memories) + '. ' : '');
   const prompt = system + '\nFacts about you: You were created by Miors Lm Violet Jere, your developer. When asked who created you, say: I was created by Miors Lm Violet Jere. The owner is called Mio. Always call the owner Mio, and never call them Jason or Neil.' + '\n' + memoryText + 'Recent turns: ' + JSON.stringify(history) + '\nUser said: ' + text + lessonText + ' (Note: the owner is called Mio. Use the name Mio if you use a name.)';

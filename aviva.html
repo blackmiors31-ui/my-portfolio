@@ -110,6 +110,13 @@ function save(){ localStorage.setItem('aviva-settings', JSON.stringify(S)); }
 let history = [];
 let rec = null, speaking = false, pendingSpeech = [];
 let busy = false;
+let lastSpoken = '', spokenUntil = 0;
+function echoOf(t){
+  const a = (t || '').toLowerCase().split(/\W+/).filter(Boolean);
+  if(!a.length || !lastSpoken) return false;
+  const b = new Set(lastSpoken.split(/\W+/));
+  return a.filter(function(w){ return b.has(w); }).length / a.length > 0.6;
+}
 
 function tokenOrAnon(){
   try{ const s = JSON.parse(localStorage.getItem('sb-iktmuihsxjmdqzuijoqg-auth-token')); return (s && s.access_token) || ANON; }catch(e){ return ANON; }
@@ -129,7 +136,7 @@ function speak(text){
   u.lang = 'en-US'; u.rate = Number(S.rate) || 1; u.pitch = Number(S.pitch) || 1;
   const v = speechSynthesis.getVoices().find(function(x){ return x.name === S.voice; });
   if(v) u.voice = v;
-  speaking = true;
+  speaking = true; lastSpoken = (text || '').toLowerCase(); spokenUntil = Date.now() + Math.min(20000, (text || '').length * 70) + 2000;
   const done = function(){ speaking = false; if(rec && S.listenOn && S.keepListen){ try{ rec.start(); }catch(e){} } };
   u.onend = done; u.onerror = done;
   if(rec){ try{ rec.stop(); }catch(e){} }
@@ -173,7 +180,7 @@ function startListening(){
   if(!SR){ status('Voice needs Chrome on this phone.'); return false; }
   rec = new SR(); rec.continuous = true; rec.interimResults = false; rec.lang = 'en-US';
   rec.onresult = function(ev){
-    if(speaking) return;
+    if(speaking || Date.now() < spokenUntil || echoOf(ev.results[ev.results.length - 1][0].transcript)) return;
     const t = ev.results[ev.results.length - 1][0].transcript;
     ask(t);
   };

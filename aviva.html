@@ -42,6 +42,11 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 </svg>
 <p class='note' id='faceState'>Idle</p>
 </section>
+<section class='card'>
+<video id='camV' playsinline muted style='display:none'></video>
+<canvas id='camC' width='320' height='240' style='width:100%;border-radius:12px;background:#000'></canvas>
+<p class='note' id='liveMsg'>Off. Your camera is not used unless you turn on live face.</p>
+</section>
 <main>
 <section id='chat' aria-live='polite'></section>
 <section class='card'>
@@ -62,6 +67,7 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <div class='stat'><span>Let me interrupt AVIVA</span><input type='checkbox' id='interrupt'></div>
 <div class='stat'><span>Read AVIVA's replies aloud</span><input type='checkbox' id='readReplies'></div>
 <div class='stat'><span>Greet me when the page opens</span><input type='checkbox' id='greet'></div>
+<div class='stat'><span>Show my live face (this device only)</span><input type='checkbox' id='liveFace'></div>
 <div class='stat'><span>English teacher mode</span><input type='checkbox' id='tutor'></div>
 <div class='stat'><span>Notifications</span><input type='checkbox' id='notify'></div>
 <div class='stat'><span>Camera resolution (used by the scanner)</span><select id='camRes'><option value='640x480'>640 x 480</option><option value='1280x720'>1280 x 720</option><option value='1920x1080'>1920 x 1080</option></select></div>
@@ -224,6 +230,46 @@ function faceUpdate(){
   $('faceState').textContent = speaking ? 'Speaking' : (busy ? 'Thinking' : (S.listenOn ? 'Listening' : 'Idle'));
 }
 setInterval(faceUpdate, 150);
+let liveStream = null, liveLm = null, liveRaf = null;
+function setLiveMsg(t){ $('liveMsg').textContent = t; }
+async function liveOn(){
+  try{
+    liveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
+    $('camV').srcObject = liveStream; await $('camV').play();
+    setLiveMsg('Loading face tracking...');
+    const m = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const files = await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    liveLm = await m.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' }, runningMode: 'VIDEO', numFaces: 1 });
+    liveDraw();
+  }catch(e){ setLiveMsg('Could not start the live face: ' + (e && e.message ? e.message : e)); liveOff(); }
+}
+function liveDraw(){
+  liveRaf = requestAnimationFrame(liveDraw);
+  const v = $('camV'); if(!liveLm || v.readyState < 2) return;
+  const c = $('camC'); const x = c.getContext('2d');
+  const r = liveLm.detectForVideo(v, performance.now());
+  x.clearRect(0, 0, c.width, c.height);
+  const f = r.faceLandmarks && r.faceLandmarks[0];
+  if(!f){ setLiveMsg('No face in view'); return; }
+  setLiveMsg('Your face (this device only)');
+  x.fillStyle = '#00e5ff';
+  for(const p of f){ x.fillRect((1 - p.x) * c.width, p.y * c.height, 2, 2); }
+}
+function liveOff(){
+  if(liveRaf) cancelAnimationFrame(liveRaf); liveRaf = null;
+  if(liveStream) liveStream.getTracks().forEach(function(t){ t.stop(); }); liveStream = null;
+  if(liveLm){ try{ liveLm.close(); }catch(e){} liveLm = null; }
+  $('camV').srcObject = null;
+  setLiveMsg('Off. Your camera is not used unless you turn on live face.');
+}
+$('liveFace').checked = localStorage.getItem('aviva-liveface') === 'on';
+$('liveFace').onchange = function(){
+  const on = $('liveFace').checked;
+  try{ localStorage.setItem('aviva-liveface', on ? 'on' : 'off'); }catch(e){}
+  if(on) liveOn(); else liveOff();
+};
+if($('liveFace').checked) liveOn();
+document.addEventListener('visibilitychange', function(){ if(document.hidden) liveOff(); });
 setInterval(function(){
   $('eyeL').setAttribute('ry', '2'); $('eyeR').setAttribute('ry', '2');
   setTimeout(function(){ $('eyeL').setAttribute('ry', '14'); $('eyeR').setAttribute('ry', '14'); }, 120);

@@ -93,7 +93,7 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <div class='stat'><span>Contrast</span><input type='range' id='picContrast' min='50' max='150' value='100'></div>
 <div class='stat'><span>Colour</span><input type='range' id='picSat' min='0' max='200' value='100'></div>
 <div class='stat'><span>Look</span><select id='picPreset'><option value='none'>Natural</option><option value='warm'>Warm</option><option value='cool'>Cool</option><option value='gray'>Black and white</option></select></div>
-<div style='margin:6px 0 8px;font-size:12px;letter-spacing:.15em;color:#8cc4ff'>LUMETRI COLOR</div>
+<details style='margin:6px 0'><summary style='cursor:pointer;color:#8cc4ff;font-size:12px;letter-spacing:.15em;margin-bottom:6px'>LUMETRI COLOR</summary>
 <div class='stat'><span>Exposure</span><input type='range' id='lExp' min='-2' max='2' step='0.1' value='0'></div>
 <div class='stat'><span>Contrast</span><input type='range' id='lCon' min='-100' max='100' step='1' value='0'></div>
 <div class='stat'><span>Highlights</span><input type='range' id='lHi' min='-100' max='100' step='1' value='0'></div>
@@ -104,6 +104,7 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <div class='stat'><span>Tint</span><input type='range' id='lTint' min='-100' max='100' step='1' value='0'></div>
 <div class='stat'><span>Saturation</span><input type='range' id='lSat' min='0' max='200' step='1' value='100'></div>
 <div class='stat'><span>Vibrance</span><input type='range' id='lVib' min='-100' max='100' step='1' value='0'></div>
+</details>
 <div class='row'><button id='picAuto' type='button'>Auto grade</button><button id='picReset' type='button'>Reset grading</button></div>
 <div class='row'><button id='picRotate' type='button'>Rotate</button><button id='picSave' type='button'>Save</button><button id='picShare' type='button' class='primary'>Share</button></div>
 <p class='note'>Only your own pictures, edited on this phone. Nothing is uploaded. AVIVA does not post, like or message anyone by herself.</p>
@@ -215,6 +216,7 @@ function startListening(){
   rec.onresult = function(ev){
     if(speaking || Date.now() < spokenUntil || echoOf(ev.results[ev.results.length - 1][0].transcript)) return;
     const t = ev.results[ev.results.length - 1][0].transcript;
+    if(gradeVoice(t)) return;
     ask(t);
   };
   rec.onend = function(){ if(rec && S.listenOn && !speaking){ try{ rec.start(); }catch(e){} } };
@@ -300,6 +302,7 @@ function drawPic(){
   x.drawImage(picImg, -picImg.width * s / 2, -picImg.height * s / 2, picImg.width * s, picImg.height * s);
   x.restore();
   lumApply(x, cv);
+  updateNums();
 }
 $('pickEdit').onclick = function(){ $('editFile').click(); };
 $('editFile').onchange = function(){
@@ -453,6 +456,45 @@ function lumApply(ctx, cv){
   ctx.putImageData(img, 0, 0);
 }
 ['lExp','lCon','lHi','lSh','lWh','lBl','lTemp','lTint','lSat','lVib'].forEach(function(id){ $(id).addEventListener('input', drawPic); });
+const LUM_IDS = ['lExp','lCon','lHi','lSh','lWh','lBl','lTemp','lTint','lSat','lVib'];
+LUM_IDS.forEach(function(id){
+  const el = $(id); const sp = el.parentElement.querySelector('span');
+  const b = document.createElement('b'); b.id = 'n_' + id; b.style.marginLeft = '6px'; b.style.color = '#8cc4ff';
+  sp.appendChild(b);
+});
+function updateNums(){ LUM_IDS.forEach(function(id){ const b = $('n_' + id); if(b) b.textContent = $(id).value; }); }
+updateNums();
+const GRADE_STEPS = [
+  [/brighter|brighten|increase exposure|more exposure/, 'lExp', 0.2, 'Brighter'],
+  [/darker|decrease exposure|less exposure|lower exposure/, 'lExp', -0.2, 'Darker'],
+  [/more contrast|increase contrast/, 'lCon', 10, 'More contrast'],
+  [/less contrast|decrease contrast|lower contrast/, 'lCon', -10, 'Less contrast'],
+  [/more saturation|more colour|more color|more vivid|increase saturation/, 'lSat', 10, 'More colour'],
+  [/less saturation|less colour|less color|decrease saturation/, 'lSat', -10, 'Less colour'],
+  [/warmer|more warmth/, 'lTemp', 10, 'Warmer'],
+  [/cooler|less warmth/, 'lTemp', -10, 'Cooler'],
+  [/more highlights|increase highlights/, 'lHi', 10, 'More highlights'],
+  [/less highlights|decrease highlights/, 'lHi', -10, 'Less highlights'],
+  [/more shadows|lift shadows|brighten shadows/, 'lSh', 10, 'Lifted shadows'],
+  [/less shadows|darken shadows/, 'lSh', -10, 'Darker shadows']
+];
+function gradeVoice(t){
+  if(!picImg) return false;
+  const s = (t || '').toLowerCase();
+  if(/auto grade|grade it automatically|automatic grade|automatically grade/.test(s)){ autoGrade(); speak('Auto grade applied.'); return true; }
+  if(/reset grading|reset the grade|reset colour|reset color/.test(s)){ resetLum(); drawPic(); speak('Grading reset.'); return true; }
+  for(const [re, id, step, say] of GRADE_STEPS){
+    if(re.test(s)){
+      const el = $(id);
+      const v = Math.max(+el.min, Math.min(+el.max, (+el.value) + step));
+      el.value = v; drawPic();
+      status(say + ': ' + v);
+      speak(say + '. It is now ' + v + '.');
+      return true;
+    }
+  }
+  return false;
+}
 $('sendPic').onclick = function(){ $('picFile').click(); };
 $('picFile').onchange = async function(){
   const f = $('picFile').files[0];

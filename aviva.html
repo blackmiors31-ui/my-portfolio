@@ -103,6 +103,11 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <div id='remList' style='margin-top:10px'></div>
 <p class='note'>Reminders are saved on this phone. AVIVA speaks and shows them when this page is open at the time.</p>
 </section>
+<section class='card'>
+<h2 style='margin:0 0 10px;font-size:13px;letter-spacing:.2em;color:#8cc4ff'>APPROVALS</h2>
+<div id='apprList'></div>
+<p class='note'>Every action AVIVA suggests waits for your approval. Nothing runs from this page; you use the scanner's own buttons to act.</p>
+</section>
 </main>
 <script type='module'>
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
@@ -173,7 +178,8 @@ async function ask(text){
     history.push({ heard: text, did: reply });
     history = history.slice(-8);
     busy = false;
-    status(j.action ? 'Suggested action: ' + j.action + ' (run it on the scanner page).' : 'Ready.');
+    if(j.action) requestApproval(j.action);
+    status(j.action ? 'Waiting for your approval: ' + j.action : 'Ready.');
     if(S.readReplies) speak(reply);
   }catch(e){
     addMsg('av', 'I could not reach my brain just now. Please try again.');
@@ -336,6 +342,34 @@ function remCheck(){
 }
 setInterval(remCheck, 15000);
 remRender(); remCheck();
+function apprLoad(){ try{ return JSON.parse(localStorage.getItem('aviva-approvals') || '[]'); }catch(e){ return []; } }
+function logApproval(action, decision){
+  const l = apprLoad(); l.push({ at: new Date().toISOString(), action: action, decision: decision });
+  try{ localStorage.setItem('aviva-approvals', JSON.stringify(l.slice(-50))); }catch(e){}
+  renderApprovals();
+}
+function renderApprovals(){
+  const box = $('apprList'); box.textContent = '';
+  const l = apprLoad().slice().reverse();
+  if(!l.length){ const p = document.createElement('p'); p.className = 'note'; p.textContent = 'No decisions yet.'; box.appendChild(p); return; }
+  l.forEach(function(r){
+    const d = document.createElement('div'); d.className = 'stat';
+    d.textContent = new Date(r.at).toLocaleString() + ' - ' + r.action.replace(/_/g, ' ') + ': ' + r.decision;
+    box.appendChild(d);
+  });
+}
+function requestApproval(action){
+  const label = action.replace(/_/g, ' ');
+  const wrap = document.createElement('div'); wrap.className = 'msg av';
+  wrap.appendChild(document.createTextNode('I suggest: ' + label + '. Do you approve?'));
+  const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'Approve';
+  const no = document.createElement('button'); no.type = 'button'; no.textContent = 'Reject';
+  ok.onclick = function(){ logApproval(action, 'approved'); wrap.textContent = 'Approved: ' + label + '. Use the scanner buttons to run it.'; };
+  no.onclick = function(){ logApproval(action, 'rejected'); wrap.textContent = 'Rejected: ' + label + '.'; };
+  wrap.appendChild(document.createElement('br')); wrap.appendChild(ok); wrap.appendChild(no);
+  $('chat').appendChild(wrap); $('chat').scrollTop = $('chat').scrollHeight;
+}
+renderApprovals();
 $('sendPic').onclick = function(){ $('picFile').click(); };
 $('picFile').onchange = async function(){
   const f = $('picFile').files[0];

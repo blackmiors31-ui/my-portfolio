@@ -96,6 +96,13 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <div class='row'><button id='picRotate' type='button'>Rotate</button><button id='picSave' type='button'>Save</button><button id='picShare' type='button' class='primary'>Share</button></div>
 <p class='note'>Only your own pictures, edited on this phone. Nothing is uploaded. AVIVA does not post, like or message anyone by herself.</p>
 </section>
+<section class='card'>
+<h2 style='margin:0 0 10px;font-size:13px;letter-spacing:.2em;color:#8cc4ff'>REMINDERS</h2>
+<input id='remText' type='text' placeholder='What should I remind you about?' style='width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'>
+<div class='row' style='margin-top:8px'><input id='remAt' type='datetime-local' style='background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px'><button id='remAdd' type='button' class='primary'>Add reminder</button></div>
+<div id='remList' style='margin-top:10px'></div>
+<p class='note'>Reminders are saved on this phone. AVIVA speaks and shows them when this page is open at the time.</p>
+</section>
 </main>
 <script type='module'>
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
@@ -292,6 +299,43 @@ $('picShare').onclick = function(){
     } else { status('This phone cannot share this picture from here.'); }
   }, 'image/jpeg', 0.92);
 };
+function remLoad(){ try{ return JSON.parse(localStorage.getItem('aviva-reminders') || '[]'); }catch(e){ return []; } }
+function remSave(l){ try{ localStorage.setItem('aviva-reminders', JSON.stringify(l)); }catch(e){} }
+function remRender(){
+  const box = $('remList'); box.textContent = '';
+  const l = remLoad();
+  if(!l.length){ const p = document.createElement('p'); p.className = 'note'; p.textContent = 'No reminders yet.'; box.appendChild(p); return; }
+  l.forEach(function(r){
+    const d = document.createElement('div'); d.className = 'stat';
+    const s = document.createElement('span'); s.textContent = new Date(r.at).toLocaleString() + ' - ' + r.text + (r.done ? ' (done)' : '');
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Delete';
+    b.onclick = function(){ remSave(remLoad().filter(function(x){ return x.id !== r.id; })); remRender(); };
+    d.appendChild(s); d.appendChild(b); box.appendChild(d);
+  });
+}
+$('remAdd').onclick = function(){
+  const text = $('remText').value.trim(), at = $('remAt').value;
+  if(!text || !at){ status('Type a reminder and pick a time.'); return; }
+  const l = remLoad();
+  l.push({ id: Date.now(), text: text, at: new Date(at).toISOString(), done: false });
+  remSave(l); $('remText').value = ''; $('remAt').value = ''; remRender();
+  status('Reminder saved.');
+};
+function remCheck(){
+  const now = Date.now(); const l = remLoad(); let changed = false;
+  l.forEach(function(r){
+    if(!r.done && new Date(r.at).getTime() <= now){
+      r.done = true; changed = true;
+      const msg = 'Reminder: ' + r.text;
+      addMsg('av', msg); status(msg);
+      if(S.readReplies) speak(msg);
+      if(S.notify && 'Notification' in window && Notification.permission === 'granted'){ try{ new Notification('AVIVA', { body: msg }); }catch(e){} }
+    }
+  });
+  if(changed){ remSave(l); remRender(); }
+}
+setInterval(remCheck, 15000);
+remRender(); remCheck();
 $('sendPic').onclick = function(){ $('picFile').click(); };
 $('picFile').onchange = async function(){
   const f = $('picFile').files[0];

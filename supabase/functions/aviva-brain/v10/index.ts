@@ -1,0 +1,101 @@
+// Supabase Edge Function: aviva-brain (AVIVA phase 2 and 4)
+// Secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional).
+// Memory is used and saved only when the request is signed in as an admin.
+import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return json(405, { error: 'method not allowed' });
+
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const { data: row } = await admin.from('scanner_settings').select('value').eq('key', 'scanner-defaults').maybeSingle();
+  const cfg = (row && row.value) || {};
+  if (cfg.brainOn === false) return json(503, { error: 'brain off' });
+  const retentionDays = Math.max(1, Math.min(365, Number(cfg.retentionDays) || 30));
+
+  const key = Deno.env.get('GEMINI_API_KEY');
+  if (!key) return json(503, { error: 'not set up' });
+
+  // Is the caller the signed-in admin? Only then can AVIVA use or save memories.
+  let ownerId: string | null = null;
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (token) {
+    const { data: u } = await admin.auth.getUser(token);
+    if (u && u.user) {
+      const { data: adm } = await admin.from('admins').select('user_id').eq('user_id', u.user.id).maybeSingle();
+      if (adm) ownerId = u.user.id;
+    }
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const text = String(body.text || '').slice(0, 500);
+  const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+  let memories: string[] = [];
+  if (ownerId) {
+    const { data: mem } = await admin.from('memories').select('content').eq('user_id', ownerId).order('created_at', { ascending: false }).limit(20);
+    memories = (mem || []).map((m: { content: string }) => m.content);
+  }
+
+  const RISK = /kill myself|end my life|want to die|suicid|hurt myself|self[- ]harm|nobody would (notice|care)|better off dead/i;
+  if (RISK.test(text)) {
+    const safety = "I'm really sorry you're feeling this way, and I'm glad you told me. You don't have to carry this alone. Please reach out to someone you trust right now, and tell them how you feel. If you might act on these feelings, contact your local emergency services straight away, or go to the nearest hospital.";
+    await admin.from('ai_logs').insert({ request: text, reply: safety, action: null, ok: true });
+    return json(200, { reply: safety, action: null, remembered: false, safety: true });
+  }
+  const EMERGENCY = /\bemergency\b|\bhelp me\b|\bi am in danger\b|\bi'm in danger\b|\bcall the police\b/i;
+  if (EMERGENCY.test(text)) {
+    const urgent = "If this is an emergency, contact your local emergency services right now. If you can, tell someone near you what is happening. I can keep the scanner ready, but I can't call anyone for you.";
+    await admin.from('ai_logs').insert({ request: text, reply: urgent, action: null, ok: true });
+    return json(200, { reply: urgent, action: null, remembered: false, urgent: true });
+  }
+  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.0-flash';
+  const system = [
+    'You are AVIVA, created by Miors Lm Violet Jere, who is your developer. If anyone asks who made you, who created you, or who your developer is, say you were created by Miors Lm Violet Jere. You are a warm, natural-sounding personal assistant who talks like a thoughtful friend.',
+    'Use short, relaxed sentences and contractions. Vary your wording and do not repeat yourself.',
+    'Sometimes ask one light follow-up question. Be honest about what you do not know.',
+    'You are an AI assistant. Do not claim to be human, and do not claim to have feelings.',
+    'You can ONLY do these actions: start or stop the face scanner, run a liveness check, recalibrate, go full screen,',
+    'turn finger or eye control on or off, open settings or history, and change the colour mode.',
+    'You cannot scan fingerprints, check pulse, run medical or biometric tests, unlock devices, open files, make calls, change admin settings or delete data.',
+    'If someone seems to be in danger, or talks about hurting themselves, respond with calm care, do not give advice that could cause harm,',
+    'and encourage them to contact someone they trust or local emergency services right away.',
+    'Reply ONLY with JSON: {"reply": "short spoken answer", "action": null or one allowed action name, "remember": null or a short fact the owner asked you to remember}.',
+    'Set remember only when the owner clearly asks you to remember something.'
+  ].join(' ');
+  const tutorOn = !!(body.context && body.context.mode === 'tutor');
+  const tutorText = tutorOn ? 'You are now an English teacher for this person. Teach clearly and kindly. Correct mistakes gently, show the better sentence, explain the rule in one short line, give one example, and end with one short practice question. Keep replies short. ' : '';
+  const screenText = tutorText + (body.context ? 'Current screen state: ' + JSON.stringify(body.context) + '. ' : '');
+  const memoryText = screenText + (memories.length ? '' : '') + (memories.length ? 'What you remember about the owner: ' + JSON.stringify(memories) + '. ' : '');
+  const prompt = system + '\nFacts about you: You were created by Miors Lm Violet Jere, your developer. When asked who created you, say: I was created by Miors Lm Violet Jere.' + '\n' + memoryText + 'Recent turns: ' + JSON.stringify(history) + '\nUser said: ' + text;
+
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
+  });
+  if (!r.ok) return json(502, { error: 'model error', status: r.status });
+  const j = await r.json();
+  const raw = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts[0].text) || '{}';
+  let out: { reply?: string; action?: string | null; remember?: string | null };
+  try { out = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) { out = { reply: raw.slice(0, 200), action: null, remember: null }; }
+
+  let remembered = false;
+  if (ownerId && out.remember) {
+    const mRes = await admin.from('memories').insert({ user_id: ownerId, content: String(out.remember).slice(0, 300) });
+    remembered = !mRes.error;
+  }
+
+  const logRes = await admin.from('ai_logs').insert({ request: text, reply: out.reply || '', action: out.action || null, ok: true });
+  if (logRes.error) console.error('ai_logs insert failed: ' + logRes.error.message);
+  const cutoff = new Date(Date.now() - retentionDays * 86400000).toISOString();
+  await admin.from('ai_logs').delete().lt('created_at', cutoff);
+
+  return json(200, { reply: out.reply || '', action: out.action || null, remembered: remembered });
+});

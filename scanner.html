@@ -212,6 +212,7 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
 <div class='stat'><span>Eye control allowed</span><input id='aEye' type='checkbox' data-eye></div>
 <div class='stat'><span>Blink to click allowed</span><input id='aBlink' type='checkbox' data-eye></div>
 <div class='stat'><span>Liveness check required</span><input id='aLive' type='checkbox' data-eye></div>
+<div class='stat'><span>AVIVA answers</span><select id='aAnswerMode'><option value='direct'>Direct (recommended)</option><option value='cautious'>Cautious</option></select></div>
 <div class='stat'><span>Face sign-up</span><select id='aFaceSignup' data-eye><option value='off'>Off</option><option value='optional'>Optional</option><option value='required'>Required</option></select></div>
 <div class='stat'><span>Recognition vendor</span><select id='aVendor' data-eye><option value='none'>Not chosen yet</option><option value='aws'>AWS Rekognition</option><option value='azure'>Azure Face</option><option value='facepp'>Face++</option></select></div>
 <div class='stat'><span>Face sign-in for app accounts</span><input type='checkbox' id='aAppLogin' data-eye></div>
@@ -1234,7 +1235,7 @@ const $a = id => document.getElementById(id);
 const KEY = 'scanner-defaults';
 let user = null;
 function am(t,bad){ $a('aMsg').textContent=t; $a('aMsg').style.color=bad?'#ffb3c0':''; }
-function fill(v){ v=v||{}; $a('aRes').value=v.res||'1280x720'; $a('aConf').value=v.conf??0.5; $a('aSpeed').value=v.speed??1; $a('aHeadSens').value=v.headSens??1; $a('aDwell').value=v.dwell??1000; $a('aSmooth').value=v.smooth??0.3; $a('aEye').checked=v.eyeAllowed!==false; $a('aBlink').checked=v.blinkAllowed!==false; $a('aLive').checked=!!v.liveRequired; $a('aFaceSignup').value=v.faceSignup||'optional'; $a('aVendor').value=v.vendor||'none'; $a('aAppLogin').checked=!!v.appLogin; }
+function fill(v){ v=v||{}; $a('aRes').value=v.res||'1280x720'; $a('aConf').value=v.conf??0.5; $a('aSpeed').value=v.speed??1; $a('aHeadSens').value=v.headSens??1; $a('aDwell').value=v.dwell??1000; $a('aSmooth').value=v.smooth??0.3; $a('aEye').checked=v.eyeAllowed!==false; $a('aBlink').checked=v.blinkAllowed!==false; $a('aLive').checked=!!v.liveRequired; $a('aFaceSignup').value=v.faceSignup||'optional'; $a('aVendor').value=v.vendor||'none'; $a('aAppLogin').checked=!!v.appLogin; $a('aAnswerMode').value=v.answerMode||'direct'; }
 async function show(){
   const {data}=await sb.auth.getSession();
   if(!data.session){ $a('aLogin').hidden=false; $a('aPanel').hidden=true; return; }
@@ -1299,8 +1300,8 @@ $a('aShare').onclick=function(){
 };
 $a('aSignout').onclick=async()=>{ await sb.auth.signOut(); show(); };
 $a('aSave').onclick=async()=>{
-  const value={res:$a('aRes').value,conf:Number($a('aConf').value),speed:Number($a('aSpeed').value),headSens:Number($a('aHeadSens').value),dwell:Number($a('aDwell').value),smooth:Number($a('aSmooth').value),eyeAllowed:$a('aEye').checked,blinkAllowed:$a('aBlink').checked,liveRequired:$a('aLive').checked,faceSignup:$a('aFaceSignup').value,vendor:$a('aVendor').value,appLogin:$a('aAppLogin').checked};
-  const {error}=await sb.from('scanner_settings').upsert({key:KEY,value,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'key'});
+  const value={res:$a('aRes').value,conf:Number($a('aConf').value),speed:Number($a('aSpeed').value),headSens:Number($a('aHeadSens').value),dwell:Number($a('aDwell').value),smooth:Number($a('aSmooth').value),eyeAllowed:$a('aEye').checked,blinkAllowed:$a('aBlink').checked,liveRequired:$a('aLive').checked,faceSignup:$a('aFaceSignup').value,vendor:$a('aVendor').value,appLogin:$a('aAppLogin').checked, answerMode:$a('aAnswerMode').value};
+  const {error}=await sb.from('scanner_settings').upsert({key:KEY,value:Object.assign({},((await sb.from('scanner_settings').select('value').eq('key',KEY).maybeSingle()).data||{}).value||{},value),updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'key'});
   am(error?'Save failed: '+error.message:'Settings saved.',!!error);
 };
 const $c = id => document.getElementById(id);

@@ -83,6 +83,17 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <p class='note'>Sign in as admin on the scanner page to use memory. Settings are saved on this device.</p>
 </details>
 </section>
+<section class='card'>
+<h2 style='margin:0 0 10px;font-size:13px;letter-spacing:.2em;color:#8cc4ff'>EDIT A PICTURE</h2>
+<div class='row'><button id='pickEdit' type='button'>Choose a picture</button><input type='file' id='editFile' accept='image/*' hidden></div>
+<canvas id='picCanvas' style='width:100%;border-radius:12px;background:#000;margin-top:8px'></canvas>
+<div class='stat'><span>Brightness</span><input type='range' id='picBright' min='50' max='150' value='100'></div>
+<div class='stat'><span>Contrast</span><input type='range' id='picContrast' min='50' max='150' value='100'></div>
+<div class='stat'><span>Colour</span><input type='range' id='picSat' min='0' max='200' value='100'></div>
+<div class='stat'><span>Look</span><select id='picPreset'><option value='none'>Natural</option><option value='warm'>Warm</option><option value='cool'>Cool</option><option value='gray'>Black and white</option></select></div>
+<div class='row'><button id='picRotate' type='button'>Rotate</button><button id='picSave' type='button'>Save</button><button id='picShare' type='button' class='primary'>Share</button></div>
+<p class='note'>Only your own pictures, edited on this phone. Nothing is uploaded. AVIVA does not post, like or message anyone by herself.</p>
+</section>
 </main>
 <script type='module'>
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
@@ -227,6 +238,51 @@ brainState();
 if(S.listenOn) setListen(true);
 updateMic();
 setInterval(updateMic, 600);
+let picImg = null, picRot = 0;
+function picFilter(){
+  const p = $('picPreset').value;
+  let f = 'brightness(' + $('picBright').value + '%) contrast(' + $('picContrast').value + '%) saturate(' + $('picSat').value + '%)';
+  if(p === 'warm') f += ' sepia(0.25)';
+  if(p === 'cool') f += ' hue-rotate(-15deg)';
+  if(p === 'gray') f += ' grayscale(1)';
+  return f;
+}
+function drawPic(){
+  if(!picImg) return;
+  const cv = $('picCanvas');
+  const rot = picRot % 180 !== 0;
+  const w = rot ? picImg.height : picImg.width, h = rot ? picImg.width : picImg.height;
+  const s = Math.min(1, 800 / Math.max(w, h));
+  cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+  const x = cv.getContext('2d');
+  x.save(); x.translate(cv.width / 2, cv.height / 2); x.rotate(picRot * Math.PI / 180);
+  x.filter = picFilter();
+  x.drawImage(picImg, -picImg.width * s / 2, -picImg.height * s / 2, picImg.width * s, picImg.height * s);
+  x.restore();
+}
+$('pickEdit').onclick = function(){ $('editFile').click(); };
+$('editFile').onchange = function(){
+  const f = $('editFile').files[0]; if(!f) return;
+  const img = new Image();
+  img.onload = function(){ picImg = img; picRot = 0; drawPic(); };
+  img.src = URL.createObjectURL(f);
+};
+['picBright','picContrast','picSat','picPreset'].forEach(function(id){ $(id).addEventListener('input', drawPic); });
+$('picRotate').onclick = function(){ picRot = (picRot + 90) % 360; drawPic(); };
+$('picSave').onclick = function(){
+  if(!picImg){ status('Choose a picture first.'); return; }
+  const a = document.createElement('a'); a.href = $('picCanvas').toDataURL('image/jpeg', 0.92); a.download = 'edited.jpg'; a.click();
+};
+$('picShare').onclick = function(){
+  if(!picImg){ status('Choose a picture first.'); return; }
+  $('picCanvas').toBlob(async function(b){
+    if(!b) return;
+    const f = new File([b], 'edited.jpg', { type: 'image/jpeg' });
+    if(navigator.canShare && navigator.canShare({ files: [f] })){
+      try{ await navigator.share({ title: 'Edited picture', files: [f] }); }catch(e){ status('Sharing was cancelled.'); }
+    } else { status('This phone cannot share this picture from here.'); }
+  }, 'image/jpeg', 0.92);
+};
 $('sendPic').onclick = function(){ $('picFile').click(); };
 $('picFile').onchange = async function(){
   const f = $('picFile').files[0];

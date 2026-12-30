@@ -93,6 +93,7 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <div class='stat'><span>Contrast</span><input type='range' id='picContrast' min='50' max='150' value='100'></div>
 <div class='stat'><span>Colour</span><input type='range' id='picSat' min='0' max='200' value='100'></div>
 <div class='stat'><span>Look</span><select id='picPreset'><option value='none'>Natural</option><option value='warm'>Warm</option><option value='cool'>Cool</option><option value='gray'>Black and white</option></select></div>
+<div class='row'><button id='picAuto' type='button'>Auto grade</button><button id='picReset' type='button'>Reset grading</button></div>
 <div class='row'><button id='picRotate' type='button'>Rotate</button><button id='picSave' type='button'>Save</button><button id='picShare' type='button' class='primary'>Share</button></div>
 <p class='note'>Only your own pictures, edited on this phone. Nothing is uploaded. AVIVA does not post, like or message anyone by herself.</p>
 </section>
@@ -107,6 +108,12 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <h2 style='margin:0 0 10px;font-size:13px;letter-spacing:.2em;color:#8cc4ff'>APPROVALS</h2>
 <div id='apprList'></div>
 <p class='note'>Every action AVIVA suggests waits for your approval. Nothing runs from this page; you use the scanner's own buttons to act.</p>
+</section>
+<section class='card'>
+<h2 style='margin:0 0 10px;font-size:13px;letter-spacing:.2em;color:#8cc4ff'>CALL AVIVA</h2>
+<div class='row'><button id='callBtn' type='button' class='primary'>Start call</button></div>
+<p id='callState' class='note'>Not in a call.</p>
+<p class='note'>In a call, you speak and she answers out loud, back and forth, like a phone call. Your browser turns your voice into text on this phone.</p>
 </section>
 </main>
 <script type='module'>
@@ -370,6 +377,43 @@ function requestApproval(action){
   $('chat').appendChild(wrap); $('chat').scrollTop = $('chat').scrollHeight;
 }
 renderApprovals();
+function autoGrade(){
+  if(!picImg){ status('Choose a picture first.'); return; }
+  const t = document.createElement('canvas');
+  const w = 64, h = Math.max(1, Math.round(64 * picImg.height / picImg.width));
+  t.width = w; t.height = h;
+  const x = t.getContext('2d'); x.drawImage(picImg, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data;
+  let sum = 0, sum2 = 0, n = 0;
+  for(let i = 0; i < d.length; i += 4){
+    const L = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    sum += L; sum2 += L * L; n++;
+  }
+  const mean = sum / n;
+  const std = Math.sqrt(Math.max(0, sum2 / n - mean * mean)) || 1;
+  const bright = Math.round(Math.min(140, Math.max(70, 100 * 128 / Math.max(1, mean))));
+  const contrast = Math.round(Math.min(150, Math.max(80, 100 * 60 / std)));
+  $('picBright').value = bright; $('picContrast').value = contrast; $('picSat').value = 115; $('picPreset').value = 'none';
+  drawPic();
+  status('Auto grade applied: brightness ' + bright + ', contrast ' + contrast + '.');
+}
+$('picAuto').onclick = autoGrade;
+$('picReset').onclick = function(){ $('picBright').value = 100; $('picContrast').value = 100; $('picSat').value = 100; $('picPreset').value = 'none'; drawPic(); status('Grading reset.'); };
+let callActive = false;
+$('callBtn').onclick = function(){
+  if(!callActive){
+    callActive = true; S.keepListen = true; save(); $('keepListen').checked = true;
+    setListen(true);
+    $('callBtn').textContent = 'End call';
+    $('callState').textContent = 'On a call with AVIVA. Speak to her.';
+    speak('Hello, this is AVIVA. I am listening.');
+  } else {
+    callActive = false; setListen(false);
+    $('callBtn').textContent = 'Start call';
+    $('callState').textContent = 'Call ended.';
+    speak('Goodbye for now.');
+  }
+};
 $('sendPic').onclick = function(){ $('picFile').click(); };
 $('picFile').onchange = async function(){
   const f = $('picFile').files[0];

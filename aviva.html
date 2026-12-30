@@ -246,10 +246,11 @@ function faceUpdate(){
 setInterval(faceUpdate, 150);
 function applyFaceVisibility(){
   const hidden = localStorage.getItem('aviva-hideface') !== 'off';
-  $('face').style.display = hidden ? 'none' : '';
+  const live = localStorage.getItem('aviva-liveface') === 'on';
+  $('face').style.display = (hidden || live) ? 'none' : '';
   $('faceState').style.display = hidden ? 'none' : '';
-  $('camC').style.display = hidden ? 'none' : '';
-  $('liveMsg').style.display = hidden ? 'none' : '';
+  $('camC').style.display = live ? '' : 'none';
+  $('liveMsg').style.display = live ? '' : 'none';
   $('hideFace').textContent = hidden ? 'Show face' : 'Hide face';
 }
 $('hideFace').onclick = function(){
@@ -261,6 +262,7 @@ applyFaceVisibility();
 let liveStream = null, liveLm = null, liveRaf = null;
 function setLiveMsg(t){ $('liveMsg').textContent = t; }
 async function liveOn(){
+  applyFaceVisibility();
   try{
     liveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
     $('camV').srcObject = liveStream; await $('camV').play();
@@ -284,6 +286,7 @@ function liveDraw(){
   for(const p of f){ x.fillRect((1 - p.x) * c.width, p.y * c.height, 2, 2); }
 }
 function liveOff(){
+  setTimeout(applyFaceVisibility, 0);
   if(liveRaf) cancelAnimationFrame(liveRaf); liveRaf = null;
   if(liveStream) liveStream.getTracks().forEach(function(t){ t.stop(); }); liveStream = null;
   if(liveLm){ try{ liveLm.close(); }catch(e){} liveLm = null; }

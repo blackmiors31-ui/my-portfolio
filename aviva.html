@@ -73,6 +73,8 @@ select,input[type=number]{background:var(--bg);color:var(--text);border:1px soli
 <div class='stat'><span>Thinking style</span><select id='thinking'><option value='quick'>Quick and direct</option><option value='thoughtful'>Thoughtful</option></select></div>
 <div class='stat'><span>Voice pitch</span><input type='range' id='pitch' min='0.8' max='1.4' step='0.1'></div>
 <div class='stat'><span>Send a picture or message</span><span><button id='sendPic' type='button'>Share</button><input type='file' id='picFile' accept='image/*' hidden></span></div>
+<div class='stat'><span>AVIVA face style</span><select id='faceStyle'><option value='classic'>Classic blue</option><option value='bright'>Bright gold</option><option value='calm'>Calm green</option></select></div>
+<div class='stat'><span>Show camera panel</span><input type='checkbox' id='showCam'></div>
 <div class='stat'><span>English teacher mode</span><input type='checkbox' id='tutor'></div>
 <div class='stat'><span>Notifications</span><input type='checkbox' id='notify'></div>
 <div class='stat'><span>Camera resolution (used by the scanner)</span><select id='camRes'><option value='640x480'>640 x 480</option><option value='1280x720'>1280 x 720</option><option value='1920x1080'>1920 x 1080</option></select></div>
@@ -310,12 +312,26 @@ setInterval(faceUpdate, 150);
 function applyFaceVisibility(){
   const hidden = localStorage.getItem('aviva-hideface') !== 'off';
   const live = localStorage.getItem('aviva-liveface') === 'on';
-  $('face').style.display = (hidden || live) ? 'none' : '';
+  const showCam = localStorage.getItem('aviva-showcam') === 'on';
+  $('face').style.display = (hidden || (live && showCam)) ? 'none' : '';
   $('faceState').style.display = hidden ? 'none' : '';
-  $('camC').style.display = live ? '' : 'none';
-  $('liveMsg').style.display = live ? '' : 'none';
+  $('camC').style.display = (live && showCam) ? '' : 'none';
+  $('liveMsg').style.display = (live && showCam) ? '' : 'none';
   $('hideFace').textContent = hidden ? 'Show face' : 'Hide face';
 }
+$('showCam').checked = localStorage.getItem('aviva-showcam') === 'on';
+$('showCam').onchange = function(){ try{ localStorage.setItem('aviva-showcam', $('showCam').checked ? 'on' : 'off'); }catch(e){} applyFaceVisibility(); };
+const FACE_STYLES = { classic: { c: '#0e2748', s: '#8cc4ff', e: '#8cc4ff' }, bright: { c: '#3a2a00', s: '#ffd166', e: '#ffd166' }, calm: { c: '#0b2e24', s: '#7ff0b0', e: '#7ff0b0' } };
+function applyFaceStyle(){
+  const st = FACE_STYLES[localStorage.getItem('aviva-facestyle')] || FACE_STYLES.classic;
+  const circle = $('face').querySelector('circle');
+  circle.setAttribute('fill', st.c); circle.setAttribute('stroke', st.s);
+  $('eyeL').setAttribute('fill', st.e); $('eyeR').setAttribute('fill', st.e);
+  $('mouth').setAttribute('stroke', st.s);
+}
+$('faceStyle').value = localStorage.getItem('aviva-facestyle') || 'classic';
+$('faceStyle').onchange = function(){ try{ localStorage.setItem('aviva-facestyle', $('faceStyle').value); }catch(e){} applyFaceStyle(); };
+applyFaceStyle();
 $('hideFace').onclick = function(){
   const hidden = localStorage.getItem('aviva-hideface') !== 'off';
   try{ localStorage.setItem('aviva-hideface', hidden ? 'off' : 'on'); }catch(e){}

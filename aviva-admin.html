@@ -52,11 +52,12 @@ async function load(){
   $('retention').value = v.retentionDays || 30;
   const { count } = await sb.from('memories').select('id', { count: 'exact', head: true }).eq('user_id', user.id);
   $('memCount').textContent = 'Saved: ' + (count ?? '?');
-  const { data: logs } = await sb.from('ai_logs').select('created_at,request,reply,action').order('created_at', { ascending: false }).limit(8);
+  const { data: logs } = await sb.from('ai_logs').select('created_at,request,reply,action,trace').order('created_at', { ascending: false }).limit(8);
   const box = $('logs'); box.textContent = '';
   (logs || []).forEach(function(l){
     const d = document.createElement('div'); d.className = 'log';
     d.textContent = new Date(l.created_at).toLocaleString() + ' | ' + l.request + ' -> ' + (l.reply || '');
+    if(l.trace && l.trace.modules){ d.textContent += '  [modules: ' + l.trace.modules.join(', ') + ']'; }
     box.appendChild(d);
   });
   if(!(logs || []).length){ box.textContent = 'No requests yet.'; }
